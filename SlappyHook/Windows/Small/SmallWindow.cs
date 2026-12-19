@@ -71,6 +71,9 @@ public abstract class SmallWindow : Window
 
     /// <summary>for the self test</summary>
     public Vector2 LastSize { get; private set; }
+    /// <summary>the size it'll have once its part is done opening or closing</summary>
+    public Vector2 RestSize => LastSize + new Vector2(0, restDrawn);
+    private float restDrawn, restNext;
     public Vector2 LastPos { get; private set; }
 
     protected ImGuiWindowPtr Self { get; private set; }
@@ -143,7 +146,7 @@ public abstract class SmallWindow : Window
         if (Side is not { } side) return;
         var open = side.IsOpen && enabled;
         var tip = !enabled ? why ?? show : open ? hide : show;
-        if (Icon("##sidecog", FontAwesomeIcon.Cog, Debugging ? tip : DebugMode.Tip(tip), enabled, lit: open, size: H) && enabled && !DebugMode.Held)
+        if (Icon("##sidecog", FontAwesomeIcon.Cog, Debugging ? tip : DebugMode.Tip(tip), enabled, lit: open, size: H, accent: Accent) && enabled && !DebugMode.Held)
             side.IsOpen = !side.IsOpen;
         // ctrl+alt+click, also on a greyed cog
         if (!Debugging && DebugMode.Clicked() && SideSample >= 0)
@@ -170,6 +173,8 @@ public abstract class SmallWindow : Window
     public sealed override void Draw()
     {
         LastSize = ImGui.GetWindowSize();
+        // the size is the one the last frame's content asked for
+        (restDrawn, restNext) = (restNext, 0);
         LastPos = ImGui.GetWindowPos();
         Self = ImGuiP.GetCurrentWindow();
         Focused = ImGui.IsWindowFocused(ImGuiFocusedFlags.RootAndChildWindows);
@@ -192,12 +197,15 @@ public abstract class SmallWindow : Window
         PadIn();
         left += CardPad;
         BeginCard(Accent, W);
+        if (Theme.Current.Cards) TextIn = BarPad;
+        using var pad = ImRaii.PushStyle(ImGuiStyleVar.FramePadding, new Vector2(FramePadX, ImGui.GetStyle().FramePadding.Y), Theme.Current.Cards);
         try
         {
             Body();
         }
         finally
         {
+            TextIn = null;
             EndCard(rule: false, last: true);
             PadOut();
         }
@@ -307,7 +315,7 @@ public abstract class SmallWindow : Window
             }
         }
         else draw.AddCircleFilled(centre, r, Theme.U32(colour is { } dye ? Theme.Dye(dye) : Theme.Current.NoDye));
-        draw.AddCircle(centre, size / 2 - 1 * S, Theme.U32(lit ? Theme.Current.LitRing : Theme.Current.Border), 0, lit ? 2 * S : 1 * S);
+        draw.AddCircle(centre, size / 2 - 1 * S, Theme.U32(lit ? Theme.Current.PickRing : Theme.Current.Border), 0, lit ? 2 * S : 1 * S);
         Tip(tip);
         return clicked;
     }
@@ -409,11 +417,13 @@ public abstract class SmallWindow : Window
         var full = partHeights.GetValueOrDefault(part.Name);
         var h = partHeight.Step(openPart != null ? MathF.Max(full, 1) : 0, snap && full > 0);
         if (openPart == null && h < 1) return;
+        var drawn = MathF.Max(1, MathF.Round(h));
+        restNext = openPart == null ? -drawn - ImGui.GetStyle().ItemSpacing.Y : full > 0 ? MathF.Max(1, MathF.Round(full)) - drawn : 0;
         // in a child, so it's cut off while it opens. the bit of room is for the rings around picked colours
         var room = 2 * S;
         ImGui.SetCursorPosX(left - room);
         var keep = left;
-        using (var child = ImRaii.Child("##part", new Vector2(W + room * 2, MathF.Max(1, MathF.Round(h))), false,
+        using (var child = ImRaii.Child("##part", new Vector2(W + room * 2, drawn), false,
                    ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoScrollWithMouse | ImGuiWindowFlags.NoBackground))
         {
             if (child)
@@ -522,11 +532,42 @@ public abstract class SmallWindow : Window
     /// <summary>always with room for the icon, so asking never makes the window wider</summary>
     protected static float NameNeed(Person who) => Fit.Width(who.FullName) + 2 * Ui.Places.PadX + 24 * S;
 
-    /// <summary>for a few seconds</summary>
-    protected void SaidNoRow(string name)
+    /// <summary>over a column of places or pills, whose words are centred too</summary>
+    protected void Head(string text, float from, float width, Vector4? colour = null)
     {
-        ImGui.SetCursorPosX(left);
-        RowText(Fit.Phrase("", name, Words.SaidNoAfter, W, out var cut), colour: Theme.Current.Tint(Accent));
+        Fit.Check(text, width);
+        ImGui.SetCursorPosX(MathF.Round(from + MathF.Max(0, (width - Fit.Width(text)) / 2)));
+        RowText(text, dim: colour == null, colour: colour);
+    }
+
+    /// <summary>over bars and dropdowns, level with their words. first: at the top of a part, which has some room already</summary>
+    protected void Over(string text, bool first = false)
+    {
+        ImGui.Dummy(new Vector2(1, first ? 0 : Gap));
+        ImGui.SetCursorPosX(left + BarPad);
+        Caption(text, W - BarPad * 2);
+    }
+
+    /// <summary>a wrapped note, level with the words in the rows</summary>
+    protected void Note(string text, bool dim = true)
+    {
+        ImGui.SetCursorPosX(left + BarPad);
+        ImGui.PushTextWrapPos(left + W - BarPad);
+        if (dim) TxtDim(text);
+        else Txt(text);
+        ImGui.PopTextWrapPos();
+    }
+
+    /// <summary>for a few seconds. centred where it stands in for the heads</summary>
+    protected void SaidNoRow(string name, bool centred = false)
+    {
+        var text = Fit.Phrase("", name, Words.SaidNoAfter, W - BarPad * 2, out var cut);
+        if (centred) Head(text, left, W, Theme.Current.Tint(Accent));
+        else
+        {
+            ImGui.SetCursorPosX(left + BarPad);
+            RowText(text, colour: Theme.Current.Tint(Accent));
+        }
         if (cut) Tip(name + Words.SaidNoAfter);
     }
 }

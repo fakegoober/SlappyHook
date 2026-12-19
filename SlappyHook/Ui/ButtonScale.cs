@@ -42,12 +42,25 @@ public static class ButtonScale
         using (ImRaii.PushFont(UiBuilder.IconFont)) basePx = ImGui.GetFontSize();
         // even sizes only, so dragging the slider doesn't build a font for every pixel
         var px = (int)MathF.Round(basePx * factor / 2) * 2;
-        if (px <= (int)MathF.Round(basePx)) return null;
+        return px <= (int)MathF.Round(basePx) ? null : Push(px);
+    }
+
+    /// <summary>for a small icon beside text. null while it's being built</summary>
+    public static IDisposable? PushSmall()
+    {
+        if (ui == null) return null;
+        float basePx;
+        using (ImRaii.PushFont(UiBuilder.IconFont)) basePx = ImGui.GetFontSize();
+        return Push((int)MathF.Round(basePx * 0.4f) * 2);
+    }
+
+    private static IDisposable? Push(int px)
+    {
         if (!fonts.TryGetValue(px, out var handle))
         {
             if (fonts.Count >= 4) Dispose();
             var size = px / Dalamud.Interface.Utility.ImGuiHelpers.GlobalScale;
-            handle = ui.FontAtlas.NewDelegateFontHandle(e => e.OnPreBuild(tk =>
+            handle = ui!.FontAtlas.NewDelegateFontHandle(e => e.OnPreBuild(tk =>
                 tk.AddFontAwesomeIconFont(new SafeFontConfig { SizePx = size })));
             fonts[px] = handle;
         }

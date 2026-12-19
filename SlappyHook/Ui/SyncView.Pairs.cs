@@ -12,13 +12,12 @@ namespace SlappyHook.Ui;
 
 public sealed partial class SyncView
 {
-    private static float RowPad => 6 * S;
-    private static float RowIcon => ImGui.GetTextLineHeight() + 2 * S;
+    // the hover wash reaches this far past the text on the left
+    private static float RowPad => 4 * S;
     // pause, choices and more
-    private static float OwnIcons => RowIcon * 3 + Gap * 2;
-    private static float RowIconsFor(Row r) => r.Own ? OwnIcons : RowIcon * 2 + Gap;
-    private static readonly string[] StatusWords =
-        { Words.StatusNearby, Words.StatusOnline, Words.StatusOffline, Words.StatusNotSeen, Words.Paused, Words.StatusAway };
+    private static float RowIcons => H * 3 + Gap * 2;
+    private static float RowHeight => H + 2 * S;
+    private static float StatusRoom => 18 * S;
 
     public void Page(float width)
     {
@@ -67,7 +66,7 @@ public sealed partial class SyncView
     {
         bool Match(Row r) => q.Length == 0 || new[] { r.Line1, r.Note, r.Code ?? "", r.FullName ?? "" }.Any(t => t.Contains(q, StringComparison.OrdinalIgnoreCase));
 
-        if (Group(Words.AddedByCode(codeRows.Count), Words.PairsAbout, width, foldable ? Config!.SyncCodeFolded : null) is { } codeFold)
+        if (Group("code", Words.AddedByCode(codeRows.Count), Words.PairsAbout, width, CodeSounds, foldable ? Config!.SyncCodeFolded : null) is { } codeFold)
         {
             Config!.SyncCodeFolded = codeFold;
             Config.Save();
@@ -76,22 +75,22 @@ public sealed partial class SyncView
         if (foldable && Config!.SyncCodeFolded) { }
         else
         {
-            if (codeRows.Count == 0) { TxtDim(Words.NoPairsYet); Tip(Words.NoPairsYetTip); }
-            else if (shown.Count == 0) Wrapped(Words.NoPairsMatch, width);
+            if (codeRows.Count == 0) EmptyRow(Words.NoPairsYet, Words.NoPairsYetTip, width);
+            else if (shown.Count == 0) EmptyRow(Words.NoPairsMatch, null, width);
             Rows(Sorted(shown), width);
         }
 
         if (Test != null || slappy.GetSetting("AutoPair", true) is true)
         {
-            if (Group(Words.ThroughPlugins(found, autoRows.Count), Words.ThroughTip(found), width, foldable ? Config!.SyncAutoFolded : null) is { } autoFold)
+            if (Group("auto", Words.ThroughPlugins(found, autoRows.Count), Words.ThroughTip(found), width, AutoSounds, foldable ? Config!.SyncAutoFolded : null) is { } autoFold)
             {
                 Config!.SyncAutoFolded = autoFold;
                 Config.Save();
             }
             if (foldable && Config!.SyncAutoFolded) return;
             var autoShown = autoRows.Where(Match).ToList();
-            if (autoRows.Count == 0) { TxtDim(Words.NoAutoPairs(found)); Tip(Words.NoAutoPairsTip(found)); }
-            else if (autoShown.Count == 0) Wrapped(Words.NoPairsMatch, width);
+            if (autoRows.Count == 0) EmptyRow(Words.NoAutoPairs(found), Words.NoAutoPairsTip(found), width);
+            else if (autoShown.Count == 0) EmptyRow(Words.NoPairsMatch, null, width);
             Rows(Sorted(autoShown), width);
         }
     }
@@ -104,7 +103,8 @@ public sealed partial class SyncView
     public float ListExtra { get; set; }
     private float listContent;
 
-    private static float BaseMost => (ImGui.GetTextLineHeight() + 8 * S) * 6 + ImGui.GetTextLineHeight() * 2;
+    // both headings and six whole rows
+    private static float BaseMost => RowHeight * 6 + (H + 6 * S + ImGui.GetStyle().ItemSpacing.Y) * 2;
 
     /// <summary>how much of that the list can fill</summary>
     public float ListUses(float extra) => ListInMain && Config!.SyncListOpen ? Math.Clamp(listContent - BaseMost, 0, extra) : 0;
@@ -122,18 +122,31 @@ public sealed partial class SyncView
         var scrolls = !listHeight.Moving && listContent > most + 0.5f;
         // in the card's margin, so the rows keep their width
         using var bar = ImRaii.PushStyle(ImGuiStyleVar.ScrollbarSize, MathF.Max(6 * S, CardPad - 2 * S));
-        ImGui.SetCursorPosX(x0);
-        using (var list = ImRaii.Child("##pairsmain", new Vector2(width + (T.Cards ? CardPad : 0), MathF.Max(1, MathF.Round(h))), false,
+        ImGui.SetCursorPosX(x0 - RowPad);
+        using (var list = ImRaii.Child("##pairsmain", new Vector2(RowPad + width + (T.Cards ? CardPad : 0), MathF.Max(1, MathF.Round(h))), false,
                    scrolls ? ImGuiWindowFlags.None : ImGuiWindowFlags.NoScrollbar))
         {
             if (list)
             {
                 var inner = T.Cards || !scrolls ? width : width - ImGui.GetStyle().ScrollbarSize - 2 * S;
+                ImGui.Indent(RowPad);
                 PairGroups(CodeRows(), AutoRows(), found, inner, "", foldable: Config != null);
                 listContent = ImGui.GetCursorPosY();
                 Popups(found);
             }
         }
+    }
+
+    /// <summary>as tall as a pair, its words under the names</summary>
+    private static void EmptyRow(string text, string? tip, float width)
+    {
+        var p = ImGui.GetCursorScreenPos();
+        ImGui.SetCursorScreenPos(p + new Vector2(StatusRoom, (RowHeight - ImGui.GetTextLineHeight()) / 2));
+        TxtDim(text);
+        Tip(tip);
+        Fit.Check(text, width - StatusRoom);
+        ImGui.SetCursorScreenPos(p + new Vector2(0, RowHeight));
+        ImGui.Dummy(new Vector2(width, 0));
     }
 
     private void Rows(IEnumerable<Row> rows, float width)
@@ -142,53 +155,63 @@ public sealed partial class SyncView
         foreach (var r in rows) PairRow(r, width);
     }
 
-    /// <summary>null: no arrow. clicking returns the new state</summary>
-    private static bool? Group(string text, string tip, float width, bool? folded = null)
+    /// <summary>its name, its sounds and the fold arrow. folded null: no arrow. clicking returns the new state</summary>
+    private bool? Group(string key, string text, string tip, float width, string sounds, bool? folded = null)
     {
+        using var id = ImRaii.PushId(key);
         ImGui.Dummy(new Vector2(1, 2 * S));
         var at = ImGui.GetCursorScreenPos();
-        TxtColored(T.Heading(T.Sync), text);
+        RowText(text, colour: T.Heading(T.Sync));
         bool? result = null;
+        if (folded is { } g && ImGui.IsItemClicked()) result = !g;
+        Tip(folded is { } h ? tip + "\n" + (h ? Words.ShowGroup : Words.HideGroup) : tip);
+        Fit.Check(text, width - H * 2 - Gap * 2);
+        // in the column of the card's and the rows' shields, the arrow in the last one
+        ImGui.SetCursorScreenPos(new Vector2(at.X + width - H * 2 - Gap, at.Y));
+        var all = On(AllSounds) || !slappy.HasSetting(AllSounds);
+        Sounds("##groupsounds", sounds, all, all ? null : Words.PairSoundsOff, Words.GroupSoundsTip, small: true);
         if (folded is { } f)
         {
-            if (ImGui.IsItemClicked()) result = !f;
-            Tip(tip + "\n" + (f ? Words.ShowGroup : Words.HideGroup));
-            var side = ImGui.GetTextLineHeight();
-            ImGui.SameLine(0, 0);
-            ImGui.SetCursorScreenPos(new Vector2(at.X + width - side, at.Y));
-            if (ImGui.InvisibleButton("##fold" + text.Length, new Vector2(side, side))) result = !f;
+            ImGui.SetCursorScreenPos(new Vector2(at.X + width - H, at.Y));
+            if (ImGui.InvisibleButton("##fold", new Vector2(H, H))) result = !f;
             var hovered = ImGui.IsItemHovered();
             Tip(f ? Words.ShowGroup : Words.HideGroup);
-            Gui.Arrow(ImGui.GetWindowDrawList(), at + new Vector2(width - side / 2, side / 2), !f, hovered ? T.Text : T.TextDim);
-            Fit.Check(text, width - side - Gap);
+            Gui.Arrow(ImGui.GetWindowDrawList(), at + new Vector2(width - H / 2, H / 2), !f, hovered ? T.Text : T.TextDim);
         }
-        else
-        {
-            Tip(tip);
-            Fit.Check(text, width);
-        }
-        var p = ImGui.GetCursorScreenPos() - new Vector2(0, ImGui.GetStyle().ItemSpacing.Y / 2);
-        Gui.HairLine(ImGui.GetWindowDrawList(), new Vector2(at.X, p.Y), new Vector2(at.X + width, p.Y), Theme.U32(T.Separator));
+        var y = at.Y + H + 2 * S;
+        Gui.HairLine(ImGui.GetWindowDrawList(), new Vector2(at.X, y), new Vector2(at.X + width, y), Theme.U32(T.Separator));
+        ImGui.SetCursorScreenPos(new Vector2(at.X, y + 2 * S));
         return result;
     }
 
-    /// <summary>name, note if there's room, status, and the icons. right click opens the menu too</summary>
+    /// <summary>a pin while near, else a dot. green while online, grey otherwise</summary>
+    private static void StatusIcon(Row r, Vector2 centre)
+    {
+        var draw = ImGui.GetWindowDrawList();
+        if (r.Status == Words.StatusNearby) GlyphAt(draw, centre, FontAwesomeIcon.MapMarkerAlt, T.Good);
+        else draw.AddCircleFilled(centre, 4 * S, Theme.U32(r.Status == Words.StatusOnline ? T.Good : Theme.Faded(T.TextDim, 0.6f)), 16);
+    }
+
+    /// <summary>status, name, note if there's room, and the icons. right click opens the menu too</summary>
     private void PairRow(Row r, float width)
     {
         using var id = ImRaii.PushId((r.Auto ? "a" : "c") + r.Key);
         var line = ImGui.GetTextLineHeight();
-        var height = line + 8 * S;
+        var height = RowHeight;
         var p = ImGui.GetCursorScreenPos();
-        var hovered = ImGui.IsWindowHovered(ImGuiHoveredFlags.AllowWhenBlockedByPopup) && ImGui.IsMouseHoveringRect(p, p + new Vector2(width, height));
-        if (hovered) ImGui.GetWindowDrawList().AddRectFilled(p, p + new Vector2(width, height), Theme.U32(Theme.Faded(T.Text, 0.07f)), 4 * S);
+        var hovered = ImGui.IsWindowHovered(ImGuiHoveredFlags.AllowWhenBlockedByPopup) && ImGui.IsMouseHoveringRect(p - new Vector2(RowPad, 0), p + new Vector2(width, height));
+        if (hovered) ImGui.GetWindowDrawList().AddRectFilled(p - new Vector2(RowPad, 0), p + new Vector2(width, height), Theme.U32(Theme.Faded(T.Text, 0.07f)), 4 * S);
         var textY = p.Y + (height - line) / 2;
-        var statusW = Fit.Width(r.Status);
-        var icons = RowIconsFor(r);
-        var statusX = p.X + width - RowPad - icons - Gap * 2 - statusW;
-        var room = statusX - Gap * 2 - (p.X + RowPad);
+        var nameX = p.X + StatusRoom;
+        var room = p.X + width - RowIcons - Gap * 2 - nameX;
+
+        ImGui.SetCursorScreenPos(p);
+        ImGui.Dummy(new Vector2(StatusRoom, height));
+        Tip(r.Status + "\n" + r.StatusTip);
+        StatusIcon(r, new Vector2(p.X + 5 * S, p.Y + height / 2));
 
         // the name may be cut, hover shows all of it
-        ImGui.SetCursorScreenPos(new Vector2(p.X + RowPad, textY));
+        ImGui.SetCursorScreenPos(new Vector2(nameX, textY));
         var name = Fit.Phrase("", r.Line1, "", room, out _);
         if (r.Paused) TxtDim(name); else Txt(name);
         Tip(r.Auto ? Words.AutoNameTip(r.AutoName, Found)
@@ -203,25 +226,16 @@ public sealed partial class SyncView
             Tip(extra);
         }
 
-        ImGui.SetCursorScreenPos(new Vector2(statusX, textY));
-        if (r.Paused) TxtDim(r.Status);
-        else if (r.Status == Words.StatusNearby) TxtColored(T.Good, r.Status);
-        else if (r.Status == Words.StatusOnline) TxtColored(Theme.Faded(T.Good, 0.65f), r.Status);
-        else TxtDim(r.Status);
-        Tip(r.StatusTip);
-
-        ImGui.SetCursorScreenPos(new Vector2(p.X + width - RowPad - icons, p.Y + (height - RowIcon) / 2));
+        ImGui.SetCursorScreenPos(new Vector2(p.X + width - RowIcons, p.Y + (height - H) / 2));
         var edit = CanEdit;
         var pauseTip = edit ? (r.Paused ? Words.ResumeRowTip(r.Short) : Words.PauseRowTip(r.Short)) : Words.CantEditPairs;
-        if (Icon("##pause", r.Paused ? FontAwesomeIcon.Play : FontAwesomeIcon.Pause, pauseTip, edit, size: RowIcon) && edit) TogglePause(r);
+        if (Bare("##pause", r.Paused ? FontAwesomeIcon.Play : FontAwesomeIcon.Pause, pauseTip, r.Paused ? T.Heading(T.Give) : null, edit)) TogglePause(r);
         ImGui.SameLine(0, Gap);
-        if (r.Own)
-        {
-            var choicesTip = edit ? Words.OwnChoicesTip(r.Short) + "\n" + Words.ChoicesTip(r.Short) : Words.CantEditPairs;
-            if (Icon("##choices", FontAwesomeIcon.SlidersH, choicesTip, edit, lit: true, size: RowIcon)) OpenChoices(r, false);
-            ImGui.SameLine(0, Gap);
-        }
-        if (Icon("##more", FontAwesomeIcon.EllipsisV, Words.MoreTip(r.Short), size: RowIcon)) OpenMenu(r);
+        // the shield of the card's permissions, blue while they differ from those
+        var choicesTip = edit ? (r.Own ? Words.OwnChoicesTip(r.Short) + "\n" : "") + Words.ChoicesTip(r.Short) : Words.CantEditPairs;
+        if (Bare("##choices", FontAwesomeIcon.ShieldAlt, choicesTip, r.Own ? T.Heading(T.Sync) : null, edit)) OpenChoices(r, false);
+        ImGui.SameLine(0, Gap);
+        if (Bare("##more", FontAwesomeIcon.EllipsisV, Words.MoreTip(r.Short))) OpenMenu(r);
         if (hovered && ImGui.IsMouseClicked(ImGuiMouseButton.Right)) OpenMenu(r);
         ImGui.SetCursorScreenPos(new Vector2(p.X, p.Y + height));
         ImGui.Dummy(new Vector2(width, 0));
@@ -238,16 +252,15 @@ public sealed partial class SyncView
             if (r == AddResult.Added) Fit.Check(Words.AddMessage(r, null), width - ImGui.GetTextLineHeight() - Gap);
             else Fit.CheckWrapped(Words.AddMessage(r, "Alexandrine"), width, 2);
         Fit.Check(Words.SearchPairs, SearchRoom(width));
-        Fit.Check(Words.AddedByCode(200), width);
+        Fit.Check(Words.AddedByCode(200), width - H * 2 - Gap * 2);
         foreach (var f in new[] { found, new[] { "Lightless" }, new[] { "Lightless", "Snowcloak" }, Array.Empty<string>() })
         {
-            Fit.Check(Words.ThroughPlugins(f, 100), width);
+            Fit.Check(Words.ThroughPlugins(f, 100), width - H * 2 - Gap * 2);
             Fit.Check(Words.NoAutoPairs(f), width);
         }
         Fit.Check(Words.NoPairsYet, width);
         Fit.CheckWrapped(Words.SyncOffLine, width, 2);
-        // names are cut, the status never
-        foreach (var st in StatusWords)
-            Fit.CheckWidth("pair row " + st, RowPad * 2 + Fit.Width(Fit.ShortestName) + Gap * 4 + Fit.Width(st) + OwnIcons, width);
+        // names are cut, the icons never
+        Fit.CheckWidth("pair row", StatusRoom + Fit.Width(Fit.ShortestName) + Gap * 2 + RowIcons, width);
     }
 }

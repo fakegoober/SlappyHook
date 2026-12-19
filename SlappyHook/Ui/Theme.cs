@@ -96,6 +96,8 @@ public abstract class Theme
     public virtual Vector4 ButtonLit => Style(ImGuiCol.ButtonActive);
     /// <summary>so "on" never shows by colour alone</summary>
     public virtual Vector4 LitRing => Style(ImGuiCol.CheckMark);
+    /// <summary>around the picked colour ball, the ball's own colour says nothing</summary>
+    public virtual Vector4 PickRing => LitRing;
     /// <summary>the theme's own, also inside a card</summary>
     public Vector4 CardBg => BaseFrameBg;
     public Vector4 DropTarget => Style(ImGuiCol.DragDropTarget);
@@ -205,6 +207,9 @@ public abstract class Theme
     }
 
     public Vector4 SwitchedOn => ColouredHeadings ? Give.Colour : Good;
+
+    /// <summary>allow, ask and deny, the same in both themes. dark enough for a white icon</summary>
+    public static readonly Vector4[] ConsentFills = { new(0.18f, 0.6f, 0.28f, 1), new(0.76f, 0.56f, 0.06f, 1), new(0.78f, 0.16f, 0.18f, 1) };
 
     /// <summary>looks like a real magnet in both themes</summary>
     public static readonly Vector4 MagnetRed = new(0.90f, 0.22f, 0.20f, 1), MagnetTip = new(0.96f, 0.96f, 0.96f, 1);
@@ -422,6 +427,7 @@ public sealed class SlappyTheme : Theme
     private static readonly Vector4 TealLit = new(0.12f, 0.56f, 0.49f, 1f);
     private static readonly Vector4 Amber = new(1f, 0.72f, 0.3f, 1f);
     private static readonly Vector4 Sky = new(0.45f, 0.72f, 1f, 1f);
+    private static readonly Vector4 SkyLit = new(0.2f, 0.46f, 0.78f, 1f);
     private static readonly Vector4 AmberLit = new(0.82f, 0.5f, 0.12f, 1f);
     private static readonly Vector4 Muted = new(0.66f, 0.62f, 0.6f, 1f);
     private static readonly Vector4 Soft = new(0.93f, 0.9f, 0.87f, 1f);
@@ -448,7 +454,9 @@ public sealed class SlappyTheme : Theme
     public override Vector4 TileText => Soft;
     public override Vector4 OnFill => White;
     public override Vector4 ButtonLit => MidGrey;
-    public override Vector4 LitRing => Faded(White, 0.85f);
+    // like the heart: on is the filled colour, no ring around it
+    public override Vector4 LitRing => Faded(White, 0);
+    public override Vector4 PickRing => Faded(White, 0.85f);
     public override Vector4 PlaceEmpty => Empty;
     public override Vector4 Marker => Faded(Soft, 0.7f);
     public override Vector4 NewMark => Amber;
@@ -477,7 +485,7 @@ public sealed class SlappyTheme : Theme
     public override Accent Give => new(Amber, AmberLit);
     public override Accent Receive => new(DpsPink, DpsPinkLit);
     public override Accent Heart => new(DpsPink, DpsPinkLit);
-    public override Accent Sync => new(Sky, MidGrey);
+    public override Accent Sync => new(Sky, SkyLit);
     public override Accent Neutral => new(NeutralEdge, MidGrey);
 
     public override bool Cards => true;

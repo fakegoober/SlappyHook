@@ -149,5 +149,5 @@ public static class Places
         return new PlaceInput(click, right, wheel, droppedFrom);
     }
 
-    public static float PadX => 6 * S;
+    public static float PadX => BarPad;
 }

@@ -67,12 +67,7 @@ public sealed class DangleWindow : SmallWindow
 
     protected override void Body()
     {
-        if (Gpose)
-        {
-            ImGui.PushTextWrapPos(left + W);
-            Gui.Txt(Words.GposeOnlyLine);
-            ImGui.PopTextWrapPos();
-        }
+        if (Gpose) Note(Words.GposeOnlyLine, dim: false);
         var styles = Testing ? new[] { new DangleStyle("Floaty", "Slow drifting, as if underwater.") } : slappy.DangleStyles();
         if (styles.Count > 0)
         {

@@ -34,7 +34,7 @@ internal sealed partial class SelfTest
     {
         ["MilkKey"] = "0.1.1514", ["PovHead"] = "0.1.1514", ["PovHeadSink"] = "0.1.1514", ["PovHeadSize"] = "0.1.1514",
         // not in a released slappy yet
-        ["StatusNoteWays"] = "99.0", ["OverrideGameKeybinds"] = "99.0",
+        ["LockNoteWays"] = "99.0", ["MirrorNoteWays"] = "99.0", ["SoundPairs"] = "99.0", ["SoundCodePairs"] = "99.0", ["SoundAutoPairs"] = "99.0", ["OverrideGameKeybinds"] = "99.0",
     };
     private readonly List<(float Actions, float Each, float TileH, float Letters, float LetterEach, float LetterH)> scaleLayouts = new();
     private readonly Action<bool> setSlappyDpsOpen;
@@ -152,6 +152,9 @@ internal sealed partial class SelfTest
     /// <summary>icons sit in the middle of their round buttons, within half a pixel</summary>
     private void CheckRoundButtons()
     {
+        Plugin.Log.Information($"SelfTest round buttons heart: {Gui.RoundIconInk}");
+        foreach (var (what, a) in new[] { ("sync", Theme.Current.Sync), ("dps", Theme.Current.Dps), ("heart", Theme.Current.Heart), ("now", Theme.Current.Now), ("fun", Theme.Current.Fun) })
+            Plugin.Log.Information($"SelfTest round buttons lit {what}: icon {Theme.Contrast(Theme.Current.OnFill, Theme.Opaque(Theme.Current.LitFill(a))):0.00} : 1");
         var name = Theme.Current.Name + ": ";
         var seen = Windows.MainWindow.RoundOffsets.Where(k => k.Key.StartsWith(name, StringComparison.Ordinal)).ToList();
         var bad = seen.Where(k => k.Value >= 0.5f || k.Key.Contains("(no logo)", StringComparison.Ordinal)).ToList();

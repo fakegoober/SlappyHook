@@ -132,6 +132,7 @@ public sealed partial class Plugin : IDalamudPlugin
             Log = line => Log.Information("[places] " + line),
 
             GameUi = GameWindows,
+            ScreenOf = MonitorOf,
         };
         leashWindow.Covered = (at, size) => places.Covered(leashWindow, at, size);
         balloonWindow.Covered = (at, size) => places.Covered(balloonWindow, at, size);
@@ -227,7 +228,7 @@ public sealed partial class Plugin : IDalamudPlugin
         mainWindow.Settings.AfterFrame();
 #if SELFTEST
         FirstRunCheck();
-        selfTest.Tick();
+        if (StackCheck()) selfTest.Tick();
 #endif
     }
 

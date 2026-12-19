@@ -186,6 +186,20 @@ public sealed partial class Plugin
         else Chat.Print(Words.AdultNotHere(AdultGuard.Why));
     }
 
+    /// <summary>with the main window outside the game (dalamud allows that with several monitors): the monitor it's on</summary>
+    private static unsafe (Vector2 At, Vector2 Size)? MonitorOf(Vector2 at, Vector2 size)
+    {
+        if ((ImGui.GetIO().ConfigFlags & ImGuiConfigFlags.ViewportsEnable) == 0) return null;
+        var middle = at + size / 2;
+        bool On(Vector2 a, Vector2 s) => middle.X >= a.X && middle.Y >= a.Y && middle.X < a.X + s.X && middle.Y < a.Y + s.Y;
+        var game = ImGui.GetMainViewport();
+        if (On(game.Pos, game.Size)) return null;
+        ref var monitors = ref ImGui.GetPlatformIO().Monitors;
+        for (var i = 0; i < monitors.Size; i++)
+            if (On(monitors[i].MainPos, monitors[i].MainSize)) return (monitors[i].WorkPos, monitors[i].WorkSize);
+        return null;
+    }
+
     /// <summary>game windows our small ones keep clear of</summary>
     private static readonly string[] GameWindowNames =
     {

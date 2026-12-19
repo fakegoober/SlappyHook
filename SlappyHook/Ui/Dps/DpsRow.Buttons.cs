@@ -158,7 +158,7 @@ public sealed partial class DpsRow
                 if (side == 0)
                 {
                     ImGui.SetCursorPos(new Vector2(left + width - H, y + (MathF.Min(layout.TileH, layout.Block) - H) / 2));
-                    if (Icon("##end", end.Icon, end.Tip, !off, lit: end.Lit) && !DebugMode.Held) end.Click();
+                    if (Icon("##end", end.Icon, end.Tip, !off, lit: end.Lit, accent: T.Dps) && !DebugMode.Held) end.Click();
                     if (end.Icon == FontAwesomeIcon.SlidersH) Tutorial.Mark("dpsopen", ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
                     end.After?.Invoke();
                 }
@@ -246,7 +246,7 @@ public sealed partial class DpsRow
         if (!original)
         {
             ImGui.SameLine(0, Gap);
-            if (Icon("##end", end.Icon, end.Tip, !off, lit: end.Lit) && !DebugMode.Held) end.Click();
+            if (Icon("##end", end.Icon, end.Tip, !off, lit: end.Lit, accent: T.Dps) && !DebugMode.Held) end.Click();
                     if (end.Icon == FontAwesomeIcon.SlidersH) Tutorial.Mark("dpsopen", ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
             end.After?.Invoke();
         }

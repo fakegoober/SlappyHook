@@ -97,7 +97,8 @@ public static partial class Words
 
     // slappy's own names
     public const string Actors = "Actors";
-    public const string ActorsTip = "Characters beside you, on your screen only. Grab one, hold its hand, leash or carry it.";
+    public static string ActorsTip => "Characters beside you, on your screen only. " + (SlappyClonesFight
+        ? "Grab one, hold its hand, leash, carry or fight it. It never hits back." : "Grab one, hold its hand or carry it.");
     public const string ActorsTab = "Actors: clones of you, or looks from MCDF files, beside you.";
     public const string PutActorsAway = "Put the actors away from view. They stay.";
     public const string ControllingActor = "You control it";

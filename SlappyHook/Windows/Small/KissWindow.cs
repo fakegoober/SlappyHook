@@ -42,7 +42,7 @@ public sealed class KissWindow : SmallWindow
     protected override float WordsNeed() => new[]
     {
         PillsNeed(H + Gap, Words.KissTargetShort, new[] { Words.SetLipsShort, Words.PickingLipsShort }.MaxBy(Fit.Width)!),
-        Fit.Width(Words.KissCrouch) + ImGui.GetStyle().FramePadding.X + H + Gap, Words.KissSounds.Max(Fit.Width) + ImGui.GetFrameHeight() + Gap * 2,
+        Fit.Width(Words.KissCrouch) + BarPad + H + Gap, Words.KissSounds.Max(Fit.Width) + ImGui.GetFrameHeight() + Gap * 2,
     }.Max();
 
     protected override void Body()
@@ -65,6 +65,7 @@ public sealed class KissWindow : SmallWindow
             slappy.SetSetting("KissCrouch", crouch, main: true);
 
         var lipsSet = slappy.GetSetting("LipsOffsetSet", true) is true;
+        ImGui.Dummy(new Vector2(1, 0));
         PillRow(H + Gap,
             ("##kisstarget", Words.KissTargetShort, lala ? Words.KissLalafell : Words.KissTarget + ". " + Words.KissTargetTip, !lala,
                 () => { if (!Testing && !Debugging) slappy.RunSlappy("kiss target"); }, null),

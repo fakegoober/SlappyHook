@@ -30,8 +30,24 @@ public static partial class Words
     public const string SyncIsOff = "Sync is off.";
     public const string TurnOnSync = "Turn on sync";
     public const string TurnOnSyncTip = "Connects to the Slappy server, so your pairs see your grabs, leashes and phone, and you theirs.";
-    public const string PairsButton = "Pairs";
-    public const string PairsButtonTip = "Open Settings, Sync: all your pairs, with pause, notes and each pair's choices.";
+    public const string SyncOnTip = "Sync is on. Click to turn it off: then only you see what you do.";
+    public static string AutoPairTip(bool on, IReadOnlyList<string> found) =>
+        (on ? "Auto pair is on. Click to turn it off." : "Auto pair is off. Click to turn it on.") + "\n" + PairThroughTip(found);
+    public const string PairSounds = "Pair sounds";
+    public const string PairSoundsAbout = "The DPS, kiss and leash sounds your pairs make. Your own are always heard.";
+    public const string PairSoundsOff = "Pair sounds are off.";
+    public static string PairSoundsTip(bool on) =>
+        (on ? "Pair sounds are on. Click to mute all your pairs." : "Pair sounds are off. Click to hear them.") + "\n" + PairSoundsAbout;
+    public static string GroupSoundsTip(bool on) => on ? "Click to mute the pairs in this list." : "This list is muted. Click to hear these pairs.";
+    public const string Permissions = "Permissions";
+    public const string PermissionsAbout = ConsentIntro + "\n" + PairsOwnChoices + " " + PairsOwnChoicesTip;
+    public const string RequestsShort = "Requests";
+    /// <summary>in the order of slappy's setting, the tooltips have the full names</summary>
+    public static readonly string[] RequestWays = { "Toast", "Window" };
+    public const string PermissionsTip = "Permissions: what others may do without asking, what is refused, and how requests show.";
+    public const string AddCode = "Add code";
+    public const string NoCodeYet = "No code yet";
+    public const string PairsButtonTip = "Pairs: open Settings, Sync: all your pairs, with pause, notes and each pair's choices.";
     public const string CantEditPairs = "This Slappy can't change pairs here. Use Slappy's own window.";
 
     public static string AddMessage(AddResult r, string? who) => r switch
@@ -109,25 +125,16 @@ public static partial class Words
     public const string RemoveNote = "You'd have to swap codes again.";
     public const string Remove = "Remove";
 
-    public const string AllowedWithoutAsking = "Allowed without asking";
-
     /// <summary>the plugin they come through, and their code</summary>
     public static string SourceLine(string? plugin, IReadOnlyList<string> found, string? code)
     {
         var through = plugin ?? (found.Count == 1 ? found[0] : "Sync plugin");
         return code != null ? $"{through} - {code}" : through;
     }
-    public static readonly (string Label, string Tip)[] ChoiceRows =
-    {
-        ("Hold hands", "Ticked: they can take your hand without asking. Both of you need it ticked."),
-        ("Leash", "Ticked: they can put you on their leash without asking."),
-        ("Carry", "Ticked: they can pick you up without asking."),
-        ("Kiss", "Ticked: they can kiss you without asking."),
-        ("Undress", "Ticked: their undress key works on you without asking. /slappy redress puts it all back."),
-        ("DPS", "Ticked: they can start DPS with you without asking."),
-    };
-    public const string TouchReaches = "Their grabs and slaps reach me";
-    public const string TouchReachesTip = "Unticked: they can't grab or slap you at all, on anyone's screen.";
+    public const string Otherwise = "Otherwise";
+    public const string OtherwiseTip = "Without Allow you're asked, or they're refused where your own default is Deny.";
+    public const string PairDenyTip = "Refused right away, because your own default for this is Deny.";
+    public const string DiffersTip = "Not your default.";
     public const string NoteLabel = "Note";
     public const string NoteHint = "A name or a reminder";
     public const string Close = "Close";

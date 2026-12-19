@@ -14,7 +14,7 @@ public static class KnownSettings
 
     public static readonly HashSet<string> Fields = new()
     {
-        "StatusNoteWays", "NoteX", "NoteY",
+        "LockNoteWays", "MirrorNoteWays", "NoteX", "NoteY",
         "OverrideGameKeybinds",
         "IHavePenis", "IHavePussy",
         "ConsentNotifications", "SquirtSpotSet", "MilkSpotSet", "SquirtOnClimax", "LactateOnClimax", "MilkDrips", "PussyDrips", "MilkDripsDps",
@@ -97,7 +97,7 @@ public static class KnownSettings
         "SnapToSkin", "SndFingerFar", "SndFingerOn", "SndFingerVolume", "SndHeartOn", "SndHeartVolume",
         "SndSquelchFar", "SndSquelchOn", "SndSquelchVolume", "SndStrokeFar", "SndStrokeOn", "SndStrokeVolume",
         "SndThrobFar", "SndThrobOn", "SndThrobVolume", "SndTitsFar", "SndTitsOn", "SndTitsVolume",
-        "SoundDistance", "SoundDps", "SoundDpsOthers", "SoundKiss", "SoundLeash", "SoundSlaps",
+        "SoundDistance", "SoundDps", "SoundDpsOthers", "SoundKiss", "SoundLeash", "SoundSlaps", "SoundPairs", "SoundCodePairs", "SoundAutoPairs",
         "SoundVolume", "Sounds", "StatCame", "StatClimaxes", "StatDeaths", "StatFilled",
         "StatHandsHeld", "StatHugsGiven", "StatHugsTaken", "StatImpactsGiven", "StatImpactsTaken", "StatKills",
         "StatKissesGiven", "StatKissesTaken", "StatLeashesClipped", "StatSlapsGiven", "StatSlapsTaken", "StatStrokesGiven",

@@ -1,9 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.4.0.0
 - Try every action on a clone of yourself in the new action tutorial
-- Settings for Slappy's new status notes and keybind override
-- /slappyhook shows if everything works, with a report to copy
+- Sync has icon buttons and smaller permission menus for you and pairs
+- Small windows stay on the screen and no longer cover each other
 
 ## 0.3.0.0
 - Short tutorials for the main window and DPS settings

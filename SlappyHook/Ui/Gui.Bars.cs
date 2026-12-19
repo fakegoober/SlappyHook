@@ -10,7 +10,8 @@ namespace SlappyHook.Ui;
 
 public static partial class Gui
 {
-    private static float BarPad => 8 * S;
+    /// <summary>where the words start in a bar, and above one</summary>
+    public static float BarPad => T.Cards ? 8 * S : ImGui.GetStyle().FramePadding.X;
 
     /// <summary>room for its name and its widest value</summary>
     public static float BarNeed(string label, string format, float min, float max) => T.Cards

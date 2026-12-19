@@ -271,20 +271,14 @@ public sealed partial class LeashWindow : SmallWindow
         var inHand = InHand;
 
         // left and right hand, or a note for a moment
-        if (saidNo is { } no && Environment.TickCount64 < no.Until) SaidNoRow(no.Name);
-        else if (inHand)
-        {
-            ImGui.SetCursorPosX(left);
-            Fit.Check(Words.ClipHint, W);
-            RowText(Words.ClipHint, colour: Theme.Current.Tint(Theme.Current.Dps));
-        }
+        if (saidNo is { } no && Environment.TickCount64 < no.Until) SaidNoRow(no.Name, centred: true);
+        else if (inHand) Head(Words.ClipHint, left, W, Theme.Current.Tint(Theme.Current.Dps));
         else
-            for (var side = 0; side < 2; side++)
-            {
-                if (side == 0) ImGui.SetCursorPosX(left);
-                else ImGui.SameLine(left + ColumnWidth(0) + Gap);
-                RowText(side == 0 ? Words.LeftHand : Words.RightHand, dim: true);
-            }
+        {
+            Head(Words.LeftHand, left, ColumnWidth(0));
+            ImGui.SameLine();
+            Head(Words.RightHand, left + ColumnWidth(0) + Gap, ColumnWidth(1));
+        }
         for (var slot = 0; slot < 3; slot++)
         for (var side = 0; side < 2; side++)
         {
@@ -372,9 +366,7 @@ public sealed partial class LeashWindow : SmallWindow
         var yank = Testing || slappy.GetSetting("LeashYankOnClick", true) is true;
         if (ToggleRow("##yank", Words.YankOnClick, ref yank, Words.YankOnClickTip)) SetS("LeashYankOnClick", yank);
         if (sel == null) return;
-        ImGui.Dummy(new Vector2(1, 0));
-        ImGui.SetCursorPosX(left);
-        Caption(Fit.Phrase("", sel.Who.First, Words.WhoseLeash("", true), W, out _), W);
+        Over(Fit.Phrase("", sel.Who.First, Words.WhoseLeash("", true), W - BarPad * 2, out _));
         Look(sel.Look, look => { if (!Testing) slappy.SetLook(sel, look); }, typeRow: false);
     }
 
@@ -413,8 +405,7 @@ public sealed partial class LeashWindow : SmallWindow
     {
         var leashes = places.Where(p => !p.Balloon && !p.Asking).ToList();
         var balloons = places.Any(p => p.Balloon);
-        ImGui.SetCursorPosX(left);
-        Caption(Words.AllHeading(leashes.Count > 0 || !balloons, balloons), W);
+        Over(Words.AllHeading(leashes.Count > 0 || !balloons, balloons), first: true);
         var min = Free ? 10f : 30f;
         var mixed = leashes.Select(l => MathF.Round(l.Length * 100)).Distinct().Count() > 1;
         var v = leashes.Count > 0 ? MathF.Max(leashes[0].Length * 100, min) : 100;
@@ -430,10 +421,8 @@ public sealed partial class LeashWindow : SmallWindow
         if (BarRow("##keepsoff", Words.KeepsOffBody, ref off, 0, 50, "%.0f cm", Words.GapFromBodyTip + "\n" + Words.CtrlClickType, true,
                 DefaultOf("LeashClearance", 100, "%.0f cm"))) SetS("LeashClearance", off / 100);
 
-        ImGui.Dummy(new Vector2(1, 0));
-        ImGui.SetCursorPosX(left);
-        var whose = sel != null ? Fit.Phrase("", sel.Who.First, Words.WhoseLeash("", sel.Balloon), W, out _) : inHand ? Words.LeashInYourHand : Words.NextLeash;
-        Caption(whose, W);
+        var whose = sel != null ? Fit.Phrase("", sel.Who.First, Words.WhoseLeash("", sel.Balloon), W - BarPad * 2, out _) : inHand ? Words.LeashInYourHand : Words.NextLeash;
+        Over(whose);
         if (sel != null) Look(sel.Look, look => { if (!Testing) slappy.SetLook(sel, look); }, typeRow: !sel.Balloon);
         else Look(Testing ? new LeashLook("chain", "steel", null) : slappy.NextLook, look => { if (!Testing) slappy.SetNextLook(look); }, typeRow: true);
         if (sel is not { ClipMoved: true, Asking: false }) return;

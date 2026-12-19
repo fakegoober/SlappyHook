@@ -424,7 +424,7 @@ public sealed partial class ReflectionSlappy : ISlappy
             warned.Clear();
             bodyCache.Clear();
             settingPaths.Clear();
-            Ui.Words.SlappyHasStatusNotes = inst != null && HasSetting("StatusNoteWays");
+            Ui.Words.SlappyHasStatusNotes = inst != null && HasSetting("LockNoteWays");
             Ui.Words.SlappyClonesFight = inst != null && Has("Plugin.fightDummyWho");
             clonesLeash = false;
         }

@@ -69,7 +69,7 @@ public sealed partial class SyncView
     private List<Row> CodeRows()
     {
         var rows = new List<Row>();
-        var defaults = Test != null ? new PairChoices(false, false, false, false, false, false, true) : slappy.DefaultChoices;
+        var defaults = Defaults;
         foreach (var p in Test?.Pairs ?? slappy.CodePairs())
         {
             var mem = Test != null ? TestMemory(p) : memory.Of(p.Uid);
@@ -152,8 +152,13 @@ public sealed partial class SyncView
             RowText(Words.CodeLater, dim: true);
             return;
         }
+        CodeButton(code, remembered, ChipWidth(code), icon: true, text: true);
+    }
+
+    private void CodeButton(string code, bool remembered, float width, bool icon, bool text)
+    {
         var copied = Copied;
-        if (Button("##code", copied ? FontAwesomeIcon.Check : FontAwesomeIcon.Copy, copied ? Words.Copied : code, new Vector2(ChipWidth(code), H))
+        if (Button("##code", !icon ? null : copied ? FontAwesomeIcon.Check : FontAwesomeIcon.Copy, !text ? null : copied ? Words.Copied : code, new Vector2(width, H))
             && Test == null)
         {
             ImGui.SetClipboardText(code);
@@ -171,19 +176,23 @@ public sealed partial class SyncView
     /// <summary>W and M are the widest</summary>
     private const string WidestCode = "WMWMW-WMWMW";
 
-    /// <summary>the code field and Add pair</summary>
-    private void AddField(float width)
+    /// <summary>the code field and Add. on the card a shorter hint and a plus</summary>
+    private void AddField(float width, bool card = false)
     {
+        var button = card ? H : AddButtonWidth;
+        var hint = card ? Words.AddCode : Words.FriendsCode;
         var edit = CanEdit;
         using (ImRaii.Disabled(!edit))
         {
             var typed = Test?.Typed ?? addText;
-            var enter = Input("##addpair", Words.FriendsCode, ref typed, 16, width - AddButtonWidth - Gap, ImGuiInputTextFlags.EnterReturnsTrue);
+            var enter = Input("##addpair", hint, ref typed, 16, width - button - Gap, ImGuiInputTextFlags.EnterReturnsTrue);
             if (Test == null && typed != addText) { addText = typed; message = null; }
             Tip(edit ? Words.FriendsCodeTip : Words.CantEditPairs);
-            Fit.Inside("field hint", Words.FriendsCode, width - AddButtonWidth - Gap - FramePadX * 2);
+            Fit.Inside("field hint", hint, width - button - Gap - FramePadX * 2);
             ImGui.SameLine(0, Gap);
-            if ((Button("##addpairbtn", null, Words.AddPairButton, new Vector2(AddButtonWidth, H), enabled: edit, rim: true) || enter) && Test == null)
+            var add = card ? Icon("##addpairbtn", FontAwesomeIcon.Plus, null, edit, accent: T.Sync)
+                : Button("##addpairbtn", null, Words.AddPairButton, new Vector2(AddButtonWidth, H), enabled: edit, rim: true);
+            if ((add || enter) && Test == null)
                 Add(addText);
             Tip(edit ? Words.AddFriendTip : Words.CantEditPairs);
         }
@@ -221,13 +230,10 @@ public sealed partial class SyncView
         ImGui.PopTextWrapPos();
     }
 
-    private static float PairsWidth => ButtonWidth(null, Words.PairsButton);
+    private static float ShortChip(string code) => MathF.Max(ButtonWidth(null, code), ButtonWidth(null, Words.Copied));
+    private static float ShortField => Fit.Width(Words.AddCode) + FramePadX * 2 + 4 * S;
 
     private static float ChipOrLater(string? code) => code != null ? ChipWidth(code) : Fit.Width(Words.CodeLater);
-
-    /// <summary>all on one row if the field keeps enough room, else two</summary>
-    private static bool OneRow(float width, string? code, float? slot = null) =>
-        ChipOrLater(code) + Gap + FieldNeed + Gap + AddButtonWidth + Gap + (slot ?? PairsWidth) <= width + 0.5f;
 
     /// <summary>the footer of the main window</summary>
     public void FooterStatus(float room)
@@ -250,58 +256,50 @@ public sealed partial class SyncView
         var x0 = left + labelCol;
         var room = width - labelCol;
         using var greyed = ImRaii.Disabled(off);
-        if (info.State == SyncState.Off)
-        {
-            var bw = ButtonWidth(null, Words.TurnOnSync);
-            RowText(SyncOffFits(room, Words.SyncOffLine) ? Words.SyncOffLine : Words.SyncIsOff, dim: true);
-            Tip(Words.SyncOffLine);
-            ImGui.SameLine(left + width - bw);
-            if (Button("##syncon", null, Words.TurnOnSync, new Vector2(bw, H), enabled: !off) && Test == null) slappy.SetSync(true);
-            Tip(Words.TurnOnSyncTip);
-            return;
-        }
-        // your code, a friend's code, Add pair and Pairs
-        var (code, remembered) = Code;
-        Chip(code, remembered);
+        // all on one row: your code, a friend's code, the switches
+        var on = info.State != SyncState.Off;
         var arrow = ListInMain;
-        var slot = arrow ? H : PairsWidth;
-        float x;
-        if (OneRow(room, code, slot))
+        var rest = room - SwitchesWidth - Gap - H - Gap * 2;
+        if (on)
         {
+            var (code, remembered) = Code;
+            // only the copy icon if the code leaves too little for the field
+            var small = code != null && rest - ShortChip(code) - H - Gap * 2 < ShortField;
+            var mine = code == null ? Fit.Width(Words.NoCodeYet) : small ? H : ShortChip(code);
+            if (code == null) { RowText(Words.NoCodeYet, dim: true); Tip(Words.CodeLater); }
+            else CodeButton(code, remembered, mine, icon: small, text: !small);
             ImGui.SameLine(0, Gap);
-            x = x0 + ChipOrLater(code) + Gap;
+            AddField(MathF.Min(rest - mine - Gap, FieldNeed + Gap + H), card: true);
         }
         else
         {
-            ImGui.SetCursorPosX(x0);
-            x = x0;
+            RowText(Words.SyncIsOff, dim: true);
+            Tip(Words.SyncOffLine);
         }
-        var fieldAndAdd = left + width - x - Gap - slot;
-        AddField(fieldAndAdd);
+        ImGui.SameLine(left + width - H - Gap - SwitchesWidth);
+        Switches(on, off);
         ImGui.SameLine(0, Gap);
         if (arrow)
         {
             var open = Config!.SyncListOpen;
-            if (Icon("##pairlist", open ? FontAwesomeIcon.AngleDoubleUp : FontAwesomeIcon.AngleDoubleDown, null) && !DebugMode.Held && Test == null)
+            if (Bare("##pairlist", open ? FontAwesomeIcon.AngleDoubleUp : FontAwesomeIcon.AngleDoubleDown, null, enabled: on && !off) && !DebugMode.Held && Test == null)
             {
                 Config.SyncListOpen = !open;
                 Config.Save();
             }
             if (DebugMode.Clicked()) OpenDebugPage?.Invoke();
-            Tip(DebugMode.Tip(open ? Words.HidePairs : Words.ShowPairs));
+            Tip(DebugMode.Tip(!on ? Words.SyncIsOff : open ? Words.HidePairs : Words.ShowPairs));
         }
         else
         {
-            if (Button("##pairs", null, Words.PairsButton, new Vector2(PairsWidth, H)) && !DebugMode.Held) openPage();
+            if (Bare("##pairs", FontAwesomeIcon.Users, null, enabled: on && !off) && !DebugMode.Held) openPage();
             if (DebugMode.Clicked()) OpenDebugPage?.Invoke();
-            Tip(DebugMode.Tip(Words.PairsButtonTip));
+            Tip(DebugMode.Tip(on ? Words.PairsButtonTip : Words.SyncIsOff));
         }
+        if (!on) return;
         AddMessage(x0, room);
         if (arrow) MainList(x0, room);
     }
-
-    /// <summary>the whole sentence, or only "Sync is off."</summary>
-    private static bool SyncOffFits(float room, string text) => Fit.Width(text) + Gap * 2 + ButtonWidth(null, Words.TurnOnSync) <= room + 0.5f;
 
     private static void Wrapped(string text, float width)
     {
@@ -386,62 +384,40 @@ public sealed partial class SyncView
         else slappy.SetPairChoices(r.Key, slappy.DefaultChoices);
     }
 
-    private static float PopupW => 320 * S;
-
+    /// <summary>a pair's own permissions, the same look as the menu on the card</summary>
     private void Choices(IReadOnlyList<string> found)
     {
         if (choicesRow is not { } r) return;
-        ImGui.SetNextWindowSize(new Vector2(PopupW, 0));
+        ImGui.SetNextWindowSize(new Vector2(PermissionsW + ImGui.GetStyle().WindowPadding.X * 2, 0));
         using var popup = ImRaii.Popup("##pairchoices");
         if (!popup) return;
         // how the pair is now, the click changes it while the popup is open
         var live = (r.Auto ? AutoRows() : CodeRows()).FirstOrDefault(x => x.Key == r.Key) ?? r;
         var inner = ImGui.GetContentRegionAvail().X;
         Txt(Fit.Phrase("", live.Line1, "", inner, out var cut));
-        if (cut) Tip(live.Line1);
+        Tip((cut ? live.Line1 + "\n" : "") + Words.ChoicesTip(live.Short));
         // where an auto pair comes from, and their code
         var second = r.Auto ? Words.SourceLine(Test != null ? null : Slappy.SyncSources.Of(live.AutoName), found, live.Code) : live.Code ?? "";
         TxtDim(Fit.Phrase("", second, "", inner, out var cut2));
         if (cut2) Tip(second);
-        ImGui.Dummy(new Vector2(1, Gap));
-        TxtDim(Words.AllowedWithoutAsking);
-        var c = live.Choices;
-        var values = new[] { c.Hands, c.Leash, c.Carry, c.Kiss, c.Undress, c.Dps };
-        var changed = false;
-        var x0 = ImGui.GetCursorPosX();
-        for (var i = 0; i < values.Length; i++)
+        if (PairGrid(live.Choices, inner) is { } next && Test == null)
         {
-            if (i % 2 == 1) ImGui.SameLine(x0 + inner / 2);
-            var (label, tip) = Words.ChoiceRows[i];
-            if (Check(label + "##ch" + i, ref values[i])) changed = true;
-            Tip(tip);
-            Fit.Check(label, inner / 2 - BoxWidth - Gap);
-        }
-        var touch = c.Touch;
-        if (Check(Words.TouchReaches + "##touch", ref touch)) changed = true;
-        Tip(Words.TouchReachesTip);
-        Fit.Check(Words.TouchReaches, inner - BoxWidth);
-        if (changed && Test == null)
-        {
-            var next = new PairChoices(values[0], values[1], values[2], values[3], values[4], values[5], touch);
             if (r.Auto) slappy.SetAutoChoices(r.Key, r.AutoName, next);
             else slappy.SetPairChoices(r.Key, next);
         }
+        ImGui.Dummy(new Vector2(1, 2 * S));
         if (!r.Auto)
         {
-            ImGui.Dummy(new Vector2(1, Gap));
+            var x0 = ImGui.GetCursorPosX();
+            ImGui.AlignTextToFramePadding();
             TxtDim(Words.NoteLabel);
+            var label = Fit.Width(Words.NoteLabel) + Gap * 2;
+            ImGui.SameLine(x0 + label);
             if (focusNote) { ImGui.SetKeyboardFocusHere(); focusNote = false; }
-            if (Input("##note", Words.NoteHint, ref noteEdit, 40, inner) && Test == null) slappy.SetPairNote(r.Key, noteEdit);
-            Fit.Inside("note hint", Words.NoteHint, inner - FramePadX * 2);
+            if (Input("##note", Words.NoteHint, ref noteEdit, 40, inner - label) && Test == null) slappy.SetPairNote(r.Key, noteEdit);
         }
-        ImGui.Dummy(new Vector2(1, Gap));
-        var defaults = ButtonWidth(null, Words.UseDefaults);
-        if (Button("##defaults", null, Words.UseDefaults, new Vector2(defaults, H), enabled: live.Own && CanEdit, rim: true)) UseDefaults(live);
+        if (Button("##defaults", null, Words.UseDefaults, new Vector2(inner, H), enabled: live.Own && CanEdit, rim: true)) UseDefaults(live);
         Tip(live.Own ? Words.UseDefaultsTip(live.Short) : Words.AlreadyDefaults);
-        var close = ButtonWidth(null, Words.Close);
-        ImGui.SameLine(x0 + inner - close);
-        if (Button("##close", null, Words.Close, new Vector2(close, H), rim: true)) ImGui.CloseCurrentPopup();
     }
 
     private void Confirm()
@@ -471,20 +447,13 @@ public sealed partial class SyncView
         width -= labelCol;
         var typical = new SyncInfo(SyncState.Connected, "4,293 online", 0, 0, "");
         Plugin.Log.Information($"SelfTest Sync card: status {StatusWidth(typical):0} (\"12,345 online\" " +
-            $"{StatusWidth(new SyncInfo(SyncState.Connected, "12,345 online", 0, 0, "")):0}), row room {width:0}, sync-off line beside " +
-            $"{SyncOffFits(width, Words.SyncOffLine)}, one row with a typical code {OneRow(width, TypicalCode)} " +
-            $"(chip {ChipWidth(TypicalCode):0} + field {FieldNeed:0} + Add pair {AddButtonWidth:0} + Pairs {PairsWidth:0} + gaps {Gap * 3:0})");
-        Fit.CheckWidth(Words.SyncIsOff + " + " + Words.TurnOnSync, Fit.Width(Words.SyncIsOff) + Gap * 2 + ButtonWidth(null, Words.TurnOnSync), width);
-        foreach (var code in new[] { WidestCode, "KX7PQ-M3WZA", null })
-        {
-            var x = OneRow(width, code) ? ChipOrLater(code) + Gap : 0;
-            Fit.CheckWidth("sync row" + (x > 0 ? " (one row) " : " (field on its own row) ") + (code ?? Words.CodeLater) +
-                ": field + Add pair + Pairs", x + FieldNeed + Gap + AddButtonWidth + Gap + PairsWidth, width);
-            Fit.CheckWidth("code chip " + (code ?? Words.CodeLater), ChipOrLater(code), width);
-            foreach (var r in Enum.GetValues<AddResult>()) Fit.CheckWrapped(Words.AddMessage(r, "Alexandrine"), width - x, 2);
-        }
+            $"{StatusWidth(new SyncInfo(SyncState.Connected, "12,345 online", 0, 0, "")):0}), row room {width:0}, " +
+            $"chip {ShortChip(TypicalCode):0} + field {width - SwitchesWidth - H * 2 - Gap * 5 - ShortChip(TypicalCode):0} (needs {ShortField:0}) + add {H:0} + switches {SwitchesWidth + Gap + H:0}");
+        foreach (var mine in new[] { H, Fit.Width(Words.NoCodeYet) })
+            Fit.CheckWidth("sync row", mine + Gap + ShortField + Gap + H + Gap * 2 + SwitchesWidth + Gap + H, width);
+        foreach (var r in Enum.GetValues<AddResult>()) Fit.CheckWrapped(Words.AddMessage(r, "Alexandrine"), width, 2);
+        MeasurePermissions();
         Fit.Check(Words.FriendsCode, FieldNeed - FramePadX * 2);
-        Fit.Check(Words.PairsButton, PairsWidth - Pad * 2);
         foreach (var s in Enum.GetValues<SyncState>())
             if (Words.SyncStatusTip(new SyncInfo(s, null, 0, 59, "")) is { } tip) Fit.CheckWrapped(tip, 320 * S, 4);
     }

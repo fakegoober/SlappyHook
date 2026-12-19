@@ -561,7 +561,7 @@ public sealed partial class MainWindow
             var kind = WindowOf(row.Kind);
             var window = kind is { } k ? WindowFor(k) : null;
             var open = window is { IsOpen: true } && window.Shows(row);
-            if (Icon("##cog", FontAwesomeIcon.Cog, DebugMode.Tip(open ? Words.CloseWindow : cog), !off, lit: open) && !DebugMode.Held)
+            if (Icon("##cog", FontAwesomeIcon.Cog, DebugMode.Tip(open ? Words.CloseWindow : cog), !off, lit: open, accent: T.Now) && !DebugMode.Held)
             {
                 if (open) window!.IsOpen = false;
                 else openFor(row);

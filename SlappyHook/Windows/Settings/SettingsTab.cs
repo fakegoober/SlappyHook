@@ -126,18 +126,6 @@ public sealed partial class SettingsTab
 
     private Ctrl Custom(string label, Action<float> draw, Action<float> measure, params string[] words) => Custom(false, label, draw, measure, words);
 
-    private static Ctrl NoteWay(string label, string tip, int way) => new()
-    {
-        Kind = CtrlKind.Check, Label = label, Field = "StatusNoteWays", Tip = tip, Words = new[] { "Status notes", "Hand lock", "Mirror hands", "Toast", "Server info bar", "DTR" },
-        GetBool = s => s.GetSetting("StatusNoteWays", true) is Enum e && (Convert.ToInt32(e) & way) != 0,
-        SetBool = (s, on) =>
-        {
-            var ways = s.GetSetting("StatusNoteWays", true) is Enum e ? Convert.ToInt32(e) : 1;
-            s.SetSetting("StatusNoteWays", on ? ways | way : ways & ~way, true);
-        },
-        When = s => s.HasSetting("StatusNoteWays") ? null : Words.MissingSetting,
-    };
-
     private Ctrl Custom(bool adult, string label, Action<float> draw, Action<float> measure, params string[] words) => new()
     {
         Adult = adult, Kind = CtrlKind.Custom, Label = label, Words = words, Custom = (_, w) => draw(w), MeasureCustom = (_, w) => measure(w),
@@ -145,7 +133,7 @@ public sealed partial class SettingsTab
 
     private Page[] MakePages()
     {
-        var keyWords = Words.Keys.Select(k => k.Label).Concat(new[] { "Keybind", "Key", "Hotkey", Words.ToggleWord, Words.ShowNote }).ToArray();
+        var keyWords = Words.Keys.Select(k => k.Label).Concat(new[] { "Keybind", "Key", "Hotkey", Words.ToggleWord, Words.StatusNote, Words.NoteToast, Words.NoteInfoBar, Words.MoveNotes }).ToArray();
         var soundDistances = DpsSections.SoundDistances;
         return new[]
         {
@@ -206,22 +194,6 @@ public sealed partial class SettingsTab
             new Page("keys", "Keybinds", Words.GroupGameplay, new[]
             {
                 Custom("Keybinds", KeysBody, MeasureKeys, keyWords.Concat(new[] { Words.Jobs, Words.HudLayouts, Words.WithWeapon, Words.OverrideGameKeybinds }).ToArray()),
-                new Ctrl { Kind = CtrlKind.Group, Label = Words.StatusNotesGroup },
-                NoteWay(Words.NotesOnScreen, Words.NotesOnScreenTip, 1),
-                NoteWay(Words.NotesToast, Words.NotesToastTip, 2),
-                NoteWay(Words.NotesInfoBar, Words.NotesInfoBarTip, 4),
-                new Ctrl
-                {
-                    Kind = CtrlKind.Button, Label = Words.MoveNotes, Text = Words.MoveNotes, Tip = Words.MoveNotesTip, Words = new[] { "Note", "Position" },
-                    DynamicText = s => s.NotesMoving ? Words.MoveNotesDone : Words.MoveNotes, Click = s => s.SetNotesMoving(!s.NotesMoving),
-                    When = s => s.HasSetting("StatusNoteWays") ? null : Words.MissingSetting,
-                },
-                new Ctrl
-                {
-                    Kind = CtrlKind.Button, Label = Words.ResetNotes, Text = Words.ResetNotes, Tip = Words.ResetNotesTip, Words = new[] { "Note", "Position" },
-                    Click = s => { s.SetSetting("NoteX", 0.5f, main: true); s.SetSetting("NoteY", 0.2f, main: true); },
-                    When = s => s.HasSetting("StatusNoteWays") ? null : Words.MissingSetting,
-                },
             }),
 
             new Page("grab", "Grab & Kiss", Words.GroupGameplay, new[]
@@ -276,6 +248,7 @@ public sealed partial class SettingsTab
                 new Ctrl { Kind = CtrlKind.Check, Label = Words.Kisses, Field = "SoundKiss" },
                 new Ctrl { Adult = true, When = NeedsDps, Kind = CtrlKind.Check, Label = Words.DpsSounds, Field = "SoundDps", Tip = Words.DpsSoundsTip },
                 new Ctrl { Adult = true, When = NeedsDps, Kind = CtrlKind.Check, Label = Words.OthersDps, Field = "SoundDpsOthers", Tip = Words.OthersDpsTip, EnabledBy = "SoundDps", EnabledByLabel = Words.DpsSounds },
+                new Ctrl { Kind = CtrlKind.Check, Label = Words.PairSounds, Field = "SoundPairs", Tip = Words.PairSoundsAbout, When = s => s.HasSetting("SoundPairs") ? null : Words.MissingSetting, Words = new[] { "Mute", "Sync" } },
                 new Ctrl { Kind = CtrlKind.Group, Label = Words.GroupVolumeRange },
                 new Ctrl { Kind = CtrlKind.Slider, Label = Words.Volume, Field = "SoundVolume", Min = 0, Max = 200, Scale = 100, Format = "%.0f%%", Tip = Words.VolumeTip },
                 new Ctrl { Kind = CtrlKind.Slider, Label = Words.HeardWithin, Field = "SoundDistance", Min = 5, Max = 35, Format = "%.0f m", Tip = Words.HeardWithinTip, Words = new[] { "Distance" } },
@@ -662,12 +635,9 @@ public sealed partial class SettingsTab
         }
 #endif
 
-        using (ImRaii.Disabled(found.Count == 0 && !auto))
-        {
-            if (Check(label + "##autopair", ref auto) && !SyncDebugging) slappy.SetAutoPair(auto);
-        }
+        if (Check(label + "##autopair", ref auto) && !SyncDebugging) slappy.SetAutoPair(auto);
         Fit.Check(label, width - SettingsDrawer.BoxWidth);
-        Tip(found.Count == 0 && !auto ? Words.NoSyncPlugin : Words.PairThroughTip(found));
+        Tip(Words.PairThroughTip(found) + (found.Count == 0 && auto ? "\n" + Words.NoSyncPlugin : ""));
 
         sync.Page(width);
     }
@@ -696,78 +666,9 @@ public sealed partial class SettingsTab
         SyncView.MeasurePage(width, slappy.SyncPluginsFound());
     }
 
-    private void ConsentBody(float width)
-    {
-        ImGui.PushTextWrapPos(ImGui.GetCursorPosX() + width);
-        Gui.TxtDim(Words.ConsentIntro);
-        ImGui.PopTextWrapPos();
-        ImGui.Dummy(new Vector2(1, Gap));
-        var x0 = ImGui.GetCursorPosX();
-        var cell = ConsentCell(width);
-        var heads = new[] { (Words.Allow, Words.AllowTip), (Words.Ask, Words.AskTip), (Words.Deny, Words.DenyTip) };
-        for (var i = 0; i < 3; i++)
-        {
-            ImGui.SameLine(x0 + Col + cell * i + (cell - Fit.Width(heads[i].Item1)) / 2);
-            if (i == 0) ImGui.SetCursorPosX(x0 + Col + (cell - Fit.Width(heads[i].Item1)) / 2);
-            Gui.TxtDim(heads[i].Item1);
-            Tip(heads[i].Item2);
-        }
-        var box = ImGui.GetFrameHeight();
-        foreach (var (label, kind, tip) in Words.ConsentRows.Where(r => MainWindow.AdultOn || !Words.AdultConsent(r.Kind)))
-        {
-            using var id = ImRaii.PushId(kind);
-            ImGui.SetCursorPosX(x0);
-            LabelCell(label, tip);
-            var okField = $"Def{kind}Ok";
-            var denyField = $"AutoDeny{kind}";
-            var touch = kind == "Touch";
-            if (!slappy.HasSetting(okField))
-            {
-                ImGui.SameLine(x0 + Col);
-                RowText(Words.MissingSetting, dim: true);
-                continue;
-            }
-            var ok = B(okField);
-            var deny = !touch && slappy.HasSetting(denyField) && B(denyField);
-            var state = ok && !deny ? 0 : deny && !ok ? 2 : 1;
-            if (touch) state = ok ? 0 : 2;
-            for (var i = 0; i < 3; i++)
-            {
-                ImGui.SameLine(x0 + Col + cell * i + (cell - box) / 2);
-                if (touch && i == 1)
-                {
-                    RowText("-", dim: true);
-                    Tip(Words.TouchNoAsk);
-                    continue;
-                }
-                if (ImGui.RadioButton($"##c{i}", state == i) && state != i)
-                {
-                    Write(okField, i == 0);
-                    if (!touch && slappy.HasSetting(denyField)) Write(denyField, i == 2);
-                }
-                Tip(heads[i].Item2);
-            }
-        }
-        ImGui.Dummy(new Vector2(1, Gap));
-        Gui.TxtDim(Words.PairsOwnChoices);
-        ImGui.SameLine(0, Gap);
-        Gui.TxtDim("(?)");
-        Tip(Words.PairsOwnChoicesTip);
-    }
+    private void ConsentBody(float width) => sync.ConsentGrid(width, Col);
 
-    /// <summary>a third of the room, but not much wider than its word</summary>
-    private float ConsentCell(float width)
-        => MathF.Min((width - Col) / 3, new[] { Words.Allow, Words.Ask, Words.Deny }.Max(Fit.Width) + 48 * S);
-
-    private void MeasureConsent(float width)
-    {
-        Fit.CheckWrapped(Words.ConsentIntro, width, 2);
-        var cell = ConsentCell(width);
-        foreach (var h in new[] { Words.Allow, Words.Ask, Words.Deny }) Fit.Check(h, cell);
-        foreach (var (label, _, _) in Words.ConsentRows) Fit.Check(label, Col - Gap);
-        Fit.Check(Words.MissingSetting, 99999);
-        Fit.CheckWidth(Words.PairsOwnChoices + " (?)", Fit.Width(Words.PairsOwnChoices) + Gap + Fit.Width("(?)"), width);
-    }
+    private void MeasureConsent(float width) => SyncView.MeasureConsent(width, Col);
 
     private void KeysBody(float width)
     {
@@ -914,10 +815,58 @@ public sealed partial class SettingsTab
         else if (note != null)
         {
             var shown = !B(note);
-            if (Icon("##note", FontAwesomeIcon.StickyNote, null, lit: shown, accent: T.Settings)) Write(note, shown);
-            Tip(Words.NoteWord + ": " + Words.ShowNoteTip + (shown ? "\n" + Words.NoteShown : "\n" + Words.NoteHidden));
+            var open = Icon("##note", FontAwesomeIcon.StickyNote, null, lit: shown, accent: T.Settings);
+#if SELFTEST
+            if (TestPage == "keys" && k.Which == 3 && !noteTested) open = noteTested = true;
+#endif
+            if (open) ImGui.OpenPopup("##notemenu");
+            Tip(Words.StatusNote + ": " + Words.StatusNoteTip + "\n" + (shown ? Words.NoteShown : Words.NoteHidden));
+            NoteMenu(k.Label, note, k.Which == 3 ? "LockNoteWays" : "MirrorNoteWays");
         }
         else ImGui.Dummy(new Vector2(H, H));
+    }
+
+#if SELFTEST
+    private bool noteTested;
+#endif
+
+    private static float NoteMenuW => 250 * S;
+
+    /// <summary>one key's status note: on or off, and where it shows</summary>
+    private void NoteMenu(string label, string hide, string field)
+    {
+        ImGui.SetNextWindowSize(new Vector2(NoteMenuW + ImGui.GetStyle().WindowPadding.X * 2, 0));
+        using var popup = ImRaii.Popup("##notemenu");
+        if (!popup) return;
+        var x0 = ImGui.GetCursorPosX();
+        Txt(Words.NoteOf(label));
+        var pick = B(hide) ? 1 : 0;
+        if (Segmented("##noteon", Words.NoteEnabled, Words.NoteDisabled, ref pick, T.Settings)) Write(hide, pick == 1);
+        var off = B(hide);
+        var has = slappy.HasSetting(field);
+        var ways = has && slappy.GetSetting(field, true) is Enum e ? Convert.ToInt32(e) : 1;
+        var each = MathF.Floor((NoteMenuW - Gap * 2) / 3);
+        for (var i = 0; i < Words.NoteWays.Length; i++)
+        {
+            var (name, tip) = Words.NoteWays[i];
+            var lit = (ways & (1 << i)) != 0;
+            var last = ways == 1 << i;
+            if (i > 0) ImGui.SameLine(x0 + i * (each + Gap));
+            if (Button("##way" + i, null, name, new Vector2(each, H), lit: lit && has && !off, enabled: has && !off, accent: T.Settings) && !last) Write(field, ways ^ (1 << i));
+            Tip(!has ? Words.MissingSetting : off ? Words.NoteEnableFirst : tip + (last ? "\n" + Words.LastNoteWay : ""));
+        }
+        // the spot is the same for both notes
+        var screen = has && !off && (ways & 1) != 0;
+        var half = MathF.Floor((NoteMenuW - Gap) / 2);
+        if (Button("##movenotes", null, slappy.NotesMoving ? Words.MoveNotesDone : Words.MoveNotes, new Vector2(half, H), enabled: screen, rim: true)) slappy.SetNotesMoving(!slappy.NotesMoving);
+        Tip(!has ? Words.MissingSetting : screen ? Words.MoveNotesTip : Words.NoteOnScreenFirst);
+        ImGui.SameLine(x0 + half + Gap);
+        if (Button("##resetnotes", null, Words.ResetNotes, new Vector2(half, H), enabled: screen, rim: true))
+        {
+            Write("NoteX", 0.5f);
+            Write("NoteY", 0.2f);
+        }
+        Tip(!has ? Words.MissingSetting : screen ? Words.ResetNotesTip : Words.NoteOnScreenFirst);
     }
 
     /// <summary>with "+ ..." if it fits</summary>
@@ -958,6 +907,9 @@ public sealed partial class SettingsTab
         Fit.CheckWidth("HUD layouts 1 2 3 4", 4 * (SettingsDrawer.BoxWidth + Fit.Width("4")) + 3 * Gap, width - Col);
         Fit.Check(Words.WithWeapon, (WeaponInColumn(width) ? width - Col : width) - SettingsDrawer.BoxWidth);
         Fit.Check(Words.OverrideGameKeybinds, (WeaponInColumn(width) ? width - Col : width) - SettingsDrawer.BoxWidth);
+        foreach (var k in Words.Keys.Where(k => k.Note != null)) Fit.Check(Words.NoteOf(k.Label), NoteMenuW);
+        foreach (var (name, _) in Words.NoteWays) Fit.Check(name, (NoteMenuW - Gap * 2) / 3 - 8 * S);
+        foreach (var t in new[] { Words.MoveNotes, Words.MoveNotesDone, Words.ResetNotes }) Fit.Check(t, (NoteMenuW - Gap) / 2 - 8 * S);
         var keyRoom = KeyRoom(width) - Pad * 2;
         // "Grab +" goes first when there's no room. three modifiers may get cut, the tooltip has all of it
         foreach (var t in new[] { Words.PressKeysShort, Words.NotSet, "Shift + Alt + L" }) Fit.Check(t, keyRoom);

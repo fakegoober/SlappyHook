@@ -38,8 +38,14 @@ public sealed partial class ReflectionSlappy
         Call("Plugin.SayAutoOff");
     }
 
-    public IReadOnlyList<string> SyncPluginsFound() =>
-        Items(Get("Plugin.autoFound")).OfType<string>().Distinct().ToList();
+    private IReadOnlyList<string> lastFound = new List<string>();
+
+    /// <summary>slappy only looks while auto pair is on, so off gives the last answer</summary>
+    public IReadOnlyList<string> SyncPluginsFound()
+    {
+        if (ConfigValue("Settings.AutoPair") is false) return lastFound;
+        return lastFound = Items(Get("Plugin.autoFound")).OfType<string>().Distinct().ToList();
+    }
 
     public string? SyncCode
     {

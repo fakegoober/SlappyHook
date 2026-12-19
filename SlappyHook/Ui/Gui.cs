@@ -27,7 +27,10 @@ public static partial class Gui
     public static float IconGap => 6 * S;
 
     /// <summary>left and right inside a frame. texts are measured with this</summary>
-    public static float FramePadX => MathF.Max(ImGui.GetStyle().FramePadding.X, T.FramePadUnits * S);
+    public static float FramePadX => TextIn ?? MathF.Max(ImGui.GetStyle().FramePadding.X, T.FramePadUnits * S);
+
+    /// <summary>set by the small windows, so dropdowns and switch rows start their words where the bars do</summary>
+    public static float? TextIn { get; set; }
 
     /// <summary>side of a checkbox's box</summary>
     public static float BoxSide => T.Cards ? MathF.Round(MathF.Max(18 * S, ImGui.GetFontSize())) : ImGui.GetFrameHeight();
@@ -205,7 +208,14 @@ public static partial class Gui
             var c = enabled && !lit && fill == null ? iconColour ?? (accent is { } a ? T.IconOn(a, false) : text) : text;
             // icons sit unevenly in their line, so centre what you see
             if (labelSize.X > 0) GlyphAt(draw, new Vector2(x + iconSize.X / 2, p.Y + size.Y / 2), i, c, inkX: false);
-            else GlyphAt(draw, p + size / 2, i, c);
+            else
+            {
+                // a wide one a size smaller, it nearly touched the edge. the person with a plus is heavier on its left
+                using var small = iconSize.X > size.X * 0.62f && !Glyph.Own(i) ? ButtonScale.PushSmall() : null;
+                var nudge = new Vector2(i == FontAwesomeIcon.UserPlus ? MathF.Round(1 * S) : 0, 0);
+                if (small != null) CentredIcon(draw, p + size / 2 + nudge, i, c, keepFont: true);
+                else GlyphAt(draw, p + size / 2, i, c);
+            }
         }
         if (labelSize.X > 0)
             draw.AddText(new Vector2(x + iconSize.X + gap, p.Y + (InkMiddle(label!, size.Y))), Theme.U32(text), label!);
@@ -221,6 +231,41 @@ public static partial class Gui
         var clicked = Button(id, icon, null, new Vector2(s, s), lit, enabled, accent: accent, iconColour: colour, rim: true);
         Tip(tip);
         return clicked;
+    }
+
+    /// <summary>for the self test: the icon's drawn size, and how far its middle is off the disc's</summary>
+    public static string RoundIconInk { get; private set; } = "";
+
+    /// <summary>a small icon on a disc. the disc goes around the icon's real middle, the icon has to sit on whole pixels</summary>
+    public static unsafe void RoundIcon(ImDrawListPtr draw, Vector2 centre, float size, FontAwesomeIcon icon, Vector4 bg, Vector4 fg)
+    {
+        using var small = ButtonScale.PushSmall();
+        using var normal = small == null ? ImRaii.PushFont(UiBuilder.IconFont) : null;
+        var (at, ink) = Place(centre, icon, true);
+        draw.AddCircleFilled(ink, size / 2, Theme.U32(bg), CircleSegments(size / 2));
+        draw.AddText(at, Theme.U32(fg), icon.ToIconString());
+#if SELFTEST
+        var g = ImGui.GetFont().FindGlyph(icon.ToIconString()[0]);
+        if (g != null) RoundIconInk = $"{g->X1 - g->X0:0.0} x {g->Y1 - g->Y0:0.0} px in a {size:0} px disc, disc moved {(ink - centre).X:0.00}, {(ink - centre).Y:0.00}";
+#endif
+    }
+
+    /// <summary>only the icon, with a light wash on hover. small is for beside a heading</summary>
+    public static bool Bare(string id, FontAwesomeIcon icon, string? tip, Vector4? colour = null, bool enabled = true, bool small = false)
+    {
+        Count(Kind.Icon);
+        var draw = ImGui.GetWindowDrawList();
+        var size = new Vector2(H, H);
+        var p = ImGui.GetCursorScreenPos();
+        var clicked = ImGui.InvisibleButton(id, size);
+        var hovered = ImGui.IsItemHovered() && enabled;
+        if (hovered) draw.AddRectFilled(p, p + size, Theme.U32(Theme.Faded(T.Text, ImGui.IsItemActive() ? 0.14f : 0.08f)), T.Rounding(size));
+        var c = !enabled ? T.TextOff : colour ?? (hovered ? T.Text : T.TextDim);
+        Tip(tip);
+        using var font = small ? ButtonScale.PushSmall() : null;
+        if (font != null) CentredIcon(draw, p + size / 2, icon, c, keepFont: true);
+        else GlyphAt(draw, p + size / 2, icon, c);
+        return clicked && enabled;
     }
 
     /// <summary>for the self test, what drew itself with <see cref="TileFace"/></summary>

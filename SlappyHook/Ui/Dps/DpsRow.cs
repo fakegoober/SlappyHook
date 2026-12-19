@@ -63,10 +63,8 @@ public sealed partial class DpsRow
             var bg = lit ? hovered ? Theme.Hover(T.Heart.Lit) : T.Heart.Lit : hovered ? T.TileHover : T.TileBg;
             var icon = lit ? T.OnFill : T.Heart.Colour;
             if (!enabled) (bg, icon) = (Theme.Faded(bg, 0.5f), Theme.Faded(icon, 0.5f));
-            var centre = from + box / 2;
-            draw.AddCircleFilled(centre, size / 2, Theme.U32(bg), 24);
-            // slappy uses the icon font at its own size
-            CentredIcon(draw, centre, FontAwesomeIcon.Heart, icon);
+            // a size smaller than the other icons, it's the widest one and nearly touched the edge
+            RoundIcon(draw, from + box / 2, size, FontAwesomeIcon.Heart, bg, icon);
             return pressed && enabled;
         }
         if (T.Round)
@@ -321,7 +319,7 @@ public sealed partial class DpsRow
     {
         var pair = target != null && slappy.IsPair(target.Actor);
         var lit = target != null && slappy.InClimaxGroup(target.Actor);
-        if (Button("##climaxtogether", Glyph.ForClimaxTogether, null, new Vector2(size, size), lit, !off && (pair || lit || (target == null && !NoTarget.Greys))))
+        if (Button("##climaxtogether", Glyph.ForClimaxTogether, null, new Vector2(size, size), lit, !off && (pair || lit || (target == null && !NoTarget.Greys)), accent: T.Heart))
             if ((pair || lit) && !DryRun) slappy.ToggleClimaxGroup();
         Tip(Words.ClimaxTogether + "\n" + (pair || lit ? Words.ClimaxTogetherTip(target!.First) : Words.ClimaxTogetherNeedsPair));
     }

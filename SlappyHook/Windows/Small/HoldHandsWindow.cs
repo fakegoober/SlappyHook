@@ -192,13 +192,7 @@ public sealed class HoldHandsWindow : SmallWindow
             ("##letgo", sel?.Asking == true ? Words.StopAsking : Words.LetGoShort,
                 sel == null ? Words.NobodyToSwap : !sel.Mine ? Words.OnlyTheyLetGo(n) : sel.Asking ? Words.StopAskingWho(n) + ". " + Words.StopAskingTip : Words.LetGoHand(n) + ".",
                 sel is { Mine: true }, () => LetGo(sel!), null));
-        if (sel is { Paused: true })
-        {
-            ImGui.SetCursorPosX(left);
-            ImGui.PushTextWrapPos(left + W);
-            Gui.TxtDim(Words.PausedNote);
-            ImGui.PopTextWrapPos();
-        }
+        if (sel is { Paused: true }) Note(Words.PausedNote);
         ImGui.Dummy(new Vector2(1, 0));
         ImGui.SetCursorPosX(left);
         var here = sel is { Asking: false } ? sel : null;

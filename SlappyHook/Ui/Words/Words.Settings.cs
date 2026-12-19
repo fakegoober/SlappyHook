@@ -50,8 +50,8 @@ public static partial class Words
     public const string GroupTutorials = "Tutorials";
     public const string GroupSlappysOwn = "Slappy's own windows";
     public const string GroupTesters = "For testers";
-    public const string HavePenisTip = "Always counted as having one, even if it isn't found on the body.";
-    public const string HavePussyTip = "Always counted as having one, and no penis, even if it isn't found on the body.";
+    public const string HavePenisTip = "Counts you as having a penis, even if Slappy can't find one on your body. Turns off I have a pussy.";
+    public const string HavePussyTip = "Counts you as having a pussy and no penis, whatever Slappy finds on your body. Turns off I have a penis.";
     public const string CtrlClickTypes = "Ctrl+click to type a number.";
     public const string ResetPosition = "Reset position";
     public static string StyleOf(string part) => $"How {part.ToLowerInvariant()} jiggle.";
@@ -156,7 +156,6 @@ public static partial class Words
     public const string ResetKeyTip = "Back to Slappy's key.";
     public const string ClearKeyTip = "No key for this.";
     public const string ToggleWord = "Toggle";
-    public const string NoteWord = "Note";
     public const string NoteShown = "Now: the note shows.";
     public const string NoteHidden = "Now: no note.";
     public static string FixedPartTip(string part) => $"\"{part}\" goes with this key and can't be changed.";
@@ -171,8 +170,23 @@ public static partial class Words
         _ => (null, null),
     };
     public const string ToggleTip = "Lit: press the key once to start, again to stop. Not lit: on only while you hold the key.";
-    public const string ShowNote = "Show note";
-    public static string ShowNoteTip => SlappyHasStatusNotes ? "A status note while it is on: on screen, as a toast or in the server info bar (Status notes, below)." : "A small note at the top left while it is on.";
+    public const string StatusNote = "Status note";
+    public const string StatusNoteTip = "Shows while it is on. Click to turn the note on or off and choose where it shows.";
+    public static string NoteOf(string key) => key + " note";
+    public const string NoteEnabled = "Enabled";
+    public const string NoteDisabled = "Disabled";
+    public const string NoteToast = "Toast";
+    public const string NoteInfoBar = "Info bar";
+    /// <summary>in the order of slappy's bits</summary>
+    public static readonly (string Name, string Tip)[] NoteWays =
+    {
+        ("On screen", "A note on the screen while it is on. Move notes puts it where you want it."),
+        (NoteToast, "A Dalamud toast when it turns on and off.\nWith only this lit, it stays until the mode is off."),
+        (NoteInfoBar, "A letter in the server info bar, grey while off. Click it to turn the mode on or off."),
+    };
+    public const string LastNoteWay = "At least one stays lit. Disabled hides the note.";
+    public const string NoteEnableFirst = "Enable the note first.";
+    public const string NoteOnScreenFirst = "Only for a note on the screen.";
 
     public static bool SlappyHasStatusNotes { get; set; }
     /// <summary>your clones can be fought</summary>
@@ -182,18 +196,11 @@ public static partial class Words
     private const string OldMirrorName = "Up / down mirror";
     public const string MirrorGrabName = "Mirror hands";
 
-    public const string StatusNotesGroup = "Status notes";
-    public const string NotesOnScreen = "On screen";
-    public const string NotesOnScreenTip = "A note on the screen while Hand lock or Mirror hands is on. Move notes puts it where you want it.";
-    public const string NotesToast = "As a toast";
-    public const string NotesToastTip = "A Dalamud toast when Hand lock or Mirror hands turns on and off.\nWith only this ticked, it stays until the mode is off.";
-    public const string NotesInfoBar = "In the server info bar";
-    public const string NotesInfoBarTip = "L (Hand lock) and M (Mirror hands) in the server info bar, grey while off. Click one to turn it on or off.";
     public const string MoveNotes = "Move notes";
     public const string MoveNotesDone = "Done";
-    public const string MoveNotesTip = "Drag the on-screen notes where you want them. Also /slappy move.";
+    public const string MoveNotesTip = "Drag the on-screen notes where you want them, both together. Also /slappy move.";
     public const string ResetNotes = "Reset position";
-    public const string ResetNotesTip = "The notes back to the top middle of the screen.";
+    public const string ResetNotesTip = "Both notes back to the top middle of the screen.";
 
     /// <summary>keys that are 18+, not shown with 18+ off</summary>
     public static bool AdultKey(int which) => which is 7 or 14 or 17 or (>= 19 and <= 22);
