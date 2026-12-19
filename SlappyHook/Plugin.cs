@@ -1,0 +1,265 @@
+using System.Linq;
+using System.Collections.Generic;
+using Dalamud.Game.Command;
+using Dalamud.Interface.Windowing;
+using Dalamud.IoC;
+using Dalamud.Plugin;
+using Dalamud.Plugin.Services;
+using SlappyHook.Slappy;
+using SlappyHook.Windows;
+
+namespace SlappyHook;
+
+public sealed partial class Plugin : IDalamudPlugin
+{
+    [PluginService] internal static IDalamudPluginInterface PluginInterface { get; private set; } = null!;
+    [PluginService] internal static ICommandManager CommandManager { get; private set; } = null!;
+    [PluginService] internal static IPluginLog Log { get; private set; } = null!;
+    [PluginService] internal static IGameGui GameGui { get; private set; } = null!;
+    [PluginService] internal static ITargetManager Targets { get; private set; } = null!;
+    [PluginService] internal static IObjectTable Objects { get; private set; } = null!;
+    [PluginService] internal static IClientState ClientState { get; private set; } = null!;
+    [PluginService] internal static ITextureProvider Textures { get; private set; } = null!;
+    [PluginService] internal static IChatGui Chat { get; private set; } = null!;
+    [PluginService] internal static IFramework Framework { get; private set; } = null!;
+
+    private const string CommandName = "/slappyhook";
+    private const string SlappyMainId = "###GrabbySlappy";
+    private const string SlappyDpsId = "###GrabbySlappyDpsWindow";
+    private const string SlappyLeashesId = "###GrabbySlappyLeashes";
+    private const string SlappyBalloonsId = "###GrabbySlappyBalloons";
+    private const string SlappyLeashPickId = "###GrabbySlappyLeashPick";
+    private const string SlappyCarryId = "###GrabbySlappyCarry";
+    private const string SlappyHoldHandsId = "###GrabbySlappyHoldHands";
+    private const string SlappyDangleId = "###GrabbySlappyDangle";
+    private const string SlappyOptionsId = "###GrabbySlappyOptions";
+    private const string SlappyIntroId = "###GrabbySlappyIntro";
+    private const string SlappyHolesId = "###GrabbySlappyDpsConfig";
+    private const string SlappyGposeId = "###GrabbySlappyGpose";
+    private const string SlappyStatsId = "###GrabbySlappyStats";
+
+    public Configuration Configuration { get; }
+    public SlappyBridge Bridge { get; } = new();
+    public ReflectionSlappy Slappy { get; }
+    public SyncMemory SyncMemory { get; }
+
+    private readonly WindowSystem windowSystem = new("SlappyHook");
+    private readonly StatusWindow statusWindow;
+    private readonly MainWindow mainWindow;
+    private readonly DpsWindow dpsWindow;
+    private readonly LeashWindow leashWindow, balloonWindow;
+    private readonly CarryWindow carryWindow;
+    private readonly SmallPlaces places;
+    private readonly HoldHandsWindow holdWindow;
+    private readonly DangleWindow dangleWindow;
+    private readonly KissWindow kissWindow;
+    private readonly ActionWindow hugWindow, fightWindow, phoneWindow;
+    private readonly AdultLock adultLock;
+    private bool kissWas;
+    public WindowCatcher Catcher { get; }
+#if SELFTEST
+    private readonly SelfTest selfTest;
+#endif
+
+    public Plugin()
+    {
+#if SELFTEST
+        Log = SelfTestLog.Over(Log, PluginInterface.AssemblyLocation.DirectoryName!);
+#endif
+        var saved = PluginInterface.GetPluginConfig() as Configuration;
+        // only a new install starts with 18+ off
+        Configuration = saved ?? new Configuration();
+        if (saved != null && !saved.DpsDefaultDone) saved.DpsDefaultDone = true;
+        // from before the layout had its own settings
+        if (Configuration.OriginalLook)
+        {
+            Configuration.UseLayout(true);
+            Configuration.OriginalLook = false;
+            Configuration.Save();
+        }
+        Ui.Theme.UseDalamud = Configuration.UseDalamudTheme;
+        Ui.DebugMode.On = Configuration.DebugMode;
+        Ui.LetterFont.Create(PluginInterface.UiBuilder);
+        Ui.HeartFont.Create(PluginInterface.UiBuilder);
+        Ui.ButtonScale.Create(PluginInterface.UiBuilder);
+
+        Slappy = new ReflectionSlappy(Bridge, () => Objects.LocalPlayer?.Address ?? 0, () => Targets.Target,
+            command => CommandManager.ProcessCommand(command), () => ClientState.IsGPosing);
+        dpsWindow = new DpsWindow(Slappy, Configuration, OpenSlappyDpsWindow);
+        leashWindow = new LeashWindow(Slappy, OpenSlappyLeashWindow);
+        balloonWindow = new LeashWindow(Slappy, OpenSlappyLeashWindow, balloons: true);
+        carryWindow = new CarryWindow(Slappy);
+        holdWindow = new HoldHandsWindow(Slappy);
+        dangleWindow = new DangleWindow(Slappy);
+        kissWindow = new KissWindow(Slappy) { ClosedByHand = () => { if (KissModeOn()) Slappy.RunSlappy("kiss"); } };
+        adultLock = new AdultLock(Slappy, Configuration);
+        hugWindow = new ActionWindow(Slappy, SlappyAction.Hug, () => Ui.Words.HugAbout, new Ui.KeyBlock.KeyLine[] { new(16, Ui.Words.KeyWord) }, "/slappy hug");
+        fightWindow = new ActionWindow(Slappy, SlappyAction.Fight, () => Ui.Words.FightAbout, System.Array.Empty<Ui.KeyBlock.KeyLine>(), "/slappy fight");
+        phoneWindow = new ActionWindow(Slappy, SlappyAction.Phone, () => Ui.Words.PhoneAbout, new Ui.KeyBlock.KeyLine[] { new(18, Ui.Words.SelfieAim) }, "/slappy phone");
+        dpsWindow.Dangle = dangleWindow;
+        SyncMemory = new SyncMemory(Slappy, Configuration,
+            () => Objects.LocalPlayer is { } me ? $"{me.Name.TextValue}@{me.HomeWorld.RowId}" : null);
+        mainWindow = new MainWindow(Slappy, Configuration, SyncMemory, OpenSlappyOwnWindow, dpsWindow.Open, OpenFor,
+            OpenSlappySettingsWindow, OpenDebug);
+        dpsWindow.Main = mainWindow;
+        mainWindow.WindowFor = WindowFor;
+        mainWindow.ToggleWindow = ToggleSmall;
+        mainWindow.ActionWindowFor = a => a switch
+        {
+            SlappyAction.Kiss => kissWindow,
+            SlappyAction.Hug => hugWindow,
+            SlappyAction.Fight => fightWindow,
+            SlappyAction.Phone => phoneWindow,
+            _ => null,
+        };
+        mainWindow.DpsOpen = () => dpsWindow.IsOpen;
+        mainWindow.DpsButtonsElsewhere = () => dpsWindow.ShowsButtons;
+        mainWindow.ToggleDps = () =>
+        {
+            if (dpsWindow.IsOpen) dpsWindow.IsOpen = false;
+            else dpsWindow.Open();
+        };
+        mainWindow.Closed = () =>
+        {
+            if (!Configuration.DpsMainButtons) dpsWindow.IsOpen = false;
+        };
+        BuildTours();
+        Ui.KeyBlock.Log = line => Log.Information(line);
+        places = new SmallPlaces(OpenWindows)
+        {
+            UnderHost = dpsWindow,
+            Blocked = (at, size) => dpsWindow.IsOpen ? dpsWindow.Side.Out(at, size) : null,
+            Log = line => Log.Information("[places] " + line),
+
+            GameUi = GameWindows,
+        };
+        leashWindow.Covered = (at, size) => places.Covered(leashWindow, at, size);
+        balloonWindow.Covered = (at, size) => places.Covered(balloonWindow, at, size);
+        // ids match by ending, so longer ones first
+        Catcher = new WindowCatcher(Bridge,
+            (SlappyDpsId, () => DpsAsked(null)), (SlappyHolesId, () => DpsAsked("holecfg")), (SlappyGposeId, GposeAsked),
+            (SlappyLeashesId, () => AdultAsked(leashWindow)), (SlappyBalloonsId, () => Live(balloonWindow)), (SlappyLeashPickId, () => AdultAsked(leashWindow)),
+            // /slappy intro asks for our tutorial again
+            (SlappyIntroId, () => { tutorial.Reset(); return mainWindow; }),
+            (SlappyStatsId, () => { mainWindow.ShowSettings("stats"); return mainWindow; }), (SlappyCarryId, () => Live(carryWindow)),
+            (SlappyHoldHandsId, () => Live(holdWindow)), (SlappyDangleId, () => Live(dangleWindow)), (SlappyOptionsId, SettingsAsked),
+            (SlappyMainId, () => mainWindow));
+
+        statusWindow = new StatusWindow(Slappy, Bridge, Configuration, PluginInterface.Manifest.AssemblyVersion.ToString(), OpenMain);
+        windowSystem.AddWindow(statusWindow);
+        windowSystem.AddWindow(mainWindow);
+        windowSystem.AddWindow(dpsWindow);
+        windowSystem.AddWindow(leashWindow);
+        windowSystem.AddWindow(leashWindow.Panel);   // right after its window, so it follows without a frame's delay
+        windowSystem.AddWindow(balloonWindow);
+        windowSystem.AddWindow(carryWindow);
+        windowSystem.AddWindow(holdWindow);
+        windowSystem.AddWindow(dangleWindow);
+        windowSystem.AddWindow(kissWindow);
+        windowSystem.AddWindow(hugWindow);
+        windowSystem.AddWindow(fightWindow);
+        windowSystem.AddWindow(phoneWindow);
+        // esc cancels picking and key setting, and the game uses it too
+        foreach (var w in windowSystem.Windows) w.RespectCloseHotkey = false;
+#if SELFTEST
+        selfTest = new SelfTest(Slappy, mainWindow, () => SlappyMain()?.IsOpen == true,
+            open => { if (SlappyMain() is { } w) w.IsOpen = open; }, OpenSlappyOwnWindow, () => Configuration.ReplaceMainWindow,
+            dpsWindow, () => SlappyWindowById(SlappyDpsId)?.IsOpen == true, open => { if (SlappyWindowById(SlappyDpsId) is { } w) w.IsOpen = open; },
+            Configuration, new SelfTest.SmallWindows(leashWindow, carryWindow, holdWindow, dangleWindow,
+                id => SlappyWindowById(id)?.IsOpen == true, (id, open) => { if (SlappyWindowById(id) is { } w) w.IsOpen = open; })
+            {
+                CatchNow = () => Catcher.Tick(),
+                Dps = dpsWindow,
+                ActionWindows = new SmallWindow[] { kissWindow, hugWindow, fightWindow, phoneWindow, balloonWindow },
+                Balloon = balloonWindow,
+                Status = statusWindow,
+            });
+#endif
+
+        CommandManager.AddHandler(CommandName, new CommandInfo(OnCommand)
+        {
+            HelpMessage = "Opens the SlappyHook status window. /slappyhook debug turns debug mode on or off."
+        });
+
+        PluginInterface.UiBuilder.Draw += Draw;
+        Framework.Update += AskSyncPlugins;
+        PluginInterface.UiBuilder.OpenMainUi += OpenMain;
+        PluginInterface.UiBuilder.OpenConfigUi += OpenSettings;
+    }
+
+    private static void AskSyncPlugins(IFramework _) => SlappyHook.Slappy.SyncSources.Tick(PluginInterface, Objects);
+
+    public void Dispose()
+    {
+        Framework.Update -= AskSyncPlugins;
+        PluginInterface.UiBuilder.Draw -= Draw;
+        PluginInterface.UiBuilder.OpenMainUi -= OpenMain;
+        PluginInterface.UiBuilder.OpenConfigUi -= OpenSettings;
+        windowSystem.RemoveAllWindows();
+        Ui.LetterFont.Dispose();
+        Ui.HeartFont.Dispose();
+        Ui.ButtonScale.Dispose();
+        Ui.Logo.Dispose();
+        CommandManager.RemoveHandler(CommandName);
+    }
+
+    private void Draw()
+    {
+        Slappy.Tick();
+#if !SELFTEST
+        Ui.Theme.UseDalamud = Configuration.UseDalamudTheme;
+        Ui.DebugMode.On = Configuration.DebugMode;
+        Ui.NoTarget.Greys = Configuration.GreyNoTarget;
+        SmallPlaces.Shown = Configuration.DockOutlines;
+        Ui.ButtonScale.From(Configuration);
+#endif
+        Catcher.Enabled = Configuration.ReplaceMainWindow;
+        Catcher.Tick();
+        KissTick();
+        Ui.KeyBlock.Tick(Slappy);
+        Slappy.CaptureGuardTick();
+        SyncMemory.Tick();
+        if (Configuration.ReplaceMainWindow) dpsWindow.WatchAlign();
+        places.Follow();
+        AdultTick();
+        windowSystem.Draw();
+        DrawTours();
+        mainWindow.Settings.AfterFrame();
+#if SELFTEST
+        FirstRunCheck();
+        selfTest.Tick();
+#endif
+    }
+
+    private void OpenMain()
+    {
+        mainWindow.SelectTab(0);
+        mainWindow.Toggle();
+    }
+
+    private void OpenSettings() => mainWindow.ShowSettings("general");
+
+    private void OnCommand(string command, string args)
+    {
+        if (args.Trim().Equals("debug", System.StringComparison.OrdinalIgnoreCase))
+        {
+            Configuration.DebugMode = !Configuration.DebugMode;
+            Ui.DebugMode.On = Configuration.DebugMode;
+            Configuration.Save();
+            Chat.Print(Configuration.DebugMode ? Ui.Words.DebugOnChat : Ui.Words.DebugOffChat);
+            return;
+        }
+        statusWindow.Toggle();
+    }
+
+#if SELFTEST
+    private IWindow? SlappyMain() => SlappyWindowById(SlappyMainId);
+
+    private IWindow? SlappyWindowById(string id)
+    {
+        foreach (var (_, w) in Bridge.Windows())
+            if (w.WindowName.EndsWith(id, System.StringComparison.Ordinal)) return w;
+        return null;
+    }
+#endif
+}

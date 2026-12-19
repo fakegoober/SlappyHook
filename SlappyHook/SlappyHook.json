@@ -1,0 +1,12 @@
+{
+  "Author": "goober",
+  "Name": "SlappyHook",
+  "Punchline": "A cleaner interface for Slappy & Grabby.",
+  "Description": "Replaces the windows of Slappy & Grabby (18+) with a cleaner, simpler interface. Every feature stays Slappy's; SlappyHook only changes the look. Needs Slappy & Grabby installed. Turn it off in Settings > Interface.",
+  "ApplicableVersion": "any",
+  "Tags": [
+    "slappy",
+    "ui",
+    "nsfw"
+  ]
+}

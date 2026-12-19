@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Dalamud.NET.Sdk/15.0.0">
+  <PropertyGroup>
+    <Version>0.3.0.0</Version>
+    <PackageProjectUrl>https://github.com/fakegoober/SlappyHook</PackageProjectUrl>
+    <PackageLicenseExpression>GPL-3.0-or-later</PackageLicenseExpression>
+    <IsPackable>false</IsPackable>
+    <!-- the in-game self test, see scripts/selftest.sh -->
+    <DefineConstants Condition="'$(SelfTest)' == 'true'">$(DefineConstants);SELFTEST</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Font Awesome Free brands "discord" (CC BY 4.0, via Nerd Fonts), made by scripts/render-discord.py -->
+    <EmbeddedResource Include="..\Data\discord.a8.gz" LogicalName="SlappyHook.discord.a8.gz" Visible="false" />
+    <!-- drawn after Ko-fi's mark, made by scripts/render-kofi.py -->
+    <EmbeddedResource Include="..\Data\kofi.a8.gz" LogicalName="SlappyHook.kofi.a8.gz" Visible="false" />
+    <!-- made by scripts/render-dps-icons.py, credits in README.md -->
+    <EmbeddedResource Include="..\Data\dps-*.a8.gz" LogicalName="SlappyHook.%(Filename)%(Extension)" Visible="false" />
+  </ItemGroup>
+</Project>

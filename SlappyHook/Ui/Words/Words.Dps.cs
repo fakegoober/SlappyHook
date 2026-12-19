@@ -1,0 +1,124 @@
+using SlappyHook.Slappy;
+
+namespace SlappyHook.Ui;
+
+// the dps settings. labels of single settings are in DpsSections.cs
+public static partial class Words
+{
+    public const string DpsTitle = "DPS";
+
+    public static string RateTip(string? who, bool mine) =>
+        (who != null ? $"How fast it goes now. {who} can change it too." : "How fast it goes now.") +
+        (mine ? "\nRight-click: back to your setting." : "");
+    public const string PerMinute = "%.0f / min";
+
+    public const string ClimaxTogether = "Climax together";
+    public static string ClimaxTogetherTip(string who) => $"You and {who} can climax on each other without a DPS. Click again to take {who} out.";
+    public const string ClimaxTogetherNeedsPair = "Target someone you're paired with first.";
+
+    public const string Speed = "Speed";
+    public const string SpeedTip = "Right-click: back to 100%. Scroll: 5% steps.";
+    public const string SpeedNeedsDps = "Start a DPS first.";
+    public const string RestartAnimationsTip = "Restarts everyone's DPS animations nearby together, back in step. Only on your screen.";
+    public const string RestartNeedsDps = "Nobody near you is in a DPS.";
+    public const string AdjustPosition = "Adjust position";
+    public const string AdjustPositionTip = "Moves and turns you a little, after lining up.";
+    public const string AdjustNotReady = "Available once you're lined up or in a DPS.";
+    public const string AdjustUpDown = "Up / down";
+    public const string AdjustBackForward = "Back / forward";
+    public const string AdjustLeftRight = "Left / right";
+    public const string AdjustTurn = "Turn";
+
+    public const string Preset = "Preset";
+    public const string PresetNone = "Choose a preset";
+    public const string PresetEmpty = "No presets saved yet.";
+    public const string SavePreset = "Save preset";
+    public const string SavePresetGpose = "In GPose, save presets in Slappy's own DPS window: it also saves who is posed with whom.";
+    public const string PresetName = "Name";
+    public const string PresetTaken = "A preset has this name. Saving replaces it.";
+    public const string Save = "Save";
+    public const string ReplaceIt = "Replace it";
+    public const string Cancel = "Cancel";
+    public const string Delete = "Delete";
+    public static string DeletePresetTip(string name) => $"Delete the preset {name}";
+    public static string DeletePresetAsk(string name) => $"Delete the preset {name}? This can't be undone.";
+    public const string PresetsMissing = "This Slappy version's presets can't be reached here. Use Slappy's own DPS window.";
+
+    public const string AutoAlign = "Auto align";
+    public const string AutoAlignTip =
+        "When a DPS starts, moves both characters into place (uses SimpleHeels if you have it) and starts both animations together, so they stay in step.";
+    public const string OpenOnDpsStart = "Open on DPS start";
+    public const string OpenOnDpsStartTip =
+        "Opens this DPS window whenever a DPS starts with you in it, whether you started it or someone else did. " +
+        "Off: open it yourself with the button on the DPS row, the climax heart or /slappy dps.";
+
+    public const string SearchDps = "Search DPS settings";
+    public const string NothingFound = "Nothing found.";
+    public const string Section = "Section";
+    public const string ShowSectionsAs = "SHOW SETTINGS AS";
+    public static string ShowSectionsAsTip(string view) => $"Show settings as: {view}";
+    /// <summary>by their saved number</summary>
+    public static readonly string[] SectionViews = { "Dropdown", "Cards", "Sidebar" };
+    /// <summary>the order in the list</summary>
+    public static readonly int[] SectionOrder = { 1, 0, 2 };
+    public const string InUseNow = "In use now";
+    public const string Other = "Other";
+    public const string Tools = "TOOLS";
+    public const string InUseDotTip = "In use now.";
+    public const string CloseSection = "Click to close this section.";
+    public static string NewInVersion(string version) => $"New in Slappy {version}.";
+    public const string NewFromSlappy = "New from Slappy";
+    public const string NewFromSlappyNote =
+        "Settings from a newer Slappy that this window doesn't know yet. They are named as Slappy names them in its code.";
+
+    public const string MissingSetting = "This Slappy version doesn't have this setting.";
+    public static string TurnOnFirst(string label) => $"Turn on {label} first.";
+    public static string RightClickBack(string value) => $"Right-click: back to {value}.";
+    public static string BackTo(string value) => $"Back to {value}.";
+    public static string AtDefault(string value) => $"At its default, {value}.";
+
+    public const string ConfigureHolesNote = "Where your pussy, ass and mouth are, set on your character.";
+    public const string OpenConfigureHoles = "Open Configure holes";
+    public const string OpenConfigureHolesTip = "Opens Slappy's Configure holes window.";
+
+    public const string ShowSectionsAsLabel = "Show settings as";
+
+    public static string MenuHeading(DpsLetter l) => l switch
+    {
+        DpsLetter.P => "PUSSY", DpsLetter.A => "ASS", DpsLetter.M => "MOUTH", DpsLetter.T => "TITJOB",
+        DpsLetter.L => "LEFT HAND", _ => "RIGHT HAND",
+    };
+
+    public const string ClearTargetFirst = "Clear your target first.";
+
+    /// <summary>with no name it's the text for no target</summary>
+    public static string NamePhrase(string before, string name, string after, float room, out bool cut)
+    {
+        cut = false;
+        return string.IsNullOrWhiteSpace(name) ? TargetFirst : Fit.Phrase(before, name, after, room, out cut);
+    }
+
+    /// <summary>the same, not cut</summary>
+    public static string NamePhrase(string before, string name, string after) =>
+        string.IsNullOrWhiteSpace(name) ? TargetFirst : before + name + after;
+
+    /// <summary>in the menu with nobody targeted</summary>
+    public const string YourTarget = "your target";
+
+    /// <summary>capital at the start</summary>
+    public static string TargetPhrase(string before, string after)
+    {
+        var text = before + YourTarget + after;
+        return char.ToUpperInvariant(text[0]) + text[1..];
+    }
+
+    /// <summary>a missing name, or a lower case start. for the self test</summary>
+    public static bool BrokenPhrase(string text) =>
+        text.Contains("  ") || text.Contains(" 's") || text.StartsWith("'s") || text.EndsWith(" to") || text.EndsWith(" by") ||
+        text.EndsWith(" from") || text.EndsWith(" in") || text.Trim().Length == 0 || char.IsLower(text.TrimStart()[0]);
+
+    /// <summary>split around the name</summary>
+    public static (string Before, string After) DpsAssPhrase(DpsLetter l, bool receive) => l == DpsLetter.M
+        ? receive ? ("Get your Ass licked by ", "") : ("Lick ", "'s Ass")
+        : receive ? ("Get your Ass fingered by ", "") : ("Finger ", "'s Ass");
+}

@@ -1,0 +1,674 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using System.Text.RegularExpressions;
+using Dalamud.Bindings.ImGui;
+using Dalamud.Game.ClientState.Objects.Types;
+using Dalamud.Interface.Windowing;
+
+namespace SlappyHook.Slappy;
+
+/// <summary>
+/// <see cref="ISlappy"/> on the running slappy, by reflection. members are looked up once. a missing one
+/// turns off only what needs it, gets logged once and never throws while drawing. /slappy commands are used
+/// where there is one.
+/// </summary>
+public sealed partial class ReflectionSlappy : ISlappy
+{
+    private const BindingFlags All = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+    private const int LooseAllFallback = 2043;   // Dangle.cs:18 in 0.1.1356 and 0.1.1385
+
+    /// <summary>
+    /// every slappy member we use: owner, name, kind (f field, p property, m method with its argument
+    /// count). anything used has to be in here. the file:line notes are from slappy 0.1.1385
+    /// </summary>
+    public static readonly (string Owner, string Name, char Kind, int Args)[] Members =
+    {
+        ("Plugin", "mainConfig", 'f', 0),          // Plugin.cs:501
+        ("Plugin", "Save", 'm', 0),                // Plugin.cs:1126
+        ("Plugin", "LoadWearables", 'm', 0),
+        ("Plugin", "wearables", 'f', 0),
+        ("Plugin", "dyes", 'f', 0),
+        ("Plugin", "UndressSlotKnown", 'm', 1),
+        ("Plugin", "UnlockGrabs", 'm', 0),         // Hands.cs:648
+        ("Plugin", "gposeCrouch", 'f', 0),         // Kiss.cs:841
+        ("Plugin", "kissMine", 'f', 0),            // Kiss.cs:21
+        ("Plugin", "kissLocked", 'f', 0),
+        ("Plugin", "gposeHands", 'f', 0),          // GPose.cs:22
+        ("Plugin", "ObjectAlive", 'm', 1),         // WalkWithPair.cs:780
+        ("Plugin", "exportAsked", 'f', 0),         // GPose.cs:297
+        ("Plugin", "exportSaid", 'f', 0),
+        ("Plugin", "PosesFolder", 'p', 0),
+        ("Plugin", "NameOf", 'm', 1),              // HandConsent.cs:247
+        ("Plugin", "hands", 'f', 0),               // Hands.cs:210
+        ("Plugin", "carries", 'f', 0),             // Carry.cs:152
+        ("Plugin", "carriedByOwner", 'f', 0),      // Carry.cs:153
+        ("Plugin", "leashLines", 'f', 0),          // Leash.cs:615
+        ("Plugin", "leashCarry", 'f', 0),          // Leash.cs:616
+        ("Plugin", "fightOn", 'f', 0),             // Fight.cs:73
+        ("Plugin", "phoneUp", 'f', 0),             // Phone.cs:28
+        ("Plugin", "hugOn", 'f', 0),               // Hug.cs:12
+        ("Plugin", "kissTimedOn", 'f', 0),         // Kiss.cs:107
+        ("Plugin", "kissMode", 'f', 0),            // Kiss.cs:20
+        ("Plugin", "dpsNow", 'f', 0),              // Dps.cs:194
+        ("Plugin", "oralNow", 'f', 0),             // Oral.cs:61
+        ("Plugin", "remotes", 'f', 0),             // RemoteHands.cs:179
+        ("Plugin", "onlineText", 'f', 0),          // OnlineCount.cs:9
+        ("Plugin", "cumGroupActors", 'f', 0),      // CumGroup.cs:13
+        ("Plugin", "dpsPropOn", 'f', 0),           // DpsProp.cs:17
+        ("Plugin", "dpsPropShown", 'f', 0),        // DpsProp.cs:179
+        ("Plugin", "heartForced", 'f', 0),         // ClimaxHeart.cs:55
+        ("Plugin", "settingsWindow", 'f', 0),      // Plugin.cs:506
+        ("Plugin", "dpsWindow", 'f', 0),           // DpsWindows.cs:11
+        ("Plugin", "carryWindow", 'f', 0),         // Carry.cs:328
+        ("Plugin", "holdHandsWindow", 'f', 0),     // HoldHandsWindow.cs:14
+        ("Plugin", "leashWindow", 'f', 0),         // LeashWindow.cs:13
+        ("Plugin", "balloonWindow", 'f', 0),       // LeashWindow.cs:13
+        ("Plugin", "dangleWindow", 'f', 0),        // Dangle.cs:254
+        ("Plugin", "LooseAll", 'f', 0),            // Dangle.cs:18 (const)
+        ("Plugin", "SyncStatus", 'p', 0),          // Sync.cs:68
+        ("Plugin", "SelfLalafell", 'p', 0),        // Bodies.cs:574
+        ("Plugin", "KissingNow", 'm', 1),          // Kiss.cs:289
+        ("Plugin", "AnyHandHeld", 'm', 0),         // HoldHandsKey.cs:55
+        ("Plugin", "GivingIn", 'm', 1),            // HoleOpen.cs:108
+        ("Plugin", "ReceivingIn", 'm', 1),         // HoleOpen.cs:112
+        ("Plugin", "DpsEnd", 'm', 3),              // Dps.cs:402
+        ("Plugin", "FingeringNow", 'm', 3),        // HandDps.cs:66
+        ("Plugin", "OralLicked", 'm', 3),          // ClimaxHeart.cs:344
+        ("Plugin", "DpsAnal", 'm', 3),             // Dps.cs:196 (0.1.1385 only: front or ass)
+        ("Plugin", "EndHandFromUi", 'm', 1),       // Hands.cs:720
+        ("Plugin", "EndKissFromUi", 'm', 0),       // Kiss.cs:295
+        ("Plugin", "HugRelease", 'm', 0),          // Hug.cs:47
+        ("Plugin", "CarryStopOne", 'm', 2),        // Carry.cs:268
+        ("Plugin", "UnclipLeash", 'm', 1),         // Leash.cs:836
+        ("Plugin", "HideMyLeashNow", 'm', 0),      // LeashActor.cs:229
+        ("Plugin", "PutPhoneAway", 'm', 0),        // Phone.cs:106
+        ("Plugin", "KeepOnlineCount", 'm', 0),     // OnlineCount.cs:13
+        ("Plugin", "HoldsMyHandOnly", 'm', 2),     // LeadSwap.cs:55
+        ("Plugin", "BalloonButton", 'm', 0),       // Balloon.cs:70
+        ("Plugin", "Fingered", 'm', 1),            // HandDps.cs:39
+        ("Plugin", "PenisShown", 'm', 1),          // PenisMeasure.cs:33
+        ("Plugin", "OralLickOf", 'm', 1),          // Oral.cs:42
+        ("Plugin", "DpsChain", 'm', 2),            // Dps.cs:844 (shaft bones: what DpsCommand checks)
+        ("Plugin", "DrawnLalafell", 'm', 1),       // Bodies.cs:588 (DpsCommand: a Lalafell target, nothing happens)
+        ("SettingsWindow", "StopAll", 'm', 0),     // SettingsWindow.cs:369
+        ("HandHold", "Side", 'f', 0),              // Hands.cs:20
+        ("HandHold", "Actor", 'f', 0),             // Hands.cs:21
+        ("HandHold", "Zone", 'f', 0),              // Hands.cs:22
+        ("HandHold", "Releasing", 'f', 0),         // Hands.cs:36
+        ("HandHold", "Finger", 'f', 0),
+        ("HandHold", "Leash", 'f', 0),
+        ("CarryOne", "Target", 'f', 0),            // Carry.cs:140
+        ("CarryOne", "Name", 'f', 0),              // Carry.cs:142
+        ("LeashLine", "Actor", 'f', 0),            // Leash.cs:599
+        ("LeashLine", "Side", 'f', 0),             // Leash.cs:600
+        ("LeashLine", "Slot", 'f', 0),             // Leash.cs:601
+        ("LeashLine", "Balloon", 'f', 0),          // Leash.cs:613
+        ("RemotePlayer", "Owner", 'f', 0),         // RemoteHands.cs:77
+        ("RemotePlayer", "LeashLines", 'f', 0),    // RemoteHands.cs:97
+        ("ZoneDef", "All", 'f', 0),                // Physics.cs
+        ("ZoneDef", "Name", 'p', 0),
+        ("ZoneDef", "Kind", 'p', 0),
+        ("Settings", "Enabled", 'f', 0),           // Plugin.cs:17
+        ("Settings", "DangleParts", 'f', 0),       // Plugin.cs:136
+        ("Settings", "SyncEnabled", 'f', 0),       // Plugin.cs:423
+        ("Plugin", "EditingSettings", 'p', 0),     // GposeProfiles.cs:119 (GPose: the picked character's settings)
+        ("Plugin", "HandStrokeOf", 'm', 2),        // HandDps.cs:207 (makes HandStrokes whole)
+        ("Plugin", "DpsStopAll", 'm', 0),          // Dps.cs:379 in 0.1.1356
+        ("Plugin", "CumGroupHas", 'm', 1),         // CumGroup.cs:18
+        ("Plugin", "DpsSpeedSet", 'p', 0),         // Plugin.cs:503 (0-4)
+        ("Plugin", "alignNudge", 'f', 0),          // LineUp.cs:196 (cm: +X left, +Y up, +Z forward)
+        ("Plugin", "alignNudgeTurn", 'f', 0),      // LineUp.cs:197
+        ("Plugin", "AlignNudgeReady", 'p', 0),     // LineUp.cs:202
+        ("Plugin", "AlignNudgeApply", 'm', 0),     // LineUp.cs:205
+        ("Plugin", "dpsPresetPicked", 'f', 0),     // DpsPresets.cs:39
+        ("Plugin", "dpsPresetName", 'f', 0),       // DpsPresets.cs:38
+        ("Plugin", "DpsPresetLoad", 'm', 1),       // DpsPresets.cs:56
+        ("Plugin", "DpsPresetSave", 'm', 0),       // DpsPresets.cs:49
+        ("Settings", "DpsPresets", 'f', 0),        // Plugin.cs (List<DpsPreset>)
+        ("DpsPreset", "Name", 'f', 0),             // DpsPresets.cs:12
+        ("DpsPreset", "Settings", 'f', 0),         // DpsPresets.cs:13
+        ("Settings", "AutoAlign", 'f', 0),
+        ("Settings", "DpsAutoOpen", 'f', 0),
+        ("Plugin", "LickingNow", 'm', 0),          // Oral.cs:63
+        ("Plugin", "GrabbingTits", 'p', 0),        // GrabTits.cs:17 (0.1.1514)
+        ("Plugin", "ToggleGrabTits", 'm', 0),      // GrabTits.cs:38
+        ("Plugin", "SetGrabTitsMode", 'm', 1),     // GrabTits.cs:25
+        ("Plugin", "GrabTitsModeNames", 'f', 0),   // GrabTits.cs:21
+        ("Plugin", "grabTitsOf", 'f', 0),          // GrabTits.cs:12
+        ("Plugin", "dpsConfigWindow", 'f', 0),     // DpsWindows.cs:11 (Configure holes)
+        ("Plugin", "PlapNames", 'f', 0),           // Plaps.cs:11
+        ("Plugin", "BjSuckNames", 'f', 0),         // MouthFace.cs:86
+        ("Plugin", "BjGagNames", 'f', 0),          // MouthFace.cs:88
+        ("Plugin", "MoanGenderNames", 'f', 0),     // Moans.cs:22
+        ("Plugin", "MoanNames", 'f', 0),           // Moans.cs:15
+        ("Plugin", "MoanFemaleCount", 'f', 0),     // Moans.cs:21 (const)
+        ("Plugin", "MyVoiceMale", 'm', 0),         // Moans.cs:38
+        ("Plugin", "HandStrokeFroms", 'f', 0),     // HandDps.cs:533
+        ("Plugin", "HandThumbWays", 'f', 0),       // HandDps.cs:532
+        ("Plugin", "RateSlides", 'm', 2),          // DpsRates.cs:69 (0.1.1385 only: live speed on running rows)
+        ("Plugin", "RateShown", 'm', 2),           // DpsRates.cs:73
+        ("Plugin", "RateChange", 'm', 3),          // DpsRates.cs:81
+        ("Plugin", "RateReset", 'm', 2),           // DpsRates.cs:93
+        ("Plugin", "RateMine", 'm', 2),            // DpsRates.cs:63
+        ("Plugin", "RateRange", 'f', 0),           // DpsRates.cs:14
+        ("Plugin", "DpsCommand", 'm', 3),          // Dps.cs:278 (0.1.1385 only: front or ass)
+        ("Plugin", "leashPickWindow", 'f', 0),     // LeashWindow.cs:14 ("Which leash?")
+        ("Plugin", "TakeLeashOff", 'm', 2),        // LeashWindow.cs:165
+        ("Plugin", "MoveLeash", 'm', 3),           // LeashWindow.cs:141
+        ("Plugin", "TriggerYank", 'm', 2),         // Leash.cs:326
+        ("Plugin", "ToggleLeash", 'm', 1),         // Leash.cs:887 (Equip / Unequip, as the picker's button)
+        ("Plugin", "LeashAcceptedBy", 'm', 1),     // LeashConsent.cs:79 (asking: not yet)
+        ("Plugin", "fightDummyWho", 'f', 0),       // Fight.cs (only there when clones can be fought)
+        ("Plugin", "PickedLook", 'm', 0),          // LeashActor.cs:121
+        ("Plugin", "KnownSkin", 'm', 1),           // LeashActor.cs:106
+        ("Plugin", "KnownType", 'm', 1),           // LeashActor.cs:115
+        ("Plugin", "LookKey", 'm', 3),             // LeashActor.cs:92
+        ("Plugin", "TypePart", 'm', 1),            // LeashActor.cs:69
+        ("Plugin", "SkinPart", 'm', 1),            // LeashActor.cs:77
+        ("Plugin", "HandlePart", 'm', 1),          // LeashActor.cs:84
+        ("Plugin", "LeashTypes", 'f', 0),          // LeashActor.cs:51
+        ("Plugin", "LeashSkins", 'f', 0),          // LeashActor.cs:37
+        ("Plugin", "HandleColors", 'f', 0),        // LeashWindow.cs:19
+        ("Plugin", "leashCarrySkin", 'f', 0),      // Leash.cs:617
+        ("LeashLine", "Length", 'f', 0),           // Leash.cs:603
+        ("LeashLine", "Relocating", 'f', 0),       // Leash.cs:602
+        ("LeashLine", "Skin", 'f', 0),             // Leash.cs:604
+        ("LeashLine", "SpotRest", 'f', 0),         // Leash.cs:609
+        ("LeashLine", "SpotOut", 'f', 0),          // Leash.cs:610
+        ("RemotePlayer", "Uid", 'f', 0),           // RemoteHands.cs:82
+        ("Plugin", "RemoteFor", 'm', 1),           // LeadSwap.cs:29
+        ("Plugin", "leashOnce", 'f', 0),           // LeashConsent.cs:30 (per-holder release: SlipLeashes for one)
+        ("Plugin", "leashSlipped", 'f', 0),        // LeashConsent.cs:58
+        ("Plugin", "leashDenied", 'f', 0),         // LeashConsent.cs:31
+        ("Plugin", "leashedByPair", 'f', 0),       // WalkWithPair.cs:429
+        ("Plugin", "onPairLeash", 'f', 0),         // WalkWithPair.cs:430
+        ("Plugin", "carryDenied", 'f', 0),         // Carry.cs:156 (getting down: CarryCommand's own way)
+        ("Plugin", "carryOnce", 'f', 0),           // Carry.cs:155
+        ("CarryOne", "Slot", 'f', 0),              // Carry.cs:143
+        ("CarryOne", "Kind", 'f', 0),              // Carry.cs:143
+        ("CarryOne", "On", 'f', 0),                // Carry.cs:144 (asking: not yet)
+        ("Plugin", "CarryCommand", 'm', 1),        // Carry.cs:207 (a free place clicked)
+        ("Plugin", "CarryStop", 'm', 1),           // Carry.cs:274
+        ("Plugin", "CarrySetKind", 'm', 2),        // Carry.cs:292
+        ("Plugin", "CarryNudges", 'p', 0),         // Carry.cs:375
+        ("Plugin", "CarryTurns", 'p', 0),          // Carry.cs:390
+        ("Plugin", "CarryNudgeAt", 'm', 2),        // Carry.cs:405
+        ("Plugin", "CarryNudgesKeep", 'm', 0),     // Carry.cs:407
+        ("CarryData", "Names", 'f', 0),            // CarryData.cs:8
+        ("CarryData", "Order", 'f', 0),            // CarryData.cs:44
+        ("Plugin", "HoldSlotOf", 'm', 1),          // HoldHandsWindow.cs:157
+        ("Plugin", "FacingPair", 'm', 2),          // HandHolding.cs:87
+        ("Plugin", "HoldKindFor", 'm', 3),         // HoldPoses.cs:40
+        ("Plugin", "HoldNudgeFor", 'm', 2),        // HoldHandsWindow.cs:100
+        ("Plugin", "SetHoldNudge", 'm', 4),        // HoldHandsWindow.cs:118
+        ("Plugin", "HoldXRange", 'm', 1),          // HoldHandsWindow.cs:82
+        ("Plugin", "SwapHoldSlots", 'm', 0),       // HoldHandsWindow.cs:191
+        ("Plugin", "HoldTargetWith", 'm', 1),      // HoldHandsWindow.cs:171
+        ("Plugin", "SetBothHands", 'm', 2),        // HoldHandsWindow.cs:43
+        ("Plugin", "SetHoldPose", 'm', 3),         // HoldHandsWindow.cs:28
+        ("Plugin", "LinkedElsewhere", 'm', 2),     // HoldHandsWindow.cs:244
+        ("Plugin", "HandsAgreedWith", 'm', 1),     // HandConsent.cs:58 (asking: not yet)
+        ("Plugin", "holdHandsMode", 'f', 0),       // KeyCombos.cs:120
+        ("Plugin", "holdHandsCommand", 'f', 0),    // HoldHandsKey.cs:17
+        ("KeyMode", "On", 'f', 0),                 // KeyCombos.cs:119
+        ("Plugin", "SideKinds", 'f', 0),           // HoldPoseData.cs:37
+        ("Plugin", "FaceKinds", 'f', 0),           // HoldPoseData.cs:38
+        ("Plugin", "HoldKinds", 'f', 0),           // HoldPoseData.cs:40
+        ("HoldKind", "Name", 'f', 0),              // HoldPoseData.cs:25
+        ("Plugin", "parkedHands", 'f', 0),         // Hands.cs:534 (paused: put aside for a grab)
+        ("Plugin", "LooseStyles", 'f', 0),         // Dangle.cs:131
+        ("LooseStyle", "Name", 'p', 0),            // Dangle.cs:130
+        ("LooseStyle", "Tip", 'p', 0),
+        ("Plugin", "lipsPicking", 'f', 0),         // Kiss.cs:967
+        ("Plugin", "fluidPicking", 'f', 0),        // FluidPick.cs:13 (0.1.1514)
+        ("Plugin", "DrawFluidSpots", 'm', 0),      // FluidPick.cs:134 (0.1.1514)
+        ("Plugin", "CaptureMouseGuard", 'f', 0),   // KeyCombos.cs:138
+        ("Plugin", "JiggleStyleNames", 'f', 0),    // Jiggle.cs:23
+        ("Plugin", "ChatQuiet", 'f', 0),           // Plugin.cs:474 (static)
+        ("Plugin", "StopSync", 'm', 0),            // Sync.cs:240
+        ("Plugin", "SayAutoOff", 'm', 0),          // AutoPair.cs:188
+        ("Plugin", "autoFound", 'f', 0),           // AutoPair.cs:28
+        ("Plugin", "syncUid", 'f', 0),             // Sync.cs:71
+        ("Plugin", "syncProblem", 'f', 0),         // Sync.cs:72
+        ("Settings", "SyncPairs", 'f', 0),
+        ("SyncPair", "Uid", 'f', 0),               // Sync.cs:48
+        ("SyncPair", "Note", 'f', 0),              // Sync.cs:49
+        ("SyncPair", "Paused", 'f', 0),            // Sync.cs:57
+        ("Plugin", "ComboLabel", 'm', 1),          // KeyCombos.cs:93 (static)
+        ("Plugin", "CapturingKey", 'f', 0),        // Interaction.cs:57
+        ("Plugin", "CaptureGuardTick", 'm', 0),    // KeyCombos.cs:141
+        ("SettingsWindow", "CaptureKey", 'm', 1),  // SettingsWindow.cs:1318
+        ("SettingsWindow", "keysDrawnFrame", 'f', 0),   // SettingsWindow.cs:61
+        ("SettingsWindow", "capturingSoFar", 'f', 0),   // SettingsWindow.cs:1818
+        ("Plugin", "KeyJobs", 'm', 0),             // KeyConditions.cs:12
+        ("Plugin", "toyLink", 'f', 0),             // Toys.cs:20
+        ("ToyLink", "Status", 'f', 0),             // ToyLink.cs:27
+        ("ToyLink", "Connected", 'p', 0),          // ToyLink.cs:29
+        ("ToyLink", "Devices", 'f', 0),            // ToyLink.cs:28
+        ("ToyLink", "Scan", 'm', 0),               // ToyLink.cs:66
+        ("ToyLink", "Pulse", 'm', 3),              // ToyLink.cs:60
+        ("ToyLink", "SetDevicesOff", 'm', 1),      // ToyLink.cs:64
+        ("Plugin", "StopToys", 'm', 0),            // Toys.cs:111
+        ("Plugin", "ToysPanic", 'm', 1),           // Toys.cs:137
+        ("Plugin", "DefaultToysUrl", 'f', 0),      // Toys.cs:16 (const)
+        ("Plugin", "ResetStats", 'm', 0),          // Interaction.cs:701
+        ("Plugin", "PenisModeOf", 'm', 1),         // PenisMode.cs:16
+        ("Plugin", "RequestSkin", 'm', 1),         // SkinPoints.cs:203
+        ("Plugin", "penisTipPicking", 'f', 0),     // PenisTipPick.cs:13
+        ("Plugin", "penisSettingsSeenAt", 'f', 0), // PenisMode.cs:11
+        ("Settings", "DefaultPenisTip", 'f', 0),   // Plugin.cs:276 (static)
+        ("Plugin", "KeptCount", 'f', 0),           // CumKeep.cs:79
+        ("Plugin", "CleanUpCum", 'm', 0),          // CumKeep.cs:80
+        ("Plugin", "dpsPropInto", 'f', 0),         // DpsProp.cs:176
+        ("Plugin", "DpsPropOffset", 'm', 1),       // DpsProp.cs:31
+        ("Plugin", "DpsPropAngles", 'm', 1),       // DpsProp.cs:61
+        ("Plugin", "SetDpsPropOffset", 'm', 3),    // DpsProp.cs:66
+        ("Plugin", "DpsPoseActors", 'm', 0),       // Dps.cs:104
+        ("Plugin", "dpsPose", 'f', 0),             // Dps.cs:100
+        ("Plugin", "DpsPoseAdd", 'm', 3),          // Dps.cs:140
+        ("Plugin", "DpsPoseTarget", 'm', 1),       // Dps.cs:133
+        ("Plugin", "DpsInsideNow", 'm', 3),        // Dps.cs:396
+        ("Plugin", "gposeEditing", 'f', 0),        // GposeProfiles.cs
+        ("Plugin", "gposeSettings", 'f', 0),       // GposeProfiles.cs:15
+        ("Plugin", "GposeEditActor", 'm', 1),      // GposeProfiles.cs:95
+        ("Plugin", "CopyOfMySettings", 'm', 0),    // GposeProfiles.cs:140
+        ("Plugin", "RebuildStyle", 'm', 1),        // GposeProfiles.cs:151
+        ("Plugin", "FollowGposeTarget", 'm', 0),   // GposeProfiles.cs:87
+        ("Plugin", "poseLeashes", 'f', 0),         // LeashGPose.cs:11
+        ("Plugin", "PoseLeashAdd", 'm', 4),        // LeashGPose.cs:22
+        ("Plugin", "PoseLeashesChanged", 'm', 0),  // LeashGPose.cs:37
+        ("Plugin", "optionsWindow", 'f', 0),       // Plugin.cs:507
+        ("OptionsWindow", "selectDps", 'f', 0),    // OptionsWindow.cs:120
+        ("OptionsWindow", "selectKeys", 'f', 0),   // OptionsWindow.cs:153
+        ("OptionsWindow", "selectGeneral", 'f', 0),// OptionsWindow.cs:126
+        ("Plugin", "syncPeers", 'f', 0),           // Sync.cs:73 (Dictionary<string, PeerInfo>)
+        ("PeerInfo", "Online", 'f', 0),            // Sync.cs:79 (private nested class)
+        ("PeerInfo", "Ident", 'f', 0),             // Sync.cs:80
+        ("Plugin", "autoPairUids", 'f', 0),        // AutoPair.cs:27
+        ("Plugin", "ForgetPeer", 'm', 1),          // Sync.cs:285
+        ("Plugin", "SendPairs", 'm', 0),           // Sync.cs:445
+        ("Plugin", "DropRemote", 'm', 1),          // RemoteHands.cs:578
+        ("Plugin", "ValidSyncUid", 'm', 1),        // Sync.cs:254 (static)
+        ("Plugin", "handsUnticked", 'f', 0),       // HandConsent.cs:35
+        ("Plugin", "AutoRows", 'm', 0),            // AutoPair.cs:238
+        ("Plugin", "AutoOnly", 'm', 1),            // AutoPair.cs:145
+        ("Plugin", "AutoPrefMake", 'm', 2),        // AutoPair.cs:217
+        ("Plugin", "AutoPrefFor", 'm', 1),         // AutoPair.cs:215
+        ("Plugin", "autoAskedAt", 'f', 0),         // AutoPair.cs:30
+        ("Settings", "AutoPair", 'f', 0),          // Plugin.cs:426
+        ("Settings", "AutoPairPrefs", 'f', 0),     // Plugin.cs:427
+        ("Settings", "DefHandsOk", 'f', 0),        // Plugin.cs:41
+        ("Settings", "DefLeashOk", 'f', 0),
+        ("Settings", "DefCarryOk", 'f', 0),
+        ("Settings", "DefKissOk", 'f', 0),
+        ("Settings", "DefUndressOk", 'f', 0),
+        ("Settings", "DefDpsOk", 'f', 0),
+        ("Settings", "DefTouchOk", 'f', 0),        // Plugin.cs:42
+        ("SyncPair", "HandsOk", 'f', 0),           // Sync.cs:50-56
+        ("SyncPair", "LeashOk", 'f', 0),
+        ("SyncPair", "CarryOk", 'f', 0),
+        ("SyncPair", "KissOk", 'f', 0),
+        ("SyncPair", "UndressOk", 'f', 0),
+        ("SyncPair", "DpsOk", 'f', 0),
+        ("SyncPair", "TouchOk", 'f', 0),
+        ("AutoPairPref", "Ident", 'f', 0),         // Sync.cs:21-30
+        ("AutoPairPref", "Name", 'f', 0),
+        ("AutoPairPref", "Paused", 'f', 0),
+        ("AutoPairPref", "HandsOk", 'f', 0),
+        ("AutoPairPref", "LeashOk", 'f', 0),
+        ("AutoPairPref", "CarryOk", 'f', 0),
+        ("AutoPairPref", "KissOk", 'f', 0),
+        ("AutoPairPref", "UndressOk", 'f', 0),
+        ("AutoPairPref", "DpsOk", 'f', 0),
+        ("AutoPairPref", "TouchOk", 'f', 0),
+        ("Plugin", "alignDrawerOpen", 'f', 0),
+        ("Plugin", "myDps", 'f', 0),
+        ("MyDps", "Target", 'f', 0),
+        ("MyDps", "AskedAt", 'f', 0),
+        ("Plugin", "alignInDpsWas", 'f', 0),
+        ("Plugin", "actors", 'f', 0),
+        ("Plugin", "actorSaid", 'f', 0),
+        ("Plugin", "actorClicked", 'f', 0),
+        ("Plugin", "ActorsMost", 'f', 0),
+        ("Plugin", "CrouchMost", 'f', 0),
+        ("Plugin", "handLock", 'f', 0),
+        ("Plugin", "notesMoving", 'f', 0),
+        ("Plugin", "ActorControlOn", 'p', 0),
+        ("Plugin", "ActorPicked", 'm', 0),
+        ("Plugin", "SpawnActorClone", 'm', 0),
+        ("Plugin", "SpawnActorFromFile", 'm', 1),
+        ("Plugin", "ActorRemove", 'm', 1),
+        ("Plugin", "ActorCopyAnim", 'm', 1),
+        ("Plugin", "ActorFreeAnim", 'm', 1),
+        ("Plugin", "ActorHandsDrop", 'm', 1),
+        ("Plugin", "ActorLookRenew", 'm', 1),
+        ("Plugin", "ActorLed", 'm', 1),
+        ("Plugin", "ActorCrouchNow", 'm', 1),
+        ("Plugin", "ActorCrouchPut", 'm', 2),
+        ("Plugin", "ActorTargetStraight", 'm', 1),
+        ("Plugin", "GposeSelfCopy", 'm', 0),
+        ("ActorOne", "Address", 'f', 0),
+        ("ActorOne", "Label", 'f', 0),
+        ("ActorOne", "Note", 'f', 0),
+        ("ActorOne", "Offset", 'f', 0),
+        ("ActorOne", "Turn", 'f', 0),
+        ("ActorOne", "Anim", 'f', 0),
+        ("ActorOne", "TargetsYou", 'f', 0),
+        ("ActorOne", "HandsOn", 'f', 0),
+        ("ActorOne", "Look", 'f', 0),
+        ("ActorOne", "GameTargets", 'f', 0),
+        ("ActorOne", "Drawn", 'f', 0),
+        ("ActorLook", "FromYou", 'f', 0),
+        ("ActorLook", "Stage", 'f', 0),
+    };
+
+    /// <summary>only some slappy versions have these, so missing them is fine</summary>
+    public static readonly HashSet<string> Optional = new()
+    {
+        "Plugin.notesMoving",
+        "Plugin.fluidPicking", "Plugin.DrawFluidSpots",
+        "Plugin.GrabbingTits", "Plugin.ToggleGrabTits", "Plugin.SetGrabTitsMode", "Plugin.GrabTitsModeNames", "Plugin.grabTitsOf",
+        "Plugin.DpsAnal", "Plugin.DpsCommand", "Plugin.RateSlides", "Plugin.RateShown", "Plugin.RateChange", "Plugin.RateReset",
+        "Plugin.RateMine", "Plugin.RateRange",
+        "Plugin.alignDrawerOpen", "Plugin.alignInDpsWas", "Plugin.actors", "Plugin.actorSaid", "Plugin.actorClicked",
+        "Plugin.ActorsMost", "Plugin.CrouchMost", "Plugin.ActorControlOn", "Plugin.ActorPicked", "Plugin.SpawnActorClone",
+        "Plugin.SpawnActorFromFile", "Plugin.ActorRemove", "Plugin.ActorCopyAnim", "Plugin.ActorFreeAnim", "Plugin.ActorHandsDrop",
+        "Plugin.ActorLookRenew", "Plugin.ActorLed", "Plugin.ActorCrouchNow", "Plugin.ActorCrouchPut", "Plugin.ActorTargetStraight",
+        "Plugin.GposeSelfCopy", "Plugin.fightDummyWho", "ActorOne.Address", "ActorOne.Label", "ActorOne.Note", "ActorOne.Offset",
+        "ActorOne.Turn", "ActorOne.Anim", "ActorOne.TargetsYou", "ActorOne.HandsOn", "ActorOne.Look",
+        "ActorOne.GameTargets", "ActorOne.Drawn", "ActorLook.FromYou", "ActorLook.Stage",
+    };
+
+    private readonly SlappyBridge bridge;
+    private readonly Func<nint> selfAddress;
+    private readonly Func<IGameObject?> currentTarget;
+    private readonly Func<string, bool> runCommand;
+    private readonly Func<bool> inGpose;
+
+    private object? inst;
+    private Type? pluginType;
+    private readonly Dictionary<string, MemberInfo?> cache = new();
+    private readonly Dictionary<(Type, string), FieldInfo?> objectFields = new();
+    private readonly HashSet<string> warned = new();
+    private readonly HashSet<string> used = new();
+    private long lastRefresh;
+
+    public ReflectionSlappy(SlappyBridge bridge, Func<nint> selfAddress, Func<IGameObject?> currentTarget, Func<string, bool> runCommand,
+        Func<bool> inGpose)
+    {
+        this.inGpose = inGpose;
+        this.bridge = bridge;
+        this.selfAddress = selfAddress;
+        this.currentTarget = currentTarget;
+        this.runCommand = runCommand;
+    }
+
+    /// <summary>slappy can be reloaded, so look again every 2 seconds</summary>
+    public void Tick()
+    {
+        var now = Environment.TickCount64;
+        if (now - lastRefresh >= 2000)
+        {
+            lastRefresh = now;
+            bridge.Refresh();
+        }
+        if (!ReferenceEquals(bridge.Instance, inst))
+        {
+            inst = bridge.Instance;
+            pluginType = inst?.GetType();
+            cache.Clear();
+            objectFields.Clear();
+            warned.Clear();
+            bodyCache.Clear();
+            settingPaths.Clear();
+            Ui.Words.SlappyHasStatusNotes = inst != null && HasSetting("StatusNoteWays");
+            Ui.Words.SlappyClonesFight = inst != null && Has("Plugin.fightDummyWho");
+            clonesLeash = false;
+        }
+    }
+
+    public bool Available => inst != null;
+    public string? Version => bridge.Version;
+
+    /// <summary>everything used so far. the self test checks it's all in <see cref="Members"/></summary>
+    public IReadOnlyCollection<string> Used => used;
+
+    private Type? OwnerType(string owner)
+    {
+        if (pluginType == null) return null;
+        return owner switch
+        {
+            "Plugin" => pluginType,
+            "ZoneDef" or "Settings" or "DpsPreset" or "CarryData" or "SyncPair" or "ToyLink" or "AutoPairPref" => pluginType.Assembly.GetType("GrabbySlappy." + owner),
+            _ => pluginType.GetNestedType(owner, All),
+        };
+    }
+
+    /// <summary>null if missing</summary>
+    public MemberInfo? Resolve(string owner, string name, char kind, int args)
+    {
+        var key = $"{owner}.{name}";
+        if (cache.TryGetValue(key, out var m)) return m;
+        m = null;
+        try
+        {
+            for (var t = OwnerType(owner); t != null && m == null; t = t.BaseType)
+            {
+                m = kind switch
+                {
+                    // a field can become a property, and a method can gain optional arguments. both still count
+                    'f' => (MemberInfo?)t.GetField(name, All | BindingFlags.DeclaredOnly) ?? t.GetProperty(name, All | BindingFlags.DeclaredOnly),
+                    'p' => t.GetProperty(name, All | BindingFlags.DeclaredOnly),
+                    _ => t.GetMethods(All | BindingFlags.DeclaredOnly).FirstOrDefault(x => x.Name == name && x.GetParameters().Length == args)
+                         ?? t.GetMethods(All | BindingFlags.DeclaredOnly).FirstOrDefault(x => x.Name == name && x.GetParameters().Length > args &&
+                             x.GetParameters().Skip(args).All(q => q.IsOptional)),
+                };
+            }
+        }
+        catch (Exception e)
+        {
+            Plugin.Log.Warning(e, $"Looking up Slappy member {key} failed");
+        }
+        cache[key] = m;
+        return m;
+    }
+
+    /// <summary>what slappyhook uses but this slappy doesn't have. newer ones only miss something because slappy is older</summary>
+    public (string[] Missing, string[] Newer) MissingMembers()
+    {
+        if (!Available) return (Array.Empty<string>(), Array.Empty<string>());
+        var gone = Members.Where(m => Resolve(m.Owner, m.Name, m.Kind, m.Args) == null).Select(m => $"{m.Owner}.{m.Name}").ToLookup(Optional.Contains);
+        return (gone[false].ToArray(), gone[true].ToArray());
+    }
+
+    private MemberInfo? Member(string key)
+    {
+        used.Add(key);
+        if (cache.TryGetValue(key, out var cached)) return cached;
+        var dot = key.IndexOf('.');
+        var owner = key[..dot];
+        var name = key[(dot + 1)..];
+        var entry = Members.FirstOrDefault(x => x.Owner == owner && x.Name == name);
+        var m = entry.Name == null ? null : Resolve(owner, name, entry.Kind, entry.Args);
+        if (m == null) Warn(key, entry.Name == null ? "not in the member list" : "missing in this Slappy version");
+        return m;
+    }
+
+    private void Warn(string key, string what)
+    {
+        if (!Available || Optional.Contains(key) || !warned.Add(key)) return;
+        Plugin.Log.Warning($"Slappy member {key} {what}: the part of the window that needs it is turned off.");
+    }
+
+    private bool Has(string key) => Member(key) != null;
+
+    /// <summary>a static one works too</summary>
+    private object? Get(string key)
+    {
+        if (inst == null) return null;
+        try
+        {
+            return Member(key) switch
+            {
+                FieldInfo f => f.GetValue(f.IsStatic ? null : inst),
+                PropertyInfo p => p.GetValue(p.GetMethod?.IsStatic == true ? null : inst),
+                _ => null,
+            };
+        }
+        catch (Exception e)
+        {
+            Fail(key, e);
+            return null;
+        }
+    }
+
+    private T Get<T>(string key, T fallback = default!) => Get(key) is T v ? v : fallback;
+
+    private void Set(string key, object? value)
+    {
+        if (inst == null) return;
+        try
+        {
+            if (Member(key) is FieldInfo f) f.SetValue(f.IsStatic ? null : inst, value);
+        }
+        catch (Exception e)
+        {
+            Fail(key, e);
+        }
+    }
+
+    private object? Call(string key, params object?[] args) => CallOn(inst, key, args);
+
+    private object? CallOn(object? target, string key, object?[] args)
+    {
+        if (inst == null) return null;
+        try
+        {
+            if (Member(key) is not MethodInfo m) return null;
+            var ps = m.GetParameters();
+            if (ps.Length > args.Length) args = args.Concat(ps.Skip(args.Length).Select(q => q.DefaultValue)).ToArray();
+            return m.Invoke(m.IsStatic ? null : target, args);
+        }
+        catch (Exception e)
+        {
+            Fail(key, e);
+            return null;
+        }
+    }
+
+    /// <summary>how many members threw, for the self test</summary>
+    public int Failures { get; private set; }
+
+    private void Fail(string key, Exception e)
+    {
+        if (!warned.Add("fail:" + key)) return;
+        Failures++;
+        Plugin.Log.Warning(e, $"Slappy member {key} failed");
+    }
+
+    /// <summary>from one of slappy's own objects (a hand, a leash, a tuple)</summary>
+    private object? Field(object? o, string key)
+    {
+        if (o == null) return null;
+        try
+        {
+            var t = o.GetType();
+            if (!objectFields.TryGetValue((t, key), out var f))
+            {
+                var name = key[(key.IndexOf('.') + 1)..];
+                if (key.StartsWith("Tuple.", StringComparison.Ordinal))
+                    f = t.GetField(name, All);
+                else
+                {
+                    used.Add(key);
+                    f = Member(key) as FieldInfo;
+                    if (f != null && !f.DeclaringType!.IsAssignableFrom(t)) f = t.GetField(name, All);
+                }
+                objectFields[(t, key)] = f;
+            }
+            return f?.GetValue(o);
+        }
+        catch (Exception e)
+        {
+            Fail(key, e);
+            return null;
+        }
+    }
+
+    private object? MainConfig => Get("Plugin.mainConfig");
+
+    private object? ConfigValue(string key)
+    {
+        var cfg = MainConfig;
+        if (cfg == null || Member(key) is not FieldInfo f) return null;
+        try { return f.GetValue(cfg); }
+        catch (Exception e) { Fail(key, e); return null; }
+    }
+
+    /// <summary>goes into mainConfig, never the gpose copy, then saves</summary>
+    private void WriteSetting(string key, object value)
+    {
+        var cfg = MainConfig;
+        if (cfg == null || Member(key) is not FieldInfo f) return;
+        try
+        {
+            f.SetValue(cfg, value);
+            Call("Plugin.Save");
+        }
+        catch (Exception e)
+        {
+            Fail(key, e);
+        }
+    }
+
+    private static IEnumerable<object> Items(object? collection)
+    {
+        if (collection is not IEnumerable e) yield break;
+        // a copy, slappy changes these lists on its own frames
+        foreach (var x in e.Cast<object?>().ToArray())
+            if (x != null) yield return x;
+    }
+
+    private string NameOf(nint actor) => Call("Plugin.NameOf", actor) as string ?? "Someone";
+
+    private Person? PersonOf(nint actor) => actor == 0 ? null : new Person(actor, NameOf(actor));
+
+    public Person? Self
+    {
+        get
+        {
+            var me = selfAddress();
+            return me == 0 ? null : new Person(me, NameOf(me));
+        }
+    }
+
+    public Person? Target
+    {
+        get
+        {
+            if (currentTarget() is not ICharacter c || c.Address == selfAddress()) return null;
+            return new Person(c.Address, c.Name.TextValue);
+        }
+    }
+
+    public Person? PlayerTarget =>
+        currentTarget() is Dalamud.Game.ClientState.Objects.SubKinds.IPlayerCharacter c && c.Address != selfAddress()
+            ? new Person(c.Address, c.Name.TextValue) : null;
+
+    public bool TargetsSelf => currentTarget() is { } t && t.Address != 0 && t.Address == selfAddress();
+
+    public bool SelfLalafell => Get<bool>("Plugin.SelfLalafell");
+
+    public bool Enabled => ConfigValue("Settings.Enabled") as bool? ?? true;
+
+    public void SetEnabled(bool on) => WriteSetting("Settings.Enabled", on);
+
+    private void Command(string args)
+    {
+        if (!runCommand("/slappy " + args))
+            Plugin.Log.Warning($"/slappy {args} was not handled (is Slappy loaded?)");
+    }
+}

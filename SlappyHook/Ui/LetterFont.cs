@@ -1,0 +1,61 @@
+using System;
+using Dalamud.Interface;
+using Dalamud.Interface.ManagedFontAtlas;
+
+namespace SlappyHook.Ui;
+
+/// <summary>
+/// the dps letters' font, built at the size it's drawn at since scaling blurs. until it's ready <see
+/// cref="Push"/> keeps the normal one
+/// </summary>
+public static class LetterFont
+{
+    /// <summary>of the default size, about 24 px at 100 %</summary>
+    public const float Times = 1.4f;
+
+    private static IFontHandle? handle;
+
+    public static void Create(IUiBuilder ui)
+    {
+        // only plain letters
+        handle = ui.FontAtlas.NewDelegateFontHandle(e => e.OnPreBuild(tk => tk.AddDalamudDefaultFont(-Times, new ushort[] { 0x20, 0x7E, 0 })));
+    }
+
+    public static bool Available => handle?.Available == true;
+
+    public static IDisposable? Push() => handle is { Available: true } h ? h.Push() : null;
+
+    public static void Dispose()
+    {
+        handle?.Dispose();
+        handle = null;
+    }
+}
+
+/// <summary>the same for the heart icon</summary>
+public static class HeartFont
+{
+    public const float SizePx = 28;
+
+    /// <summary>smaller discs use the normal icon font</summary>
+    public static float MinDisc => 48 * Dalamud.Interface.Utility.ImGuiHelpers.GlobalScale;
+
+    private static IFontHandle? handle;
+
+    public static void Create(IUiBuilder ui)
+    {
+        var heart = (ushort)FontAwesomeIcon.Heart;
+        handle = ui.FontAtlas.NewDelegateFontHandle(e => e.OnPreBuild(tk =>
+            tk.AddFontAwesomeIconFont(new SafeFontConfig { SizePx = SizePx, GlyphRanges = new ushort[] { heart, heart, 0 } })));
+    }
+
+    public static bool Available => handle?.Available == true;
+
+    public static IDisposable? Push() => handle is { Available: true } h ? h.Push() : null;
+
+    public static void Dispose()
+    {
+        handle?.Dispose();
+        handle = null;
+    }
+}
