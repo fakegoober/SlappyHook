@@ -47,6 +47,7 @@ public sealed partial class Plugin : IDalamudPlugin
     private readonly StatusWindow statusWindow;
     private readonly MainWindow mainWindow;
     private readonly DpsWindow dpsWindow;
+    private readonly HeartOverlay heart;
     private readonly LeashWindow leashWindow, balloonWindow;
     private readonly CarryWindow carryWindow;
     private readonly SmallPlaces places;
@@ -77,7 +78,13 @@ public sealed partial class Plugin : IDalamudPlugin
             Configuration.OriginalLook = false;
             Configuration.Save();
         }
-        Ui.Theme.UseDalamud = Configuration.UseDalamudTheme;
+        if (Configuration.UseDalamudTheme)
+        {
+            Configuration.Theme = Ui.ThemeChoice.Dalamud;
+            Configuration.UseDalamudTheme = false;
+            Configuration.Save();
+        }
+        Ui.Theme.Choice = Configuration.Theme;
         Ui.DebugMode.On = Configuration.DebugMode;
         Ui.LetterFont.Create(PluginInterface.UiBuilder);
         Ui.HeartFont.Create(PluginInterface.UiBuilder);
@@ -85,7 +92,8 @@ public sealed partial class Plugin : IDalamudPlugin
 
         Slappy = new ReflectionSlappy(Bridge, () => Objects.LocalPlayer?.Address ?? 0, () => Targets.Target,
             command => CommandManager.ProcessCommand(command), () => ClientState.IsGPosing);
-        dpsWindow = new DpsWindow(Slappy, Configuration, OpenSlappyDpsWindow);
+        dpsWindow = new DpsWindow(Slappy, Configuration, OpenSlappyDpsWindow, OpenSlappyHolesWindow);
+        heart = new HeartOverlay(Slappy, () => { var w = DpsAsked("climax"); w.IsOpen = !w.IsOpen; });
         leashWindow = new LeashWindow(Slappy, OpenSlappyLeashWindow);
         balloonWindow = new LeashWindow(Slappy, OpenSlappyLeashWindow, balloons: true);
         carryWindow = new CarryWindow(Slappy);
@@ -174,6 +182,7 @@ public sealed partial class Plugin : IDalamudPlugin
                 ActionWindows = new SmallWindow[] { kissWindow, hugWindow, fightWindow, phoneWindow, balloonWindow },
                 Balloon = balloonWindow,
                 Status = statusWindow,
+                Heart = heart,
             });
 #endif
 
@@ -196,6 +205,10 @@ public sealed partial class Plugin : IDalamudPlugin
         PluginInterface.UiBuilder.Draw -= Draw;
         PluginInterface.UiBuilder.OpenMainUi -= OpenMain;
         PluginInterface.UiBuilder.OpenConfigUi -= OpenSettings;
+        dpsWindow.HolesCleanup();
+        // slappy's own heart back, and nothing left to restore after a crash
+        Configuration.HeartClimaxUi = Slappy.HeartTick(false, Configuration.HeartClimaxUi);
+        Configuration.Save();
         windowSystem.RemoveAllWindows();
         Ui.LetterFont.Dispose();
         Ui.HeartFont.Dispose();
@@ -208,7 +221,7 @@ public sealed partial class Plugin : IDalamudPlugin
     {
         Slappy.Tick();
 #if !SELFTEST
-        Ui.Theme.UseDalamud = Configuration.UseDalamudTheme;
+        Ui.Theme.Choice = Configuration.Theme;
         Ui.DebugMode.On = Configuration.DebugMode;
         Ui.NoTarget.Greys = Configuration.GreyNoTarget;
         SmallPlaces.Shown = Configuration.DockOutlines;
@@ -223,13 +236,31 @@ public sealed partial class Plugin : IDalamudPlugin
         if (Configuration.ReplaceMainWindow) dpsWindow.WatchAlign();
         places.Follow();
         AdultTick();
+        HeartTick();
         windowSystem.Draw();
+        dpsWindow.AfterFrame();
+        heart.Draw();
         DrawTours();
         mainWindow.Settings.AfterFrame();
 #if SELFTEST
         FirstRunCheck();
-        if (StackCheck()) selfTest.Tick();
+        // the window checks (stacking, catching slappy's windows) only run when asked for
+        if (!SelfTest.WindowChecks || StackCheck()) selfTest.Tick();
 #endif
+    }
+
+    /// <summary>ours instead of slappy's climax heart while slappy's windows are replaced</summary>
+    private void HeartTick()
+    {
+#if SELFTEST
+        var take = SelfTest.HeartHold;   // never the real setting: the self test build saves nothing
+#else
+        var take = Configuration.ReplaceMainWindow;
+#endif
+        var held = Slappy.HeartTick(take, Configuration.HeartClimaxUi);
+        if (held == Configuration.HeartClimaxUi) return;
+        Configuration.HeartClimaxUi = held;
+        Configuration.Save();
     }
 
     private void OpenMain()

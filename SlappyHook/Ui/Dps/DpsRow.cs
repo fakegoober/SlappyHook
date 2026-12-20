@@ -44,6 +44,20 @@ public sealed partial class DpsRow
         }
     }
 
+    /// <summary>how fast one running hand or mouth goes. either of you can move it, it isn't saved</summary>
+    public static void RateBar(ISlappy slappy, NowRow row, LiveRate rate, float width, bool off, bool wheel)
+    {
+        var value = rate.Value;
+        using (ImRaii.Disabled(off))
+        {
+            if (Bar("##rate", "", ref value, rate.Min, rate.Max, Words.PerMinute, width)) slappy.SetRate(row, value);
+            if (rate.Mine && ImGui.IsItemClicked(ImGuiMouseButton.Right)) slappy.ResetRate(row);
+            if (wheel && !off && ImGui.IsItemHovered() && ImGui.GetIO().MouseWheel != 0)
+                slappy.SetRate(row, Math.Clamp(MathF.Round(rate.Value / 5f + ImGui.GetIO().MouseWheel) * 5f, rate.Min, rate.Max));
+        }
+        Tip(Words.RateTip(row.Who?.First, rate.Mine));
+    }
+
     public bool SlappyHeart { get; init; }
 
     /// <summary>sample window, so clicks do nothing</summary>
@@ -321,7 +335,16 @@ public sealed partial class DpsRow
         var lit = target != null && slappy.InClimaxGroup(target.Actor);
         if (Button("##climaxtogether", Glyph.ForClimaxTogether, null, new Vector2(size, size), lit, !off && (pair || lit || (target == null && !NoTarget.Greys)), accent: T.Heart))
             if ((pair || lit) && !DryRun) slappy.ToggleClimaxGroup();
-        Tip(Words.ClimaxTogether + "\n" + (pair || lit ? Words.ClimaxTogetherTip(target!.First) : Words.ClimaxTogetherNeedsPair));
+        var grouped = DryRun ? 2 : slappy.ClimaxGroupAdded;
+        Tip(Words.ClimaxTogether + "\n" + (pair || lit ? Words.ClimaxTogetherTip(target!.First) : Words.ClimaxTogetherNeedsPair) +
+            (grouped > 0 ? "\n" + Words.ClimaxGroupClearTip : ""));
+        // slappy's "Clear group" (OptionsWindow.cs:345), as /slappy group clear
+        if (!off && ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled) && ImGui.IsMouseClicked(ImGuiMouseButton.Right)) ImGui.OpenPopup("##groupmenu");
+        using var popup = ImRaii.Popup("##groupmenu");
+        if (!popup) return;
+        using (ImRaii.Disabled(grouped == 0))
+            if (ImGui.Selectable(Words.ClimaxGroupClear(grouped)) && grouped > 0 && !DryRun) slappy.ClearClimaxGroup();
+        Tip(grouped == 0 ? Words.ClimaxGroupEmpty : Words.ClimaxGroupClearWho);
     }
 
     /// <summary>both words show, the picked one is lit</summary>
@@ -369,6 +392,10 @@ public sealed partial class DpsRow
 
     public static void MeasureMenu()
     {
+        Fit.CheckWrapped(Words.ClimaxGroupClearWho, 320 * S, 3);
+        Fit.CheckWrapped(Words.ClimaxGroupEmpty, 320 * S, 1);
+        Fit.CheckWrapped(Words.SpeedGposeTip + "\n" + Words.SpeedTip, 320 * S, 3);
+        Fit.CheckWrapped(Words.DepthNow(123.4f), 320 * S, 1);
         const string who = "Alexandrine";
         foreach (var l in Letters)
         {

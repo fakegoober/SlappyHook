@@ -508,18 +508,18 @@ public sealed class DpsSide
         Pick(Words.Receiver, ref receiver);
         Label(Words.Spot, column);
         ImGui.SetNextItemWidth(w - column);
-        using (var combo = Combo("##spot", Spot(place)))
-            if (combo)
-                foreach (var (index, name) in Words.PosePlaces)
-                    if (ImGui.Selectable(name, index == place)) place = index;
+        place = Math.Clamp(place, 0, Words.PoseActs.Length - 1);
+        using (var combo = Combo("##spot", Words.PoseActs[place].Name))
+            if (combo) DpsGpose.ActItems(slappy, ref place, NameOf(receiver), NameOf(giver));
+        Tip(DpsGpose.ActTip(place, NameOf(receiver), NameOf(giver)));
 
         ImGui.SetCursorPosX(left);
         var half = (w - Gap) / 2;
-        var ok = giver != 0 && receiver != 0 && (giver != receiver || place is 3 or 4);
+        var ok = giver != 0 && receiver != 0 && (giver != receiver || Words.PoseActs[place].Place is 3 or 4) && DpsGpose.ActWhy(slappy, place) == null;
         if (Button("##add", null, Words.Add, new Vector2(half, H), enabled: ok) && !noWrites)
         {
             if (slappy.GetSetting("DpsOn", true) is false) slappy.SetSetting("DpsOn", true, true);
-            slappy.AddPose(giver, receiver, place);
+            DpsGpose.AddAct(slappy, giver, receiver, place);
         }
         Tip(Words.SceneAddTip);
         ImGui.SameLine(0, Gap);
@@ -532,9 +532,10 @@ public sealed class DpsSide
             ImGui.SetCursorPosX(left);
             if (Icon("##x", FontAwesomeIcon.Times, Words.PoseRemoveTip) && !noWrites) slappy.RemovePose(pose.Index);
             ImGui.SameLine(0, Gap);
-            var who = NameOf(pose.Giver) + " > " + NameOf(pose.Receiver);
-            RowText(Fit.Phrase("", who, ": " + Spot(pose.Place), w - H - Gap, out var cut));
-            if (cut) Tip(who + ": " + Spot(pose.Place));
+            var who = NameOf(DpsGpose.Other(pose)) + " > " + NameOf(DpsGpose.Whose(pose));
+            var spot = Words.PoseActs[DpsGpose.ActOf(pose)].Name;
+            RowText(Fit.Phrase("", who, ": " + spot, w - H - Gap, out var cut));
+            if (cut) Tip(who + ": " + spot);
         }
     }
 
@@ -545,8 +546,6 @@ public sealed class DpsSide
         Fit.Check(text, column);
         ImGui.SameLine(left + column);
     }
-
-    private static string Spot(int index) => Words.PosePlaces.FirstOrDefault(p => p.Index == index).Name ?? "...";
 
     private void Note(string text, float w)
     {

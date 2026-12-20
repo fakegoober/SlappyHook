@@ -316,8 +316,9 @@ public sealed partial class SettingsTab
                 new Ctrl { Kind = CtrlKind.Group, Label = Words.GroupWindowLook },
                 new Ctrl
                 {
-                    Kind = CtrlKind.Check, Label = Words.UseDalamudTheme, Tip = Words.UseDalamudThemeTip, Words = new[] { "Theme", "Colour", "Color", "Look" },
-                    GetBool = _ => config.UseDalamudTheme, SetBool = (_, on) => { config.UseDalamudTheme = on; Theme.UseDalamud = on; config.Save(); },
+                    Kind = CtrlKind.Choice, Dropdown = true, Label = Words.ThemeLabel, Choices = Words.Themes, Tip = Words.ThemeTip,
+                    Words = new[] { "Colour", "Color", "Look", "Dalamud", "Catppuccin" },
+                    GetChoice = _ => (int)config.Theme, SetChoice = (_, i) => { config.Theme = (ThemeChoice)i; Theme.Choice = config.Theme; config.Save(); },
                 },
                 new Ctrl
                 {

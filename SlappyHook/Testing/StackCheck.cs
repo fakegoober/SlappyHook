@@ -11,7 +11,10 @@ namespace SlappyHook;
 
 public sealed partial class Plugin
 {
-    private const int StackFrames = 170;
+    // a step is over once every window has held still for StackStill frames. StackFrames is the longest wait
+    private const int StackFrames = 170, StackStill = 8;
+    private int stackStep, stackAtFrame, stackStill;
+    private Vector2 stackSum;
     private int stackFrame = -60, stackFaults;
     private bool stackMain;
     private Vector2 stackMainAt;
@@ -70,7 +73,7 @@ public sealed partial class Plugin
             steps.Add(("", () => dangleWindow.ShowPart(null)));
         }
         steps.Add(("main window back", () => ImGui.SetWindowPos(mainWindow.WindowName, stackMainAt)));
-        if (stackFrame >= steps.Count * StackFrames) return true;
+        if (stackStep >= steps.Count) return true;
         stackFrame++;
         if (stackFrame < 0) return false;
         if (stackFrame == 0)
@@ -83,12 +86,19 @@ public sealed partial class Plugin
         }
         // it has to be drawn once first
         if (stackFrame == 10) stackMainAt = mainWindow.WindowPos;
-        var n = (stackFrame - 1) / StackFrames;
-        var at = stackFrame - n * StackFrames;
-        if (at == 2) steps[n].Do();
-        if (at == StackFrames - 1)
+        var n = stackStep;
+        if (++stackAtFrame == 2) steps[n].Do();
+        var sum = all.Where(w => w.IsOpen).Aggregate(Vector2.Zero, (s, w) => s + w.LastPos + w.LastSize * 3);
+        stackStill = Vector2.Distance(sum, stackSum) < 1 ? stackStill + 1 : 0;
+        stackSum = sum;
+        // stackFrame 10 has to have happened before the last step puts the main window back
+        var rested = stackFrame > 10 && stackAtFrame > StackStill + 2 && stackStill >= StackStill;
+        if (!rested && stackAtFrame < StackFrames)
+        {
             foreach (var w in all) stackAt[w] = w.LastPos;
-        if (at != StackFrames) return false;
+            return false;
+        }
+        (stackStep, stackAtFrame, stackStill) = (n + 1, 0, 0);
         var screen = ImGui.GetMainViewport();
         var open = all.Where(w => w.IsOpen).ToList();
         foreach (var w in open)

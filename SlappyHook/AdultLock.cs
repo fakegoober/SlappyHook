@@ -36,8 +36,10 @@ internal sealed class AdultLock
         Park();
         if (++frame % 30 != 0) return;
         if (slappy.Poses().Count > 0) slappy.ClearPoses();
+        // ending a grouped row runs /slappy group, which toggles your target. clear the group instead, it's silent when empty
+        slappy.ClearClimaxGroup();
         foreach (var row in slappy.Now().Where(r => r.Kind is NowKind.Leash or NowKind.LeashInHand or NowKind.OnLeash or NowKind.Dps
-                     or NowKind.Grouped or NowKind.GrabTits or NowKind.TestToy).ToList())
+                     or NowKind.GrabTits or NowKind.TestToy).ToList())
             slappy.End(row);
     }
 

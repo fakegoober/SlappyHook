@@ -72,6 +72,7 @@ public sealed partial class LeashWindow : SmallWindow
         TestInHand = x.InHand;
         TestWalk = x.Walk;
         TestGposeLeash = x.Gpose;
+        TestScene = x.Gpose;
         selected = 0;
     }
 
@@ -81,6 +82,7 @@ public sealed partial class LeashWindow : SmallWindow
         TestInHand = false;
         TestWalk = 0;
         TestGposeLeash = false;
+        TestScene = false;
         selected = 0;
         poseLook = null;
     }
@@ -97,7 +99,7 @@ public sealed partial class LeashWindow : SmallWindow
     protected override int SideSample => Samples.LeashIndex("GPose");
 
     protected override IEnumerable<string> Labels =>
-        new[] { Words.Holder, Words.Leashed, Words.InHand, Words.ChainLength, Words.ChainScale, Words.KeepsOffBody };
+        new[] { Words.Holder, Words.Leashed, Words.InHand, Words.ChainLength, Words.ChainScale, Words.KeepsOffBody, Words.SceneBalloon.To };
 
     private bool GposeShown => !Balloons && ((slappy.InGpose && !Testing) || (Testing && TestGposeLeash));
     /// <summary>both kinds</summary>
@@ -222,7 +224,7 @@ public sealed partial class LeashWindow : SmallWindow
 
     private bool openedByEquip;
 
-    protected override bool FixedWidth => GposeShown;
+    protected override bool FixedWidth => GposeShown || Balloons && SceneShown;
 
     public override void PreDraw()
     {
@@ -230,7 +232,7 @@ public sealed partial class LeashWindow : SmallWindow
         base.PreDraw();
     }
 
-    protected override bool HasSomeone => Places().Count > 0 || InHand;
+    protected override bool HasSomeone => Places().Count > 0 || InHand || Balloons && SceneShown;
 
     public override bool Shows(NowRow row) => row.Who is { } who && selected == who.Actor;
 
@@ -262,6 +264,12 @@ public sealed partial class LeashWindow : SmallWindow
         if (GposeShown)
         {
             Gpose();
+            return;
+        }
+        if (Balloons && SceneShown)
+        {
+            // balloons between two characters (SettingsWindow.cs:1447)
+            ScenePart(SceneKind.Balloon, Words.SceneBalloon, Array.Empty<(int, string)>());
             return;
         }
         var places = Places();

@@ -58,6 +58,8 @@ public sealed partial class ReflectionSlappy
     }
 
     public string SyncProblem => Get("Plugin.syncProblem") as string ?? string.Empty;
+    public string HookProblem => Get("Plugin.hookProblem") as string ?? string.Empty;
+    public string WalkProblem => Get("Plugin.walkProblem") as string ?? string.Empty;
 
     public string KeyLabel(int combo) => Call("Plugin.ComboLabel", combo) as string ?? (combo == 0 ? "Not set" : combo.ToString());
 
@@ -238,12 +240,23 @@ public sealed partial class ReflectionSlappy
             var giver = Field(p, "Tuple.Item1") as nint? ?? 0;
             var receiver = Field(p, "Tuple.Item2") as nint? ?? 0;
             var place = Field(p, "Tuple.Item3") as int? ?? 0;
-            list.Add(new PosePair(i++, giver, receiver, place, Call("Plugin.DpsInsideNow", giver, receiver, place) as float?));
+            list.Add(new PosePair(i++, giver, receiver, place, Call("Plugin.DpsInsideNow", giver, receiver, place) as float?, PoseKindOf(giver, receiver, place)));
         }
         return list;
     }
 
-    public void AddPose(nint giver, nint receiver, int place) => Call("Plugin.DpsPoseAdd", giver, receiver, place);
+    public void AddPose(nint giver, nint receiver, int place)
+    {
+        // slappy's DpsPoseAdd keeps an old kind: a stroke would go on fingering, a mouth on licking
+        if (place is 3 or 4 && Has("Plugin.DpsPoseAddHand"))
+        {
+            Call("Plugin.DpsPoseAddHand", receiver, giver, place - 3, 0);
+            return;
+        }
+        if (place == 2 && Get("Plugin.dpsPoseKinds") is IDictionary kinds)
+            try { kinds.Remove((giver, receiver, 2)); } catch (Exception e) { Fail("Plugin.dpsPoseKinds", e); }
+        Call("Plugin.DpsPoseAdd", giver, receiver, place);
+    }
 
     public void RemovePose(int index)
     {
@@ -290,6 +303,8 @@ public sealed partial class ReflectionSlappy
         foreach (var p in Items(Get("Plugin.poseLeashes")))
         {
             var line = Field(p, "Tuple.Item2");
+            // balloons are in the balloon window. the index stays slappy's
+            if (Field(line, "LeashLine.Balloon") is true) { i++; continue; }
             list.Add(new PoseLeash(i++, Field(p, "Tuple.Item1") as nint? ?? 0, Field(line, "LeashLine.Actor") as nint? ?? 0,
                 Field(line, "LeashLine.Side") as int? ?? 0, Field(line, "LeashLine.Length") as float? ?? 1f,
                 LookOf(Field(line, "LeashLine.Skin") as string ?? "classic"), Field(line, "LeashLine.SpotRest") != null));
@@ -300,8 +315,18 @@ public sealed partial class ReflectionSlappy
     private object? PoseLine(PoseLeash leash) =>
         Get("Plugin.poseLeashes") is IList list && leash.Index < list.Count ? Field(list[leash.Index], "Tuple.Item2") : null;
 
-    public void AddPoseLeash(nint holder, nint leashed, int side, LeashLook look) =>
+    public void AddPoseLeash(nint holder, nint leashed, int side, LeashLook look)
+    {
         Call("Plugin.PoseLeashAdd", holder, leashed, side, SkinOf(look) ?? "classic");
+        // slappy keeps the line between the same two, so a balloon there stays one. a leash was asked for (as GposeLeashAdd, GposeActions.cs:118)
+        foreach (var p in Items(Get("Plugin.poseLeashes")))
+            if (Field(p, "Tuple.Item1") as nint? == holder && Field(p, "Tuple.Item2") is { } line && Field(line, "LeashLine.Actor") as nint? == leashed &&
+                Field(line, "LeashLine.Balloon") is true)
+                SetField(line, "LeashLine.Balloon", false);
+    }
+
+    /// <summary>slappy's way: added again between the same two, it keeps its length (LeashGPose.cs:22)</summary>
+    public void SetPoseLeashLook(PoseLeash leash, LeashLook look) => AddPoseLeash(leash.Holder, leash.Leashed, leash.Side, look);
 
     public void RemovePoseLeash(PoseLeash leash)
     {
@@ -323,11 +348,8 @@ public sealed partial class ReflectionSlappy
         SetField(line, "LeashLine.SpotOut", 0f);
     }
 
-    public void SetPoseLeashLength(float length)
-    {
-        foreach (var p in Items(Get("Plugin.poseLeashes")))
-            SetField(Field(p, "Tuple.Item2"), "LeashLine.Length", Math.Clamp(length, 0.1f, 1f));
-    }
+    public void SetPoseLeashLength(PoseLeash leash, float length) =>
+        SetField(PoseLine(leash), "LeashLine.Length", Math.Clamp(length, 0.1f, 1f));
 
     public SettingsAsk TakeSettingsAsk()
     {

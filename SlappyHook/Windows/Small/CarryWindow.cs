@@ -39,19 +39,23 @@ public sealed class CarryWindow : SmallWindow
         IsOpen = true;
     }
 
-    public override string[] SampleNames => Samples.Carry.Select(x => x.Name).ToArray();
+    public override string[] SampleNames => Samples.Carry.Select(x => x.Name).Append(Words.DebugGposeStates[1]).ToArray();
 
     protected override void ApplySample(int index)
     {
-        TestPlaces = Samples.Carry[index].Places;
+        TestScene = index == Samples.Carry.Length;
+        TestPlaces = TestScene ? Array.Empty<CarryPlace>() : Samples.Carry[index].Places;
         selectedSlot = -1;
     }
 
     protected override void ClearSample()
     {
         TestPlaces = null;
+        TestScene = false;
         selectedSlot = -1;
     }
+
+    protected override bool FixedWidth => SceneShown;
 
     protected override void ResetTracking()
     {
@@ -61,7 +65,7 @@ public sealed class CarryWindow : SmallWindow
         saidNo = null;
     }
 
-    protected override IEnumerable<string> Labels => new[] { Words.Style };
+    protected override IEnumerable<string> Labels => SceneShown ? new[] { Words.SceneCarry.From, Words.SceneCarry.To } : new[] { Words.Style };
 
     private IReadOnlyList<CarryPlace> Places() => TestPlaces ?? slappy.CarryPlaces();
     private string? TargetName => Testing ? "Carol" : slappy.Target?.First;
@@ -113,7 +117,7 @@ public sealed class CarryWindow : SmallWindow
         slappy.PutDown(p);
     }
 
-    protected override bool HasSomeone => Places().Count > 0;
+    protected override bool HasSomeone => SceneShown || Places().Count > 0;
 
     public override bool Shows(NowRow row) => selectedSlot == row.Slot;
 
@@ -131,6 +135,11 @@ public sealed class CarryWindow : SmallWindow
 
     protected override void Body()
     {
+        if (SceneShown)
+        {
+            ScenePosed();
+            return;
+        }
         var places = Places();
         Track(places);
         if (places.All(p => p.Slot != selectedSlot) && !SaidNoNow) selectedSlot = places.OrderBy(p => p.Slot).FirstOrDefault()?.Slot ?? -1;
@@ -174,11 +183,28 @@ public sealed class CarryWindow : SmallWindow
             (moved, Words.CarryResetTip, () => slappy.SetCarryPosition(here!, Vector3.Zero, Vector3.Zero, true)));
     }
 
-    private void PositionPart(CarryPlace? p, (Vector3 Move, Vector3 Turn)? at)
+    /// <summary>gpose: carries between two characters, the picked one's style and position (SettingsWindow.cs:1418)</summary>
+    private void ScenePosed()
+    {
+        var picked = ScenePart(SceneKind.Carry, Words.SceneCarry, Styles.Carry(slappy));
+        var pos = picked == null || Testing ? null : slappy.ScenePosition(picked);
+        var moved = pos is { } x0 && (x0.Move != Vector3.Zero || x0.Turn != Vector3.Zero);
+        Parts(new[] { new Part(Words.Position, Words.PositionTip, () => PositionPart(picked != null, picked == null ? Words.ScenePickRow : null, pos,
+                (m, t, _) => slappy.SetScenePosition(picked!, m, t))) },
+            (moved, Words.CarryResetTip, () => slappy.SetScenePosition(picked!, Vector3.Zero, Vector3.Zero)));
+    }
+
+    protected override void MeasureCatalogue() => MeasureScene(Words.SceneCarry);
+
+    private void PositionPart(CarryPlace? p, (Vector3 Move, Vector3 Turn)? at) =>
+        PositionPart(p != null, p == null ? Words.PickUpFirst : null, at, (m, t, save) => slappy.SetCarryPosition(p!, m, t, save));
+
+    /// <summary>why is the tooltip while it's greyed</summary>
+    private void PositionPart(bool someone, string? why, (Vector3 Move, Vector3 Turn)? at, Action<Vector3, Vector3, bool> set)
     {
         var (move, turn) = at ?? (Vector3.Zero, Vector3.Zero);
-        var enabled = p != null && (at != null || Testing);
-        var tip = p == null ? Words.PickUpFirst : Words.CtrlClickType;
+        var enabled = someone && (at != null || Testing);
+        var tip = why ?? Words.CtrlClickType;
         bool changed = false, save = false;
         for (var axis = 0; axis < 6; axis++)
         {
@@ -196,6 +222,6 @@ public sealed class CarryWindow : SmallWindow
             save |= EditDone;
         }
         if (Testing || !enabled || !(changed || save)) return;
-        slappy.SetCarryPosition(p!, move, turn, save);
+        set(move, turn, save);
     }
 }

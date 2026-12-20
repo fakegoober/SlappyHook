@@ -57,9 +57,100 @@ public sealed partial class ReflectionSlappy : ISlappy
         ("Plugin", "remotes", 'f', 0),             // RemoteHands.cs:179
         ("Plugin", "onlineText", 'f', 0),          // OnlineCount.cs:9
         ("Plugin", "cumGroupActors", 'f', 0),      // CumGroup.cs:13
+        ("Plugin", "cumGroup", 'f', 0),            // CumGroup.cs:12
+        ("Plugin", "MoanFamilies", 'f', 0),        // Moans.cs:18 (static)
+        ("Plugin", "MoanTakes", 'm', 1),           // Moans.cs:70 (static)
+        ("Plugin", "MyMoanVoice", 'm', 0),         // Moans.cs:39
+        ("Plugin", "HeadWorld", 'm', 1),           // Moans.cs:147
+        ("Plugin", "PlaySound", 'm', 8),           // Sounds.cs:62
+        ("Plugin", "HeardWithin", 'm', 2),         // DpsSounds.cs:65 (static)
         ("Plugin", "dpsPropOn", 'f', 0),           // DpsProp.cs:17
         ("Plugin", "dpsPropShown", 'f', 0),        // DpsProp.cs:179
+        ("Plugin", "dpsPicking", 'f', 0),          // Dps.cs:208
+        ("Plugin", "dpsPickActor", 'f', 0),        // Dps.cs:209
+        ("Plugin", "dpsPickSettings", 'f', 0),     // Dps.cs:210
+        ("Plugin", "dpsShowMask", 'f', 0),         // Dps.cs:169
+        ("Plugin", "HoleActor", 'p', 0),           // HolePresets.cs:36
+        ("Plugin", "holeSeeThrough", 'f', 0),      // DpsWindows.cs:130 (how solid)
+        ("Plugin", "holeSeeThroughOn", 'f', 0),    // DpsWindows.cs:131
+        ("Plugin", "HoleSeeThroughApply", 'm', 0), // DpsWindows.cs:135
+        ("Plugin", "HoleSeeThroughOff", 'm', 0),   // DpsWindows.cs:147
+        ("Plugin", "DpsDefault", 'm', 1),          // Dps.cs:88 (static)
+        ("Plugin", "CopyHole", 'm', 1),            // HolePresets.cs:21 (static)
+        ("Plugin", "holePresetPicked", 'f', 0),    // HolePresets.cs:17
+        ("Plugin", "Say", 'm', 1),                 // Plugin.cs:499 (static)
+        ("Settings", "DpsHoles", 'f', 0),          // Plugin.cs:380
+        ("Settings", "HolePresets", 'f', 0),       // Plugin.cs:236
+        ("HolePreset", "Name", 'f', 0),            // HolePresets.cs:9
+        ("HolePreset", "Holes", 'f', 0),           // HolePresets.cs:10
+        ("DpsHole", "Set", 'f', 0),                // Dps.cs:18
+        ("DpsHole", "At", 'f', 0),                 // Dps.cs:19
+        ("DpsHole", "Way", 'f', 0),                // Dps.cs:20
+        ("DpsHole", "InOut", 'f', 0),              // Dps.cs:21
+        ("DpsHole", "StartBy", 'f', 0),            // Dps.cs:23
+        ("DpsHole", "MidAlong", 'f', 0),           // Dps.cs:24
+        ("DpsHole", "Mid", 'f', 0),                // Dps.cs:25
+        ("DpsHole", "Inside", 'f', 0),             // Dps.cs:26
         ("Plugin", "heartForced", 'f', 0),         // ClimaxHeart.cs:55
+        // the climax heart (ReflectionSlappy.Heart.cs)
+        ("Plugin", "clock", 'f', 0),               // Bodies.cs:48
+        ("Plugin", "SelfActor", 'm', 0),           // Hands.cs:226 (static)
+        ("Plugin", "StrokingYourself", 'm', 0),    // Climax.cs:351
+        ("Plugin", "FingeringYourself", 'm', 0),   // SoloClimax.cs:42
+        ("Plugin", "GrabbedTitsNow", 'm', 1),      // GrabTits.cs:311
+        ("Plugin", "SoloSeqOn", 'p', 0),           // SoloClimax.cs:36
+        ("Plugin", "DpsSpeedGroup", 'm', 0),       // DpsSpeed.cs:33
+        ("Plugin", "CumGroupCount", 'p', 0),       // CumGroup.cs:17
+        ("Plugin", "ClimaxOn", 'p', 0),            // Climax.cs:40
+        ("Plugin", "cumSource", 'f', 0),           // Climax.cs:46
+        ("Plugin", "SequenceOn", 'p', 0),          // TimelineSequence.cs:47
+        ("Plugin", "SequenceWatching", 'p', 0),    // TimelineSequence.cs:55
+        ("Plugin", "GposeFluid", 'p', 0),          // ClimaxHeart.cs:59
+        ("Plugin", "GposeActorFilled", 'm', 1),    // GposeHeart.cs:25
+        ("Plugin", "HeartGposeActor", 'm', 0),     // GposeHeart.cs:15
+        ("Plugin", "TestSequence", 'f', 0),        // TimelineSequence.cs:23 (static)
+        ("SeqPart", "Length", 'f', 0),             // TimelineSequence.cs:16
+        ("SeqPart", "Mode", 'f', 0),               // TimelineSequence.cs:18
+        ("Plugin", "seqAt", 'f', 0),               // TimelineSequence.cs:33
+        ("Plugin", "groupClimaxReadyAt", 'f', 0),  // ClimaxHeart.cs:24
+        ("Plugin", "heartCameFor", 'f', 0),        // ClimaxHeart.cs:26
+        ("Plugin", "sequenceWasOn", 'f', 0),       // ClimaxHeart.cs:27
+        ("Plugin", "soloBeats", 'f', 0),           // ClimaxHeart.cs:28
+        ("Plugin", "soloBeatNext", 'f', 0),        // ClimaxHeart.cs:29
+        ("Plugin", "soloAt", 'f', 0),              // ClimaxHeart.cs:30
+        ("Plugin", "holeFilled", 'f', 0),          // ClimaxHeart.cs:31
+        ("Plugin", "cleanSyncCount", 'f', 0),      // ClimaxHeart.cs:32
+        ("Plugin", "FaceDrive", 'm', 3),           // Faces.cs:34
+        ("Plugin", "moanNow", 'f', 0),             // Moans.cs:89
+        ("Plugin", "GrabTitsHeartT", 'p', 0),      // GrabTits.cs:368
+        ("Plugin", "SoloBuild", 'f', 0),           // SoloClimax.cs:15 (const)
+        ("Plugin", "SoloLength", 'f', 0),          // SoloClimax.cs:18 (const)
+        ("Plugin", "SoloSeqToCome", 'p', 0),       // SoloClimax.cs:38
+        ("Plugin", "climaxAt", 'f', 0),            // Climax.cs:30
+        ("Plugin", "CumOnMe", 'm', 1),             // ClimaxHeart.cs:419
+        ("Plugin", "GposeActorHasPenis", 'm', 1),  // GposeHeart.cs:19
+        ("Plugin", "MeHasPenis", 'p', 0),          // PenisMode.cs:55
+        ("Plugin", "MeHasPussy", 'p', 0),          // FluidTest.cs:179
+        ("Plugin", "FluidActor", 'm', 1),          // FluidActors.cs:14
+        ("Plugin", "FingeredInWords", 'm', 1),     // HandDps.cs:56
+        ("Plugin", "SettingsFor", 'm', 1),         // GposeProfiles.cs:50
+        ("Plugin", "cumShotUntil", 'f', 0),        // Climax.cs:37
+        ("Plugin", "milkRun", 'f', 0),             // FluidTest.cs:94
+        ("FluidRun", "Flowing", 'm', 1),           // FluidTest.cs:63
+        ("Plugin", "MilkStart", 'm', 0),           // FluidTest.cs:112
+        ("Plugin", "ActorMilkFlowing", 'm', 1),    // FluidActors.cs:37
+        ("Plugin", "ActorMilkStart", 'm', 1),      // FluidActors.cs:31
+        ("Plugin", "CumAimBegin", 'm', 0),         // CumAim.cs:23
+        ("Plugin", "HeartClimax", 'm', 2),         // ClimaxHeart.cs:336
+        ("Plugin", "HeartButton", 'm', 4),         // ClimaxHeart.cs:367
+        ("Plugin", "gposeMineBefore", 'f', 0),     // GposeProfiles.cs:19
+        ("Settings", "ClimaxUi", 'f', 0),          // Plugin.cs:283
+        ("Settings", "HeartScale", 'f', 0),        // Plugin.cs:286
+        ("Settings", "HeartOpacity", 'f', 0),      // Plugin.cs:285
+        ("Settings", "HeartAt", 'f', 0),           // Plugin.cs:294
+        ("Settings", "HeartHideWithUi", 'f', 0),   // Plugin.cs:143
+        ("Settings", "LactateOnClimax", 'f', 0),   // Plugin.cs:362
+        ("Settings", "DpsSpeed", 'f', 0),          // Plugin.cs:282
         ("Plugin", "settingsWindow", 'f', 0),      // Plugin.cs:506
         ("Plugin", "dpsWindow", 'f', 0),           // DpsWindows.cs:11
         ("Plugin", "carryWindow", 'f', 0),         // Carry.cs:328
@@ -233,6 +324,8 @@ public sealed partial class ReflectionSlappy : ISlappy
         ("Plugin", "autoFound", 'f', 0),           // AutoPair.cs:28
         ("Plugin", "syncUid", 'f', 0),             // Sync.cs:71
         ("Plugin", "syncProblem", 'f', 0),         // Sync.cs:72
+        ("Plugin", "hookProblem", 'f', 0),         // Plugin.cs:532
+        ("Plugin", "walkProblem", 'f', 0),         // WalkWithPair.cs:43
         ("Settings", "SyncPairs", 'f', 0),
         ("SyncPair", "Uid", 'f', 0),               // Sync.cs:48
         ("SyncPair", "Note", 'f', 0),              // Sync.cs:49
@@ -280,6 +373,25 @@ public sealed partial class ReflectionSlappy : ISlappy
         ("Plugin", "poseLeashes", 'f', 0),         // LeashGPose.cs:11
         ("Plugin", "PoseLeashAdd", 'm', 4),        // LeashGPose.cs:22
         ("Plugin", "PoseLeashesChanged", 'm', 0),  // LeashGPose.cs:37
+        ("Plugin", "DpsPoseAddHand", 'm', 4),      // GposeActions.cs:18 (0.1.1519: a posed hand's stroke, pussy or ass)
+        ("Plugin", "DpsPoseAddRim", 'm', 2),       // GposeActions.cs:28
+        ("Plugin", "dpsPoseKinds", 'f', 0),        // GposeActions.cs:14
+        ("Plugin", "sceneCarries", 'f', 0),        // GposeActions.cs:46
+        ("SceneCarry", "Carrier", 'f', 0),         // GposeActions.cs:42
+        ("SceneCarry", "One", 'f', 0),             // GposeActions.cs:43
+        ("SceneCarry", "Nudge", 'f', 0),           // GposeActions.cs:44 (metres, degrees)
+        ("SceneCarry", "Turn", 'f', 0),
+        ("Plugin", "SceneCarryAdd", 'm', 2),       // GposeActions.cs:48
+        ("Plugin", "SceneCarryRemove", 'm', 2),    // GposeActions.cs:54
+        ("Plugin", "GposeHandHold", 'm', 2),       // GposeActions.cs:64
+        ("Plugin", "GposeHandHolds", 'm', 0),      // GposeActions.cs:90
+        ("Plugin", "SceneHoldPick", 'm', 2),       // GposeActions.cs:107
+        ("Plugin", "SceneHoldPickSet", 'm', 3),    // GposeActions.cs:108
+        ("Plugin", "GposeLeashAdd", 'm', 3),       // GposeActions.cs:116 (a balloon too)
+        ("Plugin", "GposeLeashRemove", 'm', 2),    // GposeActions.cs:123
+        ("Plugin", "DpsSectionHasReset", 'm', 1),  // DpsReset.cs:133
+        ("Plugin", "DpsSectionIsDefault", 'm', 1), // DpsReset.cs:136
+        ("Plugin", "DpsSectionReset", 'm', 1),     // DpsReset.cs:151
         ("Plugin", "optionsWindow", 'f', 0),       // Plugin.cs:507
         ("OptionsWindow", "selectDps", 'f', 0),    // OptionsWindow.cs:120
         ("OptionsWindow", "selectKeys", 'f', 0),   // OptionsWindow.cs:153
@@ -368,7 +480,12 @@ public sealed partial class ReflectionSlappy : ISlappy
     /// <summary>only some slappy versions have these, so missing them is fine</summary>
     public static readonly HashSet<string> Optional = new()
     {
-        "Plugin.notesMoving",
+        "Plugin.notesMoving", "Plugin.cumGroup", "Plugin.MoanFamilies", "Plugin.MoanTakes", "Plugin.MyMoanVoice", "Plugin.HeadWorld",
+        "Plugin.PlaySound", "Plugin.HeardWithin",
+        "Plugin.DpsPoseAddHand", "Plugin.DpsPoseAddRim", "Plugin.dpsPoseKinds", "Plugin.sceneCarries", "SceneCarry.Carrier", "SceneCarry.One",
+        "SceneCarry.Nudge", "SceneCarry.Turn", "Plugin.SceneCarryAdd", "Plugin.SceneCarryRemove", "Plugin.GposeHandHold", "Plugin.GposeHandHolds",
+        "Plugin.SceneHoldPick", "Plugin.SceneHoldPickSet", "Plugin.GposeLeashAdd", "Plugin.GposeLeashRemove",
+        "Plugin.DpsSectionHasReset", "Plugin.DpsSectionIsDefault", "Plugin.DpsSectionReset",
         "Plugin.fluidPicking", "Plugin.DrawFluidSpots",
         "Plugin.GrabbingTits", "Plugin.ToggleGrabTits", "Plugin.SetGrabTitsMode", "Plugin.GrabTitsModeNames", "Plugin.grabTitsOf",
         "Plugin.DpsAnal", "Plugin.DpsCommand", "Plugin.RateSlides", "Plugin.RateShown", "Plugin.RateChange", "Plugin.RateReset",
@@ -380,6 +497,22 @@ public sealed partial class ReflectionSlappy : ISlappy
         "Plugin.GposeSelfCopy", "Plugin.fightDummyWho", "ActorOne.Address", "ActorOne.Label", "ActorOne.Note", "ActorOne.Offset",
         "ActorOne.Turn", "ActorOne.Anim", "ActorOne.TargetsYou", "ActorOne.HandsOn", "ActorOne.Look",
         "ActorOne.GameTargets", "ActorOne.Drawn", "ActorLook.FromYou", "ActorLook.Stage",
+        "Plugin.dpsPicking", "Plugin.dpsPickActor", "Plugin.dpsPickSettings", "Plugin.dpsShowMask", "Plugin.HoleActor",
+        "Plugin.holeSeeThrough", "Plugin.holeSeeThroughOn", "Plugin.HoleSeeThroughApply", "Plugin.HoleSeeThroughOff", "Plugin.DpsDefault",
+        "Plugin.CopyHole", "Plugin.holePresetPicked", "Plugin.Say", "Settings.DpsHoles", "Settings.HolePresets", "HolePreset.Name",
+        "HolePreset.Holes", "DpsHole.Set", "DpsHole.At", "DpsHole.Way", "DpsHole.InOut", "DpsHole.StartBy", "DpsHole.MidAlong",
+        "DpsHole.Mid", "DpsHole.Inside",
+        "Plugin.clock", "Plugin.SelfActor", "Plugin.StrokingYourself", "Plugin.FingeringYourself", "Plugin.GrabbedTitsNow",
+        "Plugin.SoloSeqOn", "Plugin.DpsSpeedGroup", "Plugin.CumGroupCount", "Plugin.ClimaxOn", "Plugin.cumSource", "Plugin.SequenceOn",
+        "Plugin.SequenceWatching", "Plugin.GposeFluid", "Plugin.GposeActorFilled", "Plugin.HeartGposeActor", "Plugin.TestSequence",
+        "SeqPart.Length", "SeqPart.Mode", "Plugin.seqAt", "Plugin.groupClimaxReadyAt", "Plugin.heartCameFor", "Plugin.sequenceWasOn",
+        "Plugin.soloBeats", "Plugin.soloBeatNext", "Plugin.soloAt", "Plugin.holeFilled", "Plugin.cleanSyncCount", "Plugin.FaceDrive",
+        "Plugin.moanNow", "Plugin.GrabTitsHeartT", "Plugin.SoloBuild", "Plugin.SoloLength", "Plugin.SoloSeqToCome", "Plugin.climaxAt",
+        "Plugin.CumOnMe", "Plugin.GposeActorHasPenis", "Plugin.MeHasPenis", "Plugin.MeHasPussy", "Plugin.FluidActor",
+        "Plugin.FingeredInWords", "Plugin.SettingsFor", "Plugin.cumShotUntil", "Plugin.milkRun", "FluidRun.Flowing", "Plugin.MilkStart",
+        "Plugin.ActorMilkFlowing", "Plugin.ActorMilkStart", "Plugin.CumAimBegin", "Plugin.HeartClimax", "Plugin.HeartButton",
+        "Plugin.gposeMineBefore", "Settings.ClimaxUi", "Settings.HeartScale", "Settings.HeartOpacity", "Settings.HeartAt",
+        "Settings.HeartHideWithUi", "Settings.LactateOnClimax", "Settings.DpsSpeed",
     };
 
     private readonly SlappyBridge bridge;
@@ -442,7 +575,7 @@ public sealed partial class ReflectionSlappy : ISlappy
         return owner switch
         {
             "Plugin" => pluginType,
-            "ZoneDef" or "Settings" or "DpsPreset" or "CarryData" or "SyncPair" or "ToyLink" or "AutoPairPref" => pluginType.Assembly.GetType("GrabbySlappy." + owner),
+            "ZoneDef" or "Settings" or "DpsPreset" or "HolePreset" or "DpsHole" or "CarryData" or "SyncPair" or "ToyLink" or "AutoPairPref" => pluginType.Assembly.GetType("GrabbySlappy." + owner),
             _ => pluginType.GetNestedType(owner, All),
         };
     }

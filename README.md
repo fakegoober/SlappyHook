@@ -1,35 +1,36 @@
 # SlappyHook
 
-a dalamud plugin with a cleaner interface for [Slappy & Grabby](https://github.com/CandyAppleUwU/SlappyGrabby) (18+).
-it swaps slappy's windows for its own: the main window, dps, settings, sync, and the small ones like leash, carry, hold
-hands and dangle. slappy still does everything, so you need it installed.
+a cleaner interface for [Slappy & Grabby](https://github.com/CandyAppleUwU/SlappyGrabby) (18+). slappy still does
+everything, slappyhook only swaps its windows.
 
-nothing in the game or in slappy gets patched. slappyhook reads the running slappy and uses its `/slappy` commands.
+## what it does
+
+- new main window, dps, settings and sync
+- small windows for leash, carry, hold hands and dangle
+- three themes: Default, Dalamud and Catppuccin Mocha
 
 ## install
 
-in Dalamud Settings > Experimental > Custom Plugin Repositories, add
+1. type `/xlsettings` in game, open **Experimental** and add this link under **Custom Plugin Repositories**:
 
 ```
 https://raw.githubusercontent.com/fakegoober/dalamud-plugins/main/repo.json
 ```
 
-then install SlappyHook from the plugin list. it's not in the official repo, plugins there can't read another plugin's
-internals.
+2. click **+**, then save
+3. type `/xlplugins`, search for **SlappyHook** and install it
+
+you need Slappy & Grabby.
 
 ## good to know
 
 - 18+ is off until you turn it on.
-- `/slappyhook` opens a status window. it shows if slappy was found and if everything slappyhook needs is in your
-  version. "Copy report" gives you something to paste in a bug report, without names or codes.
-- Settings > Interface > "Use Dalamud theme" drops slappy's colours.
+- nothing in the game or in slappy gets patched.
+- `/slappyhook` shows if slappy was found. "Copy report" there gives you something to paste in a bug report, without
+  names or codes.
 - Settings > Interface > "Replace Slappy's windows" turns slappyhook's windows off.
-- Settings > Help > "Replay tutorial" runs the tutorials again.
 
-## building
-
-`dotnet build -c Release` in `SlappyHook/`, with the .NET 10 SDK and dalamud's dev files. see `docs/code.md` for where
-everything is.
+build with `dotnet build -c Release` in `SlappyHook/`. `docs/code.md` says where everything is.
 
 ## Credits
 

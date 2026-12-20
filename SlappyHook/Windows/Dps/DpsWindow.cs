@@ -21,6 +21,7 @@ public sealed partial class DpsWindow : Window
     private readonly ISlappy slappy;
     private readonly Configuration config;
     private readonly Action openSlappyDps;
+    private readonly Action openSlappyHoles;
     private readonly DpsRow dpsRow;
     private readonly SettingsDrawer drawer;
     private string query = "";
@@ -33,6 +34,7 @@ public sealed partial class DpsWindow : Window
     private float left;
     private readonly DpsGpose gpose;
     private readonly DpsGposeGrab grab;
+    private readonly DpsHoles holes;
 
     /// <summary>its content shows in the dangle section</summary>
     public DangleWindow? Dangle { get; set; }
@@ -42,16 +44,18 @@ public sealed partial class DpsWindow : Window
 
     private static readonly FontAwesomeIcon[] ViewIcons = { FontAwesomeIcon.List, FontAwesomeIcon.Stream, FontAwesomeIcon.Columns };
 
-    public DpsWindow(ISlappy slappy, Configuration config, Action openSlappyDps)
+    public DpsWindow(ISlappy slappy, Configuration config, Action openSlappyDps, Action openSlappyHoles)
         : base(Words.DpsTitle + "###SlappyHookDps", ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoScrollWithMouse)
     {
         this.slappy = slappy;
         this.config = config;
         this.openSlappyDps = openSlappyDps;
+        this.openSlappyHoles = openSlappyHoles;
         dpsRow = new DpsRow(slappy, config);
         drawer = new SettingsDrawer(slappy);
         gpose = new DpsGpose(slappy, drawer);
         grab = new DpsGposeGrab(slappy);
+        holes = new DpsHoles(slappy, drawer, gpose);
         pin = MakePin();
         buttonsHere = MakeSwitch(FontAwesomeIcon.ThLarge, 1, Words.MainButtons, Words.MainButtonsTip, () => config.DpsMainButtons, () => ShowMainButtons(!config.DpsMainButtons));
         autoOpen = MakeSwitch(FontAwesomeIcon.Play, 2, Words.OpenOnDpsStart, Words.OpenOnDpsStartTip, () => AutoOpens, FlipAutoOpen);
@@ -107,8 +111,19 @@ public sealed partial class DpsWindow : Window
     public bool TestGpose
     {
         get => gpose.Testing;
-        set => gpose.Testing = grab.Testing = value;
+        set => gpose.Testing = grab.Testing = holes.Testing = value;
     }
+
+    /// <summary>for the self test, in &lt;see cref="Words.HoleSamples"/&gt;</summary>
+    public int HolesSample { get => holes.Sample; set => holes.Sample = value; }
+
+    /// <summary>for the self test: the see-through was put on by the section</summary>
+    public bool HolesApplied => holes.Applied;
+
+    /// <summary>after every frame, so the section lets go when it isn't drawn</summary>
+    public void AfterFrame() => holes.FrameEnd();
+
+    public void HolesCleanup() => holes.Cleanup();
 
     /// <summary>opened with ctrl+alt+click, nothing is sent</summary>
     public bool Debugging { get; private set; }
@@ -122,7 +137,7 @@ public sealed partial class DpsWindow : Window
         Debugging = true;
         DebugLinesDrawn = 0;
         ShowSample(index);
-        dpsRow.DryRun = drawer.DryRun = gpose.DryRun = grab.DryRun = true;
+        dpsRow.DryRun = drawer.DryRun = gpose.DryRun = grab.DryRun = holes.DryRun = true;
         IsOpen = true;
         BringToFront();
     }
@@ -139,7 +154,7 @@ public sealed partial class DpsWindow : Window
         if (!Debugging) return;
         Debugging = false;
         TestGpose = false;
-        dpsRow.DryRun = drawer.DryRun = gpose.DryRun = grab.DryRun = false;
+        dpsRow.DryRun = drawer.DryRun = gpose.DryRun = grab.DryRun = holes.DryRun = false;
     }
 
     /// <summary>the normal way, with the real state</summary>
@@ -261,30 +276,51 @@ public sealed partial class DpsWindow : Window
         MeasureTexts();
     }
 
-    private void PresetRow(bool off, float width)
+    /// <summary>a list of saved names with load, save and delete: the dps presets, the positions of configure holes</summary>
+    private sealed record PresetKind(string Id, Func<IReadOnlyList<string>?> List, Func<int> Picked, Action<int> Load, Action<string> Save,
+        Action<int> Delete, string None, string Empty, string SaveWord, string Missing, string Taken, Func<string, string> DeleteTip,
+        Func<string, string> DeleteAsk, Func<string?>? SaveOff = null);
+
+    private PresetKind DpsPresets => dpsPresets ??= new("dps", slappy.Presets, () => slappy.PresetPicked, slappy.LoadPreset, slappy.SavePreset,
+        slappy.DeletePreset, Words.PresetNone, Words.PresetEmpty, Words.SavePreset, Words.PresetsMissing, Words.PresetTaken, Words.DeletePresetTip,
+        Words.DeletePresetAsk, () => slappy.InGpose ? Words.SavePresetGpose : null);
+    private PresetKind? dpsPresets;
+
+    private PresetKind HolePresets => holePresets ??= new("holes",
+        () => holes.Testing ? DpsHoles.SamplePositions(holes.Sample) : slappy.HolePresets(), () => holes.Testing ? -1 : slappy.HolePresetPicked,
+        i => { if (slappy.HolePresets() is { } names && i < names.Count) holes.LoadPositions(i, names[i]); },
+        name => { if (!holes.Testing) slappy.SaveHolePreset(name); }, i => { if (!holes.Testing) slappy.DeleteHolePreset(i); },
+        Words.HolePresetNone, Words.HolePresetEmpty, Words.SaveHolePreset, Words.HolePresetsMissing, Words.HolePresetTaken,
+        Words.DeleteHolePresetTip, Words.DeleteHolePresetAsk);
+    private PresetKind? holePresets;
+
+    private void PresetRow(bool off, float width) => PresetRow(DpsPresets, off, width);
+
+    private void PresetRow(PresetKind kind, bool off, float width)
     {
-        var presets = slappy.Presets();
+        using var kid = ImRaii.PushId(kind.Id);
+        var presets = kind.List();
         var x0 = ImGui.GetCursorPosX();
         if (presets == null)
         {
             ImGui.PushTextWrapPos(x0 + width);
-            Gui.TxtDim(Words.PresetsMissing);
+            Gui.TxtDim(kind.Missing);
             ImGui.PopTextWrapPos();
             return;
         }
         float column = 0;
         var comboWidth = width - column - H - Gap;
-        var picked = slappy.PresetPicked;
+        var picked = kind.Picked();
         var none = picked < 0 || picked >= presets.Count;
-        var preview = none ? Words.PresetNone : Fit.Phrase("", presets[picked], "", ComboRoom(comboWidth), out _);
-        Fit.Check(Words.PresetNone, ComboRoom(comboWidth));
+        var preview = none ? kind.None : Fit.Phrase("", presets[picked], "", ComboRoom(comboWidth), out _);
+        Fit.Check(kind.None, ComboRoom(comboWidth));
         ImGui.SetNextItemWidth(comboWidth);
         using (ImRaii.Disabled(off))
         using (var combo = Combo("##preset", preview, placeholder: none))
         {
             if (combo)
             {
-                if (presets.Count == 0) Gui.TxtDim(Words.PresetEmpty);
+                if (presets.Count == 0) Gui.TxtDim(kind.Empty);
                 for (var i = 0; i < presets.Count; i++)
                 {
                     using var id = ImRaii.PushId(i);
@@ -293,10 +329,10 @@ public sealed partial class DpsWindow : Window
                     var x = ImGui.GetCursorPosX();
                     var mark = ImGui.GetTextLineHeight();
                     var name = Fit.Phrase("", presets[i], "", full - mark - FramePadX * 2, out var cut);
-                    if (ImGui.Selectable(name, i == picked, ImGuiSelectableFlags.AllowItemOverlap, new Vector2(full, 0)) && !Debugging) slappy.LoadPreset(i);
+                    if (ImGui.Selectable(name, i == picked, ImGuiSelectableFlags.AllowItemOverlap, new Vector2(full, 0)) && !Debugging) kind.Load(i);
                     if (cut) Tip(presets[i]);
                     ImGui.SameLine(x + full - mark);
-                    if (Icon("##delete", FontAwesomeIcon.Times, Words.DeletePresetTip(presets[i]), size: mark))
+                    if (Icon("##delete", FontAwesomeIcon.Times, kind.DeleteTip(presets[i]), size: mark))
                     {
                         presetDelete = i;
                         askDelete = true;
@@ -306,21 +342,21 @@ public sealed partial class DpsWindow : Window
             }
         }
         ImGui.SameLine(0, Gap);
-        var gpose = slappy.InGpose;
-        if (Icon("##savepreset", FontAwesomeIcon.Save, gpose ? Words.SavePresetGpose : Words.SavePreset, !off && !gpose))
+        var saveOff = kind.SaveOff?.Invoke();
+        if (Icon("##savepreset", FontAwesomeIcon.Save, saveOff ?? kind.SaveWord, !off && saveOff == null))
         {
             presetName = picked >= 0 && picked < presets.Count ? presets[picked] : "";
             ImGui.OpenPopup("##savepresetpopup");
         }
-        SavePopup(presets);
-        DeletePopup(presets);
+        SavePopup(kind, presets);
+        DeletePopup(kind, presets);
     }
 
-    private void SavePopup(IReadOnlyList<string> presets)
+    private void SavePopup(PresetKind kind, IReadOnlyList<string> presets)
     {
         using var popup = ImRaii.Popup("##savepresetpopup");
         if (!popup) return;
-        Gui.Txt(Words.SavePreset);
+        Gui.Txt(kind.SaveWord);
         if (ImGui.IsWindowAppearing()) ImGui.SetKeyboardFocusHere();
         var enter = Input("##presetname", Words.PresetName, ref presetName, 64, 260 * S, ImGuiInputTextFlags.EnterReturnsTrue);
         var name = presetName.Trim();
@@ -328,31 +364,31 @@ public sealed partial class DpsWindow : Window
         if (taken)
         {
             ImGui.PushTextWrapPos(ImGui.GetCursorPosX() + 260 * S);
-            Gui.TxtDim(Words.PresetTaken);
+            Gui.TxtDim(kind.Taken);
             ImGui.PopTextWrapPos();
         }
         var saveWord = taken ? Words.ReplaceIt : Words.Save;
         if (Button("##savepresetdo", null, saveWord, new Vector2(ButtonWidth(null, saveWord), H), enabled: name.Length > 0) || (enter && name.Length > 0))
         {
-            if (!Debugging) slappy.SavePreset(name);
+            if (!Debugging) kind.Save(name);
             ImGui.CloseCurrentPopup();
         }
         ImGui.SameLine(0, Gap);
         if (Button("##savepresetcancel", null, Words.Cancel, new Vector2(ButtonWidth(null, Words.Cancel), H))) ImGui.CloseCurrentPopup();
     }
 
-    private void DeletePopup(IReadOnlyList<string> presets)
+    private void DeletePopup(PresetKind kind, IReadOnlyList<string> presets)
     {
         if (askDelete) { askDelete = false; ImGui.OpenPopup("##deletepreset"); }
         using var popup = ImRaii.Popup("##deletepreset");
         if (!popup) return;
         if (presetDelete < 0 || presetDelete >= presets.Count) { ImGui.CloseCurrentPopup(); return; }
         ImGui.PushTextWrapPos(ImGui.GetCursorPosX() + 300 * S);
-        Gui.Txt(Words.DeletePresetAsk(presets[presetDelete]));
+        Gui.Txt(kind.DeleteAsk(presets[presetDelete]));
         ImGui.PopTextWrapPos();
         if (Button("##deleteyes", FontAwesomeIcon.Trash, Words.Delete, new Vector2(ButtonWidth(FontAwesomeIcon.Trash, Words.Delete), H), danger: true))
         {
-            if (!Debugging) slappy.DeletePreset(presetDelete);
+            if (!Debugging) kind.Delete(presetDelete);
             presetDelete = -1;
             ImGui.CloseCurrentPopup();
         }
@@ -535,6 +571,35 @@ public sealed partial class DpsWindow : Window
         finally { drawer.Accent = null; Gui.BarFill = null; }
     }
 
+    /// <summary>slappy's Reset on its section bar (OptionsWindow.cs:694), as the section's last row</summary>
+    private void SectionReset(DpsSection s, float width)
+    {
+        if (s.SlappyIndex is not { } index) return;
+        var has = Debugging || slappy.SectionResets(index);
+        var same = !Debugging && has && slappy.SectionIsDefault(index);
+        // slappy resets the edited character's copy, but the dangle window shows your own
+        var otherCopy = !Debugging && s.Body == SectionBody.Dangle && slappy.InGpose && slappy.PoseEditing != 0;
+        var why = !has ? Words.MissingFeature : otherCopy ? Words.SectionResetDangleGpose : same ? Words.AlreadyDefault : null;
+        ImGui.Dummy(new Vector2(1, Gap));
+        var w = ButtonWidth(FontAwesomeIcon.UndoAlt, Words.SectionReset);
+        Fit.CheckWidth(Words.SectionReset, w, width);
+        if (Button("##sectionreset", FontAwesomeIcon.UndoAlt, Words.SectionReset, new Vector2(w, H), enabled: why == null, danger: true))
+            ImGui.OpenPopup("##sectionresetask");
+        Tip(why ?? Words.SectionResetTip(s.Name));
+        // as Reset stats: it can't be undone
+        using var popup = ImRaii.Popup("##sectionresetask");
+        if (!popup) return;
+        Gui.Txt(Words.SectionResetAsk(s.Name));
+        Gui.TxtDim(Words.CantUndo);
+        if (Button("##sectionresetyes", null, Words.SectionResetYes, new Vector2(ButtonWidth(null, Words.SectionResetYes), H), danger: true))
+        {
+            if (!Debugging) slappy.ResetSection(index);
+            ImGui.CloseCurrentPopup();
+        }
+        ImGui.SameLine(0, Gap);
+        if (Button("##sectionresetno", null, Words.Cancel, new Vector2(ButtonWidth(null, Words.Cancel), H))) ImGui.CloseCurrentPopup();
+    }
+
     private void BodyOf(DpsSection s, float width)
     {
         // in gpose, unless they're always yours
@@ -545,16 +610,22 @@ public sealed partial class DpsWindow : Window
         {
             case SectionBody.Controls:
                 drawer.Draw(s.Controls, width, NewCtrl(s));
+                SectionReset(s, width);
                 break;
             case SectionBody.NewFromSlappy:
                 Note(Words.NewFromSlappyNote, width);
                 drawer.Draw(unknown, width, NewCtrl(s));
                 break;
+            case SectionBody.ConfigureHoles when holes.Here:
+                gpose.EditingBar(width);
+                holes.Draw(width, w => PresetRow(HolePresets, false, w));
+                break;
             case SectionBody.ConfigureHoles:
+                // a slappy without what it needs: its own window
                 Note(Words.ConfigureHolesNote, width);
                 Fit.Check(Words.OpenConfigureHoles, width - Pad * 2);
                 if (Button("##holes", null, Words.OpenConfigureHoles, new Vector2(ButtonWidth(null, Words.OpenConfigureHoles), H)) && !Debugging)
-                    slappy.Open(SlappyWindow.ConfigureHoles);
+                    openSlappyHoles();
                 Tip(Words.OpenConfigureHolesTip);
                 break;
             case SectionBody.Dangle:
@@ -566,6 +637,7 @@ public sealed partial class DpsWindow : Window
                     try { Dangle.DrawEmbedded(width); }
                     finally { Dangle.TestMode = was; }
                 }
+                SectionReset(s, width);
                 break;
             case SectionBody.Gpose:
                 gpose.Draw(width);

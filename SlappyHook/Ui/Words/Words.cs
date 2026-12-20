@@ -253,9 +253,10 @@ public static partial class Words
     public const string ReplaceWindows = "Replace Slappy's windows";
     public const string ReplaceWindowsTip =
         "/slappy and Slappy's buttons in the plugin list open this window instead of Slappy's own.";
-    public const string UseDalamudTheme = "Use Dalamud theme";
-    public const string UseDalamudThemeTip =
-        "Draws these windows in your Dalamud theme's colours. Off: in Slappy's own colours and look.";
+    public const string ThemeLabel = "Theme";
+    public const string ThemeTip = "Default is Slappy's own look. Dalamud uses your Dalamud theme's colours.";
+    /// <summary>in the order of <see cref="ThemeChoice"/></summary>
+    public static readonly string[] Themes = { "Default", "Dalamud", "Catppuccin Mocha" };
     public const string OpenOwnWindow = "Open Slappy's own window";
     public const string OpenOwnWindowTip = "Opens Slappy's own main window once. While it is open, it isn't replaced.";
     public const string OpenSlappySettings = "Open Slappy's settings";

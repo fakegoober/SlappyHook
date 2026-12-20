@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.0.0
+- New climax heart and hole settings in SlappyHook's own look
+- GPose: carries, held hands and balloons between two characters
+- Themes: Default, Dalamud or Catppuccin Mocha
+
 ## 0.4.0.0
 - Try every action on a clone of yourself in the new action tutorial
 - Sync has icon buttons and smaller permission menus for you and pairs

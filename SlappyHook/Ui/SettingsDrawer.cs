@@ -133,12 +133,48 @@ public sealed class SettingsDrawer
             return m.Groups[1].Value == "+" && value >= 0 ? "+" + text : text;
         }).Replace("%%", "%");
 
+    /// <summary>
+    /// right click goes back to this, in slappy's units: the control's own, else slappy's default (a fresh copy of
+    /// its settings), so no slider goes without
+    /// </summary>
+    private float? ResetOf(Ctrl c, string? field)
+    {
+        if (c.Reset is { } r) return r;
+        if (c.GetFloat != null || field == null) return null;
+        return slappy.DefaultSetting(P(field)) is { } v and (float or int or double) ? Convert.ToSingle(v, CultureInfo.InvariantCulture) : null;
+    }
+
+    /// <summary>the slider's field: a tick's amount is its second</summary>
+    private static string? SliderField(Ctrl c) => c.Kind is CtrlKind.Tick or CtrlKind.TickCombo ? c.Field2 : c.Kind == CtrlKind.Slider ? c.Field : null;
+
+    /// <summary>a tick or a list with slappy's default to go back to</summary>
+    private bool HasResetItem(Ctrl c) =>
+        c.Field != null && c.GetBool == null && c.SetBool == null && c.GetChoice == null && c.SetChoice == null &&
+        (IsCheck(c) || c.Kind is CtrlKind.Combo or CtrlKind.Choice) && slappy.DefaultSetting(P(c.Field)) is bool or int;
+
+    /// <summary>right-click menu on a tick or a list, back to slappy's default. call after its tooltip</summary>
+    private void ResetItem(Ctrl c, string? why, string[]? names = null)
+    {
+        if (why != null || !HasResetItem(c)) return;
+        var def = slappy.DefaultSetting(P(c.Field!));
+        var now = slappy.GetSetting(P(c.Field!), M(c));
+        string Shown(object? v) => v switch
+        {
+            bool b when names is { Length: 2 } => names[b ? 1 : 0],
+            bool b => b != c.Invert ? Words.StatusOn : Words.StatusOff,
+            int i when names != null && i >= 0 && i < names.Length => names[i],
+            _ => Convert.ToString(v, CultureInfo.InvariantCulture) ?? "",
+        };
+        if (ResetMenu.Draw(P(c.Field!), Shown(now), Shown(def)) && !DryRun) Set(c.Field!, def!, M(c));
+    }
+
     private string Tip(Ctrl c, string? why, Func<Ctrl, bool>? isNew)
     {
         if (why != null) return why;
         var lines = new List<string>();
         if (c.Tip != null) lines.Add(c.Tip);
-        if (c.Reset is { } r) lines.Add(Words.RightClickBack(Show(c.Format, r * c.Scale)));
+        if (ResetOf(c, SliderField(c)) is { } r) lines.Add(Words.RightClickBack(Show(c.Format, r * c.Scale)));
+        else if (HasResetItem(c)) lines.Add(Words.RightClickReset);
         if (isNew?.Invoke(c) == true && c.Since != null) lines.Add(Words.NewInVersion(c.Since));
         return string.Join("\n", lines);
     }
@@ -361,7 +397,8 @@ public sealed class SettingsDrawer
                 Colour(c, tip);
                 break;
             case CtrlKind.MoanVoice:
-                if (slappy.MoanVoices() is { } voices) Combo(c, w, voices.Names, voices.Male ? c.Field2! : c.Field!, tip);
+                // picking one, also the one picked already, plays a moan in it (slappy's Hear one, Moans.cs:192)
+                if (slappy.MoanVoices() is { } voices) Combo(c, w, voices.Names, voices.Male ? c.Field2! : c.Field!, tip, slappy.HearMoan);
                 else { Gui.TxtDim(Words.MissingSetting); }
                 break;
             case CtrlKind.HandPick:
@@ -476,9 +513,9 @@ public sealed class SettingsDrawer
         var (min, max) = Range(c);
         CheckSlider(c.Label, c.Format, min, max, w);
         var shown = (c.GetFloat != null ? c.GetFloat() : GetF(field, M(c))) * c.Scale;
-        var sliderW = ResetsShown(c) ? w - ImGui.GetFrameHeight() - Gap : w;
+        var sliderW = ResetsShown(c, field) ? w - ImGui.GetFrameHeight() - Gap : w;
         if (Gui.Slider(id, ref shown, min, max, c.Format, sliderW, Accent)) SetF(c, field, Math.Clamp(shown, min, max) / c.Scale);
-        if (c.Reset is { } r && ImGui.IsItemClicked(ImGuiMouseButton.Right)) SetF(c, field, r);
+        if (ResetOf(c, field) is { } r && ImGui.IsItemClicked(ImGuiMouseButton.Right)) SetF(c, field, r);
         ResetIcon(c, field, shown);
     }
 
@@ -540,20 +577,20 @@ public sealed class SettingsDrawer
             label = "";
         }
         var shown = (c.GetFloat != null ? c.GetFloat() : GetF(field, M(c))) * c.Scale;
-        var barW = ResetsShown(c) ? w - ImGui.GetFrameHeight() - Gap : w;
+        var barW = ResetsShown(c, field) ? w - ImGui.GetFrameHeight() - Gap : w;
         if (Bar(id, label, ref shown, min, max, c.Format, barW)) SetF(c, field, Math.Clamp(shown, min, max) / c.Scale);
-        if (c.Reset is { } r && ImGui.IsItemClicked(ImGuiMouseButton.Right)) SetF(c, field, r);
+        if (ResetOf(c, field) is { } r && ImGui.IsItemClicked(ImGuiMouseButton.Right)) SetF(c, field, r);
         ResetIcon(c, field, shown);
     }
 
     /// <summary>an icon at the end of sliders to reset them</summary>
     public bool ResetIcons { get; set; }
 
-    private bool ResetsShown(Ctrl c) => ResetIcons && c.Reset != null;
+    private bool ResetsShown(Ctrl c, string? field) => ResetIcons && ResetOf(c, field) != null;
 
     private void ResetIcon(Ctrl c, string? field, float shown)
     {
-        if (!ResetsShown(c) || c.Reset is not { } r) return;
+        if (!ResetIcons || ResetOf(c, field) is not { } r) return;
         ImGui.SameLine(0, Gap);
         var at = MathF.Abs(shown - r * c.Scale) < 0.0005f * MathF.Max(1, MathF.Abs(c.Max - c.Min));
         var back = Show(c.Format, r * c.Scale);
@@ -626,7 +663,7 @@ public sealed class SettingsDrawer
         Gui.Tip(tip);
     }
 
-    private void Combo(Ctrl c, float w, string[] names, string field, string tip)
+    private void Combo(Ctrl c, float w, string[] names, string field, string tip, Action? picked = null)
     {
         var longest = names.Length == 0 ? "" : names.OrderByDescending(Fit.Width).First();
         Fit.CheckWidth("Dropdown " + c.Label + ": " + longest,
@@ -636,9 +673,14 @@ public sealed class SettingsDrawer
         {
             if (combo)
                 for (var n = 0; n < names.Length; n++)
-                    if (ImGui.Selectable(names[n], n == current)) Set(field, n, M(c));
+                    if (ImGui.Selectable(names[n], n == current))
+                    {
+                        Set(field, n, M(c));
+                        if (!DryRun) picked?.Invoke();
+                    }
         }
         Gui.Tip(tip);
+        if (field == c.Field) ResetItem(c, null, names);
     }
 
     private string[] ChoiceNames(Ctrl c) => c.Choices ?? slappy.Names(c.Options ?? "") ?? Array.Empty<string>();
@@ -662,6 +704,7 @@ public sealed class SettingsDrawer
                 else Set(c.Field!, pick, M(c));
             }
             Gui.Tip(tip);
+            ResetItem(c, null, names);
             Fit.CheckWidth("choice " + c.Label + ": " + names[0] + " | " + names[1], SegmentedWidth(names[0], names[1]), w);
             return;
         }
@@ -679,6 +722,7 @@ public sealed class SettingsDrawer
                 }
         }
         Gui.Tip(tip);
+        ResetItem(c, null, names);
     }
 
     private void Colour(Ctrl c, string tip)
@@ -786,6 +830,7 @@ public sealed class SettingsDrawer
             if (Gui.Check(c.Label, ref on, Accent)) Tick(c, on);
         }
         Gui.Tip(Tip(c, why, isNew));
+        ResetItem(c, why);
     }
 
     /// <summary>wraps when the row is full</summary>

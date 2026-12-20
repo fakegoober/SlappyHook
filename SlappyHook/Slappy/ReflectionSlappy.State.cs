@@ -375,9 +375,13 @@ public sealed partial class ReflectionSlappy
     /// <summary>asked again at every start</summary>
     private bool Adult() => AdultGuard.Check(Plugin.Objects, this);
 
-    public bool HeartShown => Get<bool>("Plugin.heartForced");
+    public bool HeartShown => heartReal != null ? heartForcedOurs : Get<bool>("Plugin.heartForced");
 
-    public void ToggleHeart() => Command("climax");
+    public void ToggleHeart()
+    {
+        if (heartReal != null) heartForcedOurs = !heartForcedOurs;
+        else Command("climax");
+    }
 
     public void Open(SlappyWindow window)
     {

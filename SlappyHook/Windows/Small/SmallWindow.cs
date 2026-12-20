@@ -13,7 +13,7 @@ using static SlappyHook.Ui.Gui;
 namespace SlappyHook.Windows;
 
 /// <summary>what the small windows share: width, rows, cards, sample data, and closing when they're empty</summary>
-public abstract class SmallWindow : Window
+public abstract partial class SmallWindow : Window
 {
     protected readonly ISlappy slappy;
     private readonly float width;

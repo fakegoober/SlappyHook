@@ -39,19 +39,33 @@ public sealed class HoldHandsWindow : SmallWindow
         IsOpen = true;
     }
 
-    public override string[] SampleNames => Samples.Hold.Select(x => x.Name).ToArray();
+    public override string[] SampleNames => Samples.Hold.Select(x => x.Name).Append(Words.DebugGposeStates[1]).ToArray();
 
     protected override void ApplySample(int index)
     {
-        TestHands = Samples.Hold[index].Hands;
+        TestScene = index == Samples.Hold.Length;
+        TestHands = TestScene ? new HandPlace?[2] : Samples.Hold[index].Hands;
         selectedSide = -1;
     }
 
     protected override void ClearSample()
     {
         TestHands = null;
+        TestScene = false;
         selectedSide = -1;
     }
+
+    protected override bool FixedWidth => SceneShown;
+
+    /// <summary>gpose: hands held between two characters and the picked one's style (SettingsWindow.cs:1436)</summary>
+    private void ScenePosed()
+    {
+        // slappy's gpose list is the side by side ones (GposeActions.cs:105)
+        var styles = Enumerable.Range(0, slappy.HoldStyleCount(false)).Select(i => (i, Styles.HoldName(slappy, false, i))).ToList();
+        ScenePart(SceneKind.Hold, Words.SceneHold, styles);
+    }
+
+    protected override void MeasureCatalogue() => MeasureScene(Words.SceneHold);
 
     protected override void ResetTracking()
     {
@@ -61,7 +75,7 @@ public sealed class HoldHandsWindow : SmallWindow
         saidNo = null;
     }
 
-    protected override IEnumerable<string> Labels => Words.HoldAxes.Append(Words.Style);
+    protected override IEnumerable<string> Labels => SceneShown ? new[] { Words.SceneHold.From, Words.SceneHold.To } : Words.HoldAxes.Append(Words.Style);
 
     private HandPlace?[] Hands() => TestHands ?? slappy.HandPlaces();
     private string? TargetName => Testing ? "Carol" : slappy.Target?.First;
@@ -138,7 +152,7 @@ public sealed class HoldHandsWindow : SmallWindow
 
     private static readonly ResetTo NudgeDefault = new(0, "%.2f m");
 
-    protected override bool HasSomeone => Hands().Any(h => h != null);
+    protected override bool HasSomeone => SceneShown || Hands().Any(h => h != null);
 
     public override bool Shows(NowRow row) => selectedSide == row.Side;
 
@@ -161,6 +175,11 @@ public sealed class HoldHandsWindow : SmallWindow
 
     protected override void Body()
     {
+        if (SceneShown)
+        {
+            ScenePosed();
+            return;
+        }
         var hands = Hands();
         Track(hands);
         if ((selectedSide is < 0 or > 1 || hands[selectedSide] == null) && !SaidNoNow) selectedSide = hands[0] != null ? 0 : hands[1] != null ? 1 : -1;

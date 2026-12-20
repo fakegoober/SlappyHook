@@ -231,3 +231,39 @@ public static partial class Words
 
     public const string CogDangle = "Open the dangle window";
 }
+
+// gpose: carries, held hands and balloons between two characters (slappy's GposeActions.cs)
+public static partial class Words
+{
+    /// <summary>a row reads First + Mid + Second + End, only the names get cut</summary>
+    public sealed record SceneText(string New, string From, string FromTip, string To, string ToTip, string Add, string AddTip,
+        string List, string None, string Remove, string Mid, string End = "", bool ToFirst = false);
+
+    private const string ToSeeWho = " Picking someone targets them in GPose, to see who is who.";
+
+    public static readonly SceneText SceneCarry = new("New carry", "Carrier", "Who carries." + ToSeeWho, "Carried", "Who is carried." + ToSeeWho,
+        "Add carry", "Someone carried already moves to this carrier.", "Carries in GPose", "Nobody carried yet.", "Put them down.", " carries ");
+
+    public static readonly SceneText SceneHold = new("New hand hold", "Holder", "Whose hand reaches out." + ToSeeWho, "Held", "Whose hand is taken." + ToSeeWho,
+        "Hold hands", "The hand on the side toward the other one takes theirs.", "Hands held in GPose", "No hands held yet.", "Let go.",
+        " holds ", "'s hand");
+
+    public static readonly SceneText SceneBalloon = new("New balloon", Holder, "Who holds the string." + ToSeeWho, "Floating", "Who floats on it." + ToSeeWho,
+        AddBalloon, "In the right hand. Between the same two again: this one instead.", "Balloons in GPose", "No balloons yet.", "Bring them down.",
+        " floats above ", ToFirst: true);
+
+    public const string SceneMissing = "This Slappy version can't pose this in GPose.";
+    public const string ScenePickRow = "Pick one in the list first.";
+    public const string SceneRowTip = "Click to pick this one.";
+    public const string SceneRowUnpickTip = "Click again to let it go.";
+
+    public static string ScenePhrase(SceneText t, string from, string to, float room)
+    {
+        var (first, second) = t.ToFirst ? (to, from) : (from, to);
+        var full = first + t.Mid + second + t.End;
+        if (Fit.Measuring) Fit.Check(Fit.ShortestName + t.Mid + Fit.ShortestName + t.End, room);
+        if (Fit.Width(full) <= room) return full;
+        var half = (room - Fit.Width(t.Mid + t.End)) / 2;
+        return Fit.Phrase("", first, "", half, out _) + t.Mid + Fit.Phrase("", second, "", half, out _) + t.End;
+    }
+}

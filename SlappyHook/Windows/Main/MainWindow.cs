@@ -142,6 +142,8 @@ public sealed partial class MainWindow : Window
             ImGui.PopTextWrapPos();
             return;
         }
+        // slappy says this in its own window, which ours replaces
+        if (slappy.HookProblem is { Length: > 0 } problem) Gui.TxtBad(problem, W);
         DrawTabs();
     }
 

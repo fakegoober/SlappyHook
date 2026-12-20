@@ -26,6 +26,13 @@ public sealed partial class Plugin
         Slappy.Open(SlappyWindow.Dps);
     }
 
+    /// <summary>for a slappy without what our configure holes needs, slappy's is let through</summary>
+    private void OpenSlappyHolesWindow()
+    {
+        Catcher.Suspend(SlappyHolesId);
+        Slappy.Open(SlappyWindow.ConfigureHoles);
+    }
+
     /// <summary>opened the normal way, so the real state and no sample data</summary>
     private Window Live(SmallWindow w)
     {

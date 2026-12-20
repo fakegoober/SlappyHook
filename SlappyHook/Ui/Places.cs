@@ -92,15 +92,19 @@ public static class Places
         var subWidth = string.IsNullOrEmpty(c.Sub) ? 0 : Fit.Width(c.Sub) + 6 * S;
         var room = p.X + size.X - PadX - x - subWidth - end;
         var cut = false;
+        var name = taken ? Fit.Phrase("", c.Who!, "", room, out cut) : "";
+        if (!taken) Fit.CheckWidth(c.Num + " " + c.Sub, num + PadX + subWidth, size.X - PadX);
+        // centred in the box, moved left if it would run into the icon on the right
+        if (c.Num.Length == 0 && (c.Icon == null || c.IconRight))
+        {
+            var words = taken ? Fit.Width(name) + subWidth : string.IsNullOrEmpty(c.Sub) ? 0 : Fit.Width(c.Sub);
+            x = MathF.Max(x, MathF.Round(p.X + MathF.Min((size.X - words) / 2, size.X - PadX - end - words)));
+        }
         if (taken)
         {
-            var name = Fit.Phrase("", c.Who!, "", room, out cut);
             draw.AddText(new Vector2(x, y), ImGui.GetColorU32(text), name);
             x += Fit.Width(name) + 6 * S;
         }
-        else Fit.CheckWidth(c.Num + " " + c.Sub, num + PadX + subWidth, size.X - PadX);
-        // nothing but a word, so centre it
-        if (!taken && c.Num.Length == 0 && c.Icon == null && !string.IsNullOrEmpty(c.Sub)) x = p.X + MathF.Max(PadX, (size.X - Fit.Width(c.Sub)) / 2);
         if (!string.IsNullOrEmpty(c.Sub))
             draw.AddText(new Vector2(x, y), ImGui.GetColorU32(dim), c.Sub);
 

@@ -23,6 +23,7 @@ public sealed partial class SyncView
     {
         var found = Found;
         var info = Info;
+        if (Test == null && slappy.WalkProblem is { Length: > 0 } walk) TxtBad(walk, width);
         if (info.State == SyncState.Off)
         {
             Wrapped(Words.SyncOffLine, width);

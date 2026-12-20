@@ -56,6 +56,14 @@ public static partial class Gui
         Fit.Drawn(text);
     }
 
+    /// <summary>something is broken, wrapped to width</summary>
+    public static void TxtBad(string text, float width)
+    {
+        ImGui.PushTextWrapPos(ImGui.GetCursorPosX() + width);
+        TxtColored(Theme.Current.Bad, text);
+        ImGui.PopTextWrapPos();
+    }
+
     public static void TxtDim(string text)
     {
         ImGui.TextDisabled(text);

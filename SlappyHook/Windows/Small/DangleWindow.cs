@@ -83,7 +83,10 @@ public sealed class DangleWindow : SmallWindow
                         Tip(Words.DangleStyleTip(styles[i].Name, styles[i].Tip));
                     }
             }
-            Tip(Words.Style);
+            Tip(Words.Style + "\n" + Words.RightClickReset);
+            // slappy has a reset arrow on it (Dangle.cs:605)
+            if (slappy.DefaultSetting("DangleStyle") is int def && def >= 0 && def < styles.Count &&
+                ResetMenu.Draw("DangleStyle", styles[at].Name, styles[def].Name)) Set("DangleStyle", def);
         }
         var kept = Gpose ? "\n" + Words.KeptAfterGpose : "";
         Tick(Words.PermaDangle, "PermaDangle", Words.PermaDangleTip + kept);
@@ -111,23 +114,24 @@ public sealed class DangleWindow : SmallWindow
             using var id = ImRaii.PushId(label);
             ImGui.SetCursorPosX(left);
             var on = (parts & bit) != 0;
-            if (Check(on ? "##on" : label + "##on", ref on)) Set("DangleParts", on ? parts | bit : parts & ~bit);
+            if (Check("##on", ref on)) Set("DangleParts", on ? parts | bit : parts & ~bit);
             Tip(on ? null : Words.PartOffTip);
-            if ((parts & bit) == 0) continue;
+            // an unticked part keeps its row, greyed (decision 28)
+            var part = (parts & bit) != 0;
             ImGui.SameLine(left + BoxWidth);
             var slot = BitOperations.TrailingZeroCount(bit);
             var v = strengths != null && slot < strengths.Length ? strengths[slot] * 100 : 100;
             var sides = one != null ? 2 * (LetterSize + Gap) : 0;
-            if (BarRow("##strength" + slot, label, ref v, 0, 200, "%.0f %%", Words.PartOnTip, true, DefaultOf($"DangleStrength[{slot}]", 100, "%.0f %%"),
+            if (BarRow("##strength" + slot, label, ref v, 0, 200, "%.0f %%", part ? Words.PartOnTip : Words.TurnOnFirst(label), part, DefaultOf($"DangleStrength[{slot}]", 100, "%.0f %%"),
                     W - BoxWidth - sides) && strengths != null && slot < strengths.Length)
                 Set($"DangleStrength[{slot}]", Math.Clamp(v / 100, 0f, 2f));
             for (var k = 0; one != null && k < 2; k++)
             {
                 ImGui.SameLine(0, Gap);
                 var lit = ((k == 0 ? noLeft : noRight) & bit) == 0;
-                if (Button($"##side{k}", null, Words.SideWords[k], new Vector2(LetterSize, ImGui.GetFrameHeight()), lit: lit, accent: Accent))
+                if (Button($"##side{k}", null, Words.SideWords[k], new Vector2(LetterSize, ImGui.GetFrameHeight()), enabled: part, lit: lit, accent: Accent))
                     Set(k == 0 ? "DangleNoLeft" : "DangleNoRight", (k == 0 ? noLeft : noRight) ^ bit);
-                Tip(Words.SideTip(k, one, lit));
+                Tip(part ? Words.SideTip(k, one, lit) : Words.TurnOnFirst(label));
             }
         }
     }

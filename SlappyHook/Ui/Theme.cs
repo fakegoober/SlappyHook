@@ -7,6 +7,9 @@ using Dalamud.Interface.Utility;
 
 namespace SlappyHook.Ui;
 
+/// <summary>saved in the config, so only add at the end</summary>
+public enum ThemeChoice { Default, Dalamud, CatppuccinMocha }
+
 /// <summary>Lit is the fill when it's on</summary>
 public readonly record struct Accent(Vector4 Colour, Vector4 Lit);
 
@@ -19,11 +22,17 @@ public abstract class Theme
 {
     public static readonly Theme SlappyLook = new SlappyTheme();
     public static readonly Theme DalamudLook = new DalamudTheme();
+    public static readonly Theme MochaLook = new MochaTheme();
 
     /// <summary>set every frame</summary>
-    public static bool UseDalamud { get; set; }
+    public static ThemeChoice Choice { get; set; }
 
-    public static Theme Current => UseDalamud ? DalamudLook : SlappyLook;
+    public static Theme Current => Choice switch
+    {
+        ThemeChoice.Dalamud => DalamudLook,
+        ThemeChoice.CatppuccinMocha => MochaLook,
+        _ => SlappyLook,
+    };
 
     public abstract string Name { get; }
 
@@ -31,13 +40,13 @@ public abstract class Theme
 
     public static uint U32(Vector4 c) => ImGui.GetColorU32(c);
 
-    private static Vector4 Hex(uint rgb) => new(((rgb >> 16) & 0xFF) / 255f, ((rgb >> 8) & 0xFF) / 255f, (rgb & 0xFF) / 255f, 1f);
+    protected static Vector4 Hex(uint rgb) => new(((rgb >> 16) & 0xFF) / 255f, ((rgb >> 8) & 0xFF) / 255f, (rgb & 0xFF) / 255f, 1f);
 
     /// <summary>
     /// one colour per body part for the list and the sliders. tools have none. white text stays readable on
     /// each fill (5:1 or more)
     /// </summary>
-    public static (Vector4 Accent, Vector4 Fill)? SectionColours(string id) => id switch
+    public static (Vector4 Accent, Vector4 Fill)? SectionColours(string id) => Choice == ThemeChoice.CatppuccinMocha ? MochaTheme.Section(id) : id switch
     {
         "pussy" or "penis" or "knot" or "licking" => (Hex(0xE05A9C), Hex(0x8C2F5F)),
         "anus" => (Hex(0xA78BFA), Hex(0x5B3FA8)),
@@ -53,7 +62,8 @@ public abstract class Theme
     public static uint Exact(Vector4 c) => ImGui.ColorConvertFloat4ToU32(c);
 
     /// <summary>the tutorials' colour. nothing else uses it, so their box stands out in every theme</summary>
-    public static readonly Accent Guide = new(Hex(0xC9D7F2), Hex(0x3F5A8A));
+    public static Accent Guide => Current.GuideAccent;
+    protected virtual Accent GuideAccent => new(Hex(0xC9D7F2), Hex(0x3F5A8A));
 
     /// <summary>a bit lighter than the windows around it</summary>
     public Vector4 GuideBg => Opaque(Over(new Vector4(0.79f, 0.84f, 0.95f, 0.08f), Opaque(Ground)));
@@ -208,8 +218,12 @@ public abstract class Theme
 
     public Vector4 SwitchedOn => ColouredHeadings ? Give.Colour : Good;
 
-    /// <summary>allow, ask and deny, the same in both themes. dark enough for a white icon</summary>
-    public static readonly Vector4[] ConsentFills = { new(0.18f, 0.6f, 0.28f, 1), new(0.76f, 0.56f, 0.06f, 1), new(0.78f, 0.16f, 0.18f, 1) };
+    public static Vector4[] ConsentFills => Current.Consent;
+    /// <summary>allow, ask and deny. they take <see cref="OnFill"/> icons</summary>
+    protected virtual Vector4[] Consent { get; } = { new(0.18f, 0.6f, 0.28f, 1), new(0.76f, 0.56f, 0.06f, 1), new(0.78f, 0.16f, 0.18f, 1) };
+
+    /// <summary>ticks, knobs and outlines are grey, else they carry the theme's colour</summary>
+    public virtual bool NeutralControls => true;
 
     /// <summary>looks like a real magnet in both themes</summary>
     public static readonly Vector4 MagnetRed = new(0.90f, 0.22f, 0.20f, 1), MagnetTip = new(0.96f, 0.96f, 0.96f, 1);
@@ -417,76 +431,91 @@ public abstract class Theme
 }
 
 /// <summary>slappy's own look. values from SettingsWindow.cs and OptionsWindow.cs in 0.1.1385</summary>
-public sealed class SlappyTheme : Theme
+public class SlappyTheme : Theme
 {
-    // SettingsWindow.cs:33-51, 1361-1362, 1110-1111
-    private static readonly Vector4 White = new(1f, 1f, 1f, 1f);
-    private static readonly Vector4 Coral = new(1f, 0.45f, 0.4f, 1f);
-    private static readonly Vector4 CoralLit = new(0.84f, 0.3f, 0.27f, 1f);
-    private static readonly Vector4 Teal = new(0.28f, 0.84f, 0.74f, 1f);
-    private static readonly Vector4 TealLit = new(0.12f, 0.56f, 0.49f, 1f);
-    private static readonly Vector4 Amber = new(1f, 0.72f, 0.3f, 1f);
-    private static readonly Vector4 Sky = new(0.45f, 0.72f, 1f, 1f);
-    private static readonly Vector4 SkyLit = new(0.2f, 0.46f, 0.78f, 1f);
-    private static readonly Vector4 AmberLit = new(0.82f, 0.5f, 0.12f, 1f);
-    private static readonly Vector4 Muted = new(0.66f, 0.62f, 0.6f, 1f);
-    private static readonly Vector4 Soft = new(0.93f, 0.9f, 0.87f, 1f);
-    private static readonly Vector4 SlappyGood = new(0.5f, 0.92f, 0.55f, 1f);
-    private static readonly Vector4 SlappyWait = new(1f, 0.8f, 0.4f, 1f);
-    private static readonly Vector4 Stop = new(0.78f, 0.14f, 0.16f, 1f);
-    private static readonly Vector4 StopEdge = new(1f, 0.5f, 0.5f, 0.35f);
-    private static readonly Vector4 SwitchOn = new(0.2f, 0.7f, 0.3f, 1f);
-    private static readonly Vector4 DpsPink = new(1f, 0.55f, 0.78f, 1f);
-    private static readonly Vector4 DpsPinkLit = new(0.72f, 0.28f, 0.52f, 1f);
-    private static readonly Vector4 DiscordBlue = new(0.345f, 0.396f, 0.949f, 1f);
-    private static readonly Vector4 KofiOrange = new(1f, 0.506f, 0.247f, 1f);
-    // OptionsWindow.cs:293 and 862 (sub headings), 749-750 (a lit settings header)
-    private static readonly Vector4 SettingsPink = new(1f, 0.6f, 0.85f, 1f);
-    private static readonly Vector4 SettingsPinkLit = new(0.75f, 0.25f, 0.55f, 0.85f);
-    // Carry.cs:354, HoldHandsWindow.cs:349
-    private static readonly Vector4 Empty = new(0.2f, 0.2f, 0.2f, 0.35f);
-    // for lit things without an accent
-    private static readonly Vector4 MidGrey = new(0.42f, 0.42f, 0.45f, 1f);
-    private static readonly Vector4 NeutralEdge = new(0.55f, 0.55f, 0.58f, 1f);
+    /// <summary>the colours, apart from the shapes, so another theme can wear slappy's look</summary>
+    protected sealed record Palette
+    {
+        // SettingsWindow.cs:33-51, 1361-1362, 1110-1111
+        public Vector4 OnFill { get; init; } = new(1f, 1f, 1f, 1f);
+        public Vector4 Coral { get; init; } = new(1f, 0.45f, 0.4f, 1f);
+        public Vector4 CoralLit { get; init; } = new(0.84f, 0.3f, 0.27f, 1f);
+        public Vector4 Teal { get; init; } = new(0.28f, 0.84f, 0.74f, 1f);
+        public Vector4 TealLit { get; init; } = new(0.12f, 0.56f, 0.49f, 1f);
+        public Vector4 Amber { get; init; } = new(1f, 0.72f, 0.3f, 1f);
+        public Vector4 AmberLit { get; init; } = new(0.82f, 0.5f, 0.12f, 1f);
+        public Vector4 Sky { get; init; } = new(0.45f, 0.72f, 1f, 1f);
+        public Vector4 SkyLit { get; init; } = new(0.2f, 0.46f, 0.78f, 1f);
+        public Vector4 Muted { get; init; } = new(0.66f, 0.62f, 0.6f, 1f);
+        public Vector4 Soft { get; init; } = new(0.93f, 0.9f, 0.87f, 1f);
+        public Vector4 Good { get; init; } = new(0.5f, 0.92f, 0.55f, 1f);
+        public Vector4 Wait { get; init; } = new(1f, 0.8f, 0.4f, 1f);
+        public Vector4 Bad { get; init; } = new(1f, 0.45f, 0.4f, 1f);
+        public Vector4 Stop { get; init; } = new(0.78f, 0.14f, 0.16f, 1f);
+        public Vector4 StopEdge { get; init; } = new(1f, 0.5f, 0.5f, 0.35f);
+        public Vector4 SwitchOn { get; init; } = new(0.2f, 0.7f, 0.3f, 1f);
+        public Vector4 Pink { get; init; } = new(1f, 0.55f, 0.78f, 1f);
+        public Vector4 PinkLit { get; init; } = new(0.72f, 0.28f, 0.52f, 1f);
+        public Vector4 Discord { get; init; } = new(0.345f, 0.396f, 0.949f, 1f);
+        public Vector4 KoFi { get; init; } = new(1f, 0.506f, 0.247f, 1f);
+        // OptionsWindow.cs:293 and 862 (sub headings), 749-750 (a lit settings header)
+        public Vector4 Settings { get; init; } = new(1f, 0.6f, 0.85f, 1f);
+        public Vector4 SettingsLit { get; init; } = new(0.75f, 0.25f, 0.55f, 0.85f);
+        // Carry.cs:354, HoldHandsWindow.cs:349
+        public Vector4 Empty { get; init; } = new(0.2f, 0.2f, 0.2f, 0.35f);
+        // for lit things without an accent
+        public Vector4 MidGrey { get; init; } = new(0.42f, 0.42f, 0.45f, 1f);
+        public Vector4 NeutralEdge { get; init; } = new(0.55f, 0.55f, 0.58f, 1f);
+    }
+
+    private readonly Palette p;
+
+    public SlappyTheme() : this(new Palette()) { }
+    protected SlappyTheme(Palette palette) => p = palette;
+
+    private Vector4 Soft => p.Soft;
+    private Vector4 Muted => p.Muted;
+    /// <summary>ticked boxes and knobs</summary>
+    protected virtual Vector4 Control => Soft;
 
     public override string Name => "Slappy";
     public override Vector4 TextDim => Muted;
     public override Vector4 TileText => Soft;
-    public override Vector4 OnFill => White;
-    public override Vector4 ButtonLit => MidGrey;
+    public override Vector4 OnFill => p.OnFill;
+    public override Vector4 ButtonLit => p.MidGrey;
     // like the heart: on is the filled colour, no ring around it
-    public override Vector4 LitRing => Faded(White, 0);
-    public override Vector4 PickRing => Faded(White, 0.85f);
-    public override Vector4 PlaceEmpty => Empty;
+    public override Vector4 LitRing => Faded(p.OnFill, 0);
+    public override Vector4 PickRing => Faded(p.OnFill, 0.85f);
+    public override Vector4 PlaceEmpty => p.Empty;
     public override Vector4 Marker => Faded(Soft, 0.7f);
-    public override Vector4 NewMark => Amber;
+    public override Vector4 NewMark => p.Amber;
     public override Vector4 TextOff => Faded(Muted, 0.55f);
     public override Vector4 Separator => Faded(Soft, 0.08f);
     // neutral, so the theme's tab colour doesn't show
     public override Vector4 Tab => Faded(Soft, 0.08f);
     public override Vector4 TabHover => Faded(Soft, 0.05f);
     public override Vector4 PanelBg => Faded(Soft, 0);
-    public override Vector4 Danger => StopEdge;
-    public override Vector4? DangerFill => Stop;
-    public override Vector4 Good => SlappyGood;
-    public override Vector4 Wait => SlappyWait;
-    public override Vector4 Bad => Coral;
-    public override Vector4 PowerOn => SwitchOn;
-    public override Vector4? PowerFill => SwitchOn;
-    public override Vector4 PowerOff => Stop;
-    public override Vector4? DiscordFill => DiscordBlue;
-    public override Vector4? KoFiFill => KofiOrange;
+    public override Vector4 Danger => p.StopEdge;
+    public override Vector4? DangerFill => p.Stop;
+    public override Vector4 Good => p.Good;
+    public override Vector4 Wait => p.Wait;
+    public override Vector4 Bad => p.Bad;
+    public override Vector4 PowerOn => p.SwitchOn;
+    public override Vector4? PowerFill => p.SwitchOn;
+    public override Vector4 PowerOff => p.Stop;
+    public override Vector4? DiscordFill => p.Discord;
+    public override Vector4? KoFiFill => p.KoFi;
 
-    public override Accent Now => new(Coral, CoralLit);
-    public override Accent Together => new(Coral, CoralLit);
-    public override Accent Fun => new(Teal, TealLit);
-    public override Accent Dps => new(Amber, AmberLit);
-    public override Accent Settings => new(SettingsPink, SettingsPinkLit);
-    public override Accent Give => new(Amber, AmberLit);
-    public override Accent Receive => new(DpsPink, DpsPinkLit);
-    public override Accent Heart => new(DpsPink, DpsPinkLit);
-    public override Accent Sync => new(Sky, SkyLit);
-    public override Accent Neutral => new(NeutralEdge, MidGrey);
+    public override Accent Now => new(p.Coral, p.CoralLit);
+    public override Accent Together => new(p.Coral, p.CoralLit);
+    public override Accent Fun => new(p.Teal, p.TealLit);
+    public override Accent Dps => new(p.Amber, p.AmberLit);
+    public override Accent Settings => new(p.Settings, p.SettingsLit);
+    public override Accent Give => new(p.Amber, p.AmberLit);
+    public override Accent Receive => new(p.Pink, p.PinkLit);
+    public override Accent Heart => new(p.Pink, p.PinkLit);
+    public override Accent Sync => new(p.Sky, p.SkyLit);
+    public override Accent Neutral => new(p.NeutralEdge, p.MidGrey);
 
     public override bool Cards => true;
     public override float CardPadUnits => 12;        // SettingsWindow.cs:895 CardPadding
@@ -495,8 +524,8 @@ public sealed class SlappyTheme : Theme
     public override bool Tiles => true;
     public override bool Round => true;
     public override bool GradientLine => true;
-    public override Vector4 LineFrom => Coral;
-    public override Vector4 LineTo => Amber;
+    public override Vector4 LineFrom => p.Coral;
+    public override Vector4 LineTo => p.Amber;
 
     public override (int Colours, int Vars) PushWindow(string who)
     {
@@ -514,9 +543,9 @@ public sealed class SlappyTheme : Theme
         ImGui.PushStyleColor(ImGuiCol.FrameBgHovered, Washed(well, 0.05f));
         ImGui.PushStyleColor(ImGuiCol.FrameBgActive, Washed(well, 0.08f));
         ImGui.PushStyleColor(ImGuiCol.Border, hairline);
-        ImGui.PushStyleColor(ImGuiCol.CheckMark, Soft);
-        ImGui.PushStyleColor(ImGuiCol.SliderGrab, Soft);
-        ImGui.PushStyleColor(ImGuiCol.SliderGrabActive, Soft);
+        ImGui.PushStyleColor(ImGuiCol.CheckMark, Control);
+        ImGui.PushStyleColor(ImGuiCol.SliderGrab, Control);
+        ImGui.PushStyleColor(ImGuiCol.SliderGrabActive, Control);
         ImGui.PushStyleColor(ImGuiCol.ButtonActive, Washed(BaseButton, 0.16f));
         ImGui.PushStyleColor(ImGuiCol.Header, Faded(Soft, 0.14f));
         ImGui.PushStyleColor(ImGuiCol.HeaderHovered, Faded(Soft, 0.08f));
@@ -587,15 +616,15 @@ public sealed class SlappyTheme : Theme
     public override Vector4 BoxEdge => Faded(Soft, 0.22f);
     public override Vector4 BoxEdgeHover => Faded(Soft, 0.4f);
     public override Vector4 BoxEdgeOff => Faded(Soft, 0.1f);
-    public override Vector4 BoxOn => Soft;
-    public override Vector4 BoxOnOff => Faded(Soft, 0.35f);
+    public override Vector4 BoxOn => Control;
+    public override Vector4 BoxOnOff => Faded(Control, 0.35f);
     public override Vector4 Tick => Opaque(Ground);
     public override Vector4 Track => Faded(Soft, 0.16f);
     public override Vector4 TrackOff => Faded(Soft, 0.08f);
     public override Vector4 ZeroMark => Faded(Soft, 0.4f);
-    public override Vector4 Knob => Soft;
+    public override Vector4 Knob => Control;
     public override Vector4 KnobOff => Faded(Muted, 0.55f);
-    public override Vector4 Halo => Faded(Soft, 0.12f);
+    public override Vector4 Halo => Faded(Control, 0.12f);
     public override Vector4 Picked => Washed(Well, 0.16f);
     public override Vector4 SearchFocus => Faded(Soft, 0.35f);
     public override float FramePadUnits => 12;   // SettingsWindow.cs:1500
@@ -631,6 +660,81 @@ public sealed class SlappyTheme : Theme
         ImGui.PushStyleVar(ImGuiStyleVar.FramePadding, new Vector2(padLeft, ImGui.GetStyle().FramePadding.Y));
         ImGui.PushStyleVar(ImGuiStyleVar.FrameBorderSize, 0f);
         return (4, 3);
+    }
+}
+
+/// <summary>catppuccin mocha with mauve, in slappy's shapes. brings its own backgrounds, so the dalamud theme
+/// doesn't show through. lit fills are pastel with dark words on them</summary>
+public sealed class MochaTheme : SlappyTheme
+{
+    private static readonly Vector4 Rosewater = Hex(0xF5E0DC), Pink = Hex(0xF5C2E7), Mauve = Hex(0xCBA6F7), Red = Hex(0xF38BA8),
+        Peach = Hex(0xFAB387), Yellow = Hex(0xF9E2AF), Green = Hex(0xA6E3A1), Teal = Hex(0x94E2D5), Sapphire = Hex(0x74C7EC),
+        Blue = Hex(0x89B4FA), Lavender = Hex(0xB4BEFE), Ink = Hex(0xCDD6F4), Subtext = Hex(0xA6ADC8), Overlay = Hex(0x9399B2),
+        Surface0 = Hex(0x313244), Surface1 = Hex(0x45475A), Base = Hex(0x1E1E2E), Mantle = Hex(0x181825), Crust = Hex(0x11111B);
+    // between base, surface0 and surface1: window, card and control need a step each
+    private static readonly Vector4 Card = Hex(0x262637), Control0 = Hex(0x353648);
+
+    public MochaTheme() : base(new Palette
+    {
+        OnFill = Crust,
+        Coral = Mauve, CoralLit = Mauve,
+        Teal = Teal, TealLit = Teal,
+        Amber = Peach, AmberLit = Peach,
+        Sky = Blue, SkyLit = Blue,
+        Muted = Subtext, Soft = Ink,
+        Good = Green, Wait = Yellow, Bad = Red,
+        Stop = Red, StopEdge = Faded(Red, 0.5f), SwitchOn = Green,
+        Pink = Pink, PinkLit = Pink,
+        Discord = Lavender, KoFi = Peach,
+        Settings = Lavender, SettingsLit = Lavender,
+        Empty = Faded(Crust, 0.55f), MidGrey = Overlay, NeutralEdge = Overlay,
+    }) { }
+
+    public override string Name => "Catppuccin";
+    public override bool NeutralControls => false;
+    protected override Vector4 Control => Mauve;
+    public override Vector4 LineFrom => Mauve;
+    public override Vector4 LineTo => Pink;
+    public override Vector4 NewMark => Rosewater;
+    protected override Accent GuideAccent => new(Sapphire, Sapphire);
+    protected override Vector4[] Consent { get; } = { Green, Yellow, Red };
+
+    /// <summary>like <see cref="Theme.SectionColours"/>. the fills are darkened, the words on them stay light</summary>
+    public static (Vector4 Accent, Vector4 Fill)? Section(string id)
+    {
+        Vector4? c = id switch
+        {
+            "pussy" or "penis" or "knot" or "licking" => Pink,
+            "anus" => Mauve,
+            "titjob" or "jiggle" => Green,
+            "blowjob" or "faces" => Sapphire,
+            "hands" or "dangle" => Peach,
+            "climax" or "cum" or "liquids" => Rosewater,
+            "bulge" => Lavender,
+            _ => null,
+        };
+        return c is { } x ? (x, Over(Faded(x, 0.36f), Base)) : null;
+    }
+
+    public override (int Colours, int Vars) PushWindow(string who)
+    {
+        // first, so slappy's look builds on these and not on the dalamud theme's
+        ImGui.PushStyleColor(ImGuiCol.Text, Ink);
+        ImGui.PushStyleColor(ImGuiCol.WindowBg, Mantle);
+        ImGui.PushStyleColor(ImGuiCol.ChildBg, Faded(Mantle, 0));
+        ImGui.PushStyleColor(ImGuiCol.PopupBg, Base);
+        ImGui.PushStyleColor(ImGuiCol.FrameBg, Card);
+        ImGui.PushStyleColor(ImGuiCol.Button, Control0);
+        ImGui.PushStyleColor(ImGuiCol.ButtonHovered, Surface1);
+        ImGui.PushStyleColor(ImGuiCol.TitleBg, Crust);
+        ImGui.PushStyleColor(ImGuiCol.TitleBgActive, Over(Faded(Mauve, 0.18f), Base));
+        ImGui.PushStyleColor(ImGuiCol.TitleBgCollapsed, Crust);
+        ImGui.PushStyleColor(ImGuiCol.ResizeGrip, Faded(Mauve, 0.25f));
+        ImGui.PushStyleColor(ImGuiCol.ResizeGripHovered, Faded(Mauve, 0.6f));
+        ImGui.PushStyleColor(ImGuiCol.ResizeGripActive, Mauve);
+        ImGui.PushStyleColor(ImGuiCol.TableHeaderBg, Surface0);
+        var (colours, vars) = base.PushWindow(who);
+        return (colours + 14, vars);
     }
 }
 

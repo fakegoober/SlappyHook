@@ -12,6 +12,12 @@ public class Configuration : IPluginConfiguration
 
     public bool ReplaceMainWindow { get; set; } = true;
 
+    /// <summary>slappy's "show the climax heart" while we hold it off to draw ours, null when we don't. kept for a crash</summary>
+    public bool? HeartClimaxUi { get; set; }
+
+    public Ui.ThemeChoice Theme { get; set; }
+
+    /// <summary>old setting. read once and turned into <see cref="Theme"/></summary>
     public bool UseDalamudTheme { get; set; }
 
     /// <summary>dps settings as a window of their own, not docked to the main one</summary>

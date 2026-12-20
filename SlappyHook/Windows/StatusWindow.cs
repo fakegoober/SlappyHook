@@ -208,7 +208,7 @@ public sealed class StatusWindow : Window
         var text = new StringBuilder();
         text.AppendLine($"SlappyHook {version}");
         text.AppendLine($"Slappy {bridge.Version ?? "not found"}{(bridge.IsDev ? " (dev build)" : "")}, {(slappy.Available ? slappy.Enabled ? "on" : "off" : "not loaded")}");
-        text.AppendLine($"18+ {(MainWindow.AdultOn ? "on" : "off")}, replacing windows {(config.ReplaceMainWindow ? "on" : "off")}, dalamud theme {(config.UseDalamudTheme ? "on" : "off")}, ui scale {S:0.##}");
+        text.AppendLine($"18+ {(MainWindow.AdultOn ? "on" : "off")}, replacing windows {(config.ReplaceMainWindow ? "on" : "off")}, theme {config.Theme}, ui scale {S:0.##}");
         text.AppendLine("missing: " + (parts.Missing.Length == 0 ? "none" : string.Join(", ", parts.Missing)));
         if (parts.Newer.Length > 0) text.AppendLine("needs a newer slappy: " + string.Join(", ", parts.Newer));
         var open = bridge.Windows().Where(x => x.Window.IsOpen).Select(x => x.Window.WindowName.Split("###")[^1]).ToArray();

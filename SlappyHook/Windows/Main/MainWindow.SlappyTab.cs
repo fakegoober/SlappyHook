@@ -364,15 +364,19 @@ public sealed partial class MainWindow
         var (lit, why) = StateOf(a, rows);
         var kind = WindowOf(a);
         var window = kind is { } k ? WindowFor(k) : ActionWindowFor(a);
+        // in gpose these are put between two characters in their windows, the command does nothing there
+        var posed = window != null && slappy.InGpose && a is SlappyAction.Carry or SlappyAction.HoldHands or SlappyAction.Leash or SlappyAction.Balloon;
+        if (posed) why = null;
         var held = kind != null && DebugMode.Held;
         var clicked = FlatTile($"##act{a}", ActionIcon(a), small ? null : Words.Label(a), size, lit, !off && NoTarget.Ready(why),
             FunActions.Contains(a) ? T.Fun : T.Together, iconScale > 0 ? iconScale : ScaleOf(a), box: box);
         // for the action tutorial
         Tutorial.Mark("act" + a, ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
         if (window != null && !off && ImGui.IsItemHovered() && ImGui.IsMouseClicked(ImGuiMouseButton.Right)) ToggleWindow(window);
-        var tip = held ? Words.DebugClickTip : (why ?? Words.ActionTip(a, target?.First, lit)) + (window != null ? "\n" + Words.RightClickWindow : "");
+        var tip = held ? Words.DebugClickTip : posed ? Words.GposeOpensWindow : (why ?? Words.ActionTip(a, target?.First, lit)) + (window != null ? "\n" + Words.RightClickWindow : "");
         Tip(small ? Words.Label(a) + "\n" + tip : tip);
         if (kind is { } d && DebugMode.Clicked()) openDebug(d);
+        else if (clicked && posed && !held && !window!.IsOpen) ToggleWindow(window);
         else if (clicked && why == null && !held) slappy.Run(a);
     }
 
@@ -419,15 +423,18 @@ public sealed partial class MainWindow
         else NowHeading(rows.Count == 0 ? Words.NothingGoingOn : null, Words.NothingHint, off, left, w, slappy);
         var spacing = ImGui.GetStyle().ItemSpacing.Y;
         var most = 136 * S + more;
+        // a running hand or mouth has its speed on a second line
+        var rates = rows.Select(r => off ? null : slappy.Rate(r)).ToList();
+        var tall = rows.Count * H + rates.Count(r => r != null) * (ImGui.GetFrameHeight() + spacing) + (rows.Count - 1) * spacing;
         // the list's own gap counts too
-        var want = rows.Count == 0 ? (more > spacing + 1 ? more - spacing : 0) : MathF.Max(MathF.Min(rows.Count * H + (rows.Count - 1) * spacing, most), more);
+        var want = rows.Count == 0 ? (more > spacing + 1 ? more - spacing : 0) : MathF.Max(MathF.Min(tall, most), more);
         var h = nowHeight.Step(want, snap || dragFrom != default || wider.Moving || taller.Moving);
         if (h < 1) return;
         // the scrollbar is in the card's margin, so rows keep their width
         ImGui.PushStyleVar(ImGuiStyleVar.ScrollbarSize, MathF.Max(6 * S, CardPad - 2 * S));
         var keep = left;
         var wide = w + CardPad;
-        var scrolls = !nowHeight.Moving && rows.Count * (H + spacing) > most + spacing;
+        var scrolls = !nowHeight.Moving && tall > most;
         // without cards there's no margin, so leave room for it
         var inner = scrolls ? MathF.Min(w, wide - ImGui.GetStyle().ScrollbarSize - 2 * S) : w;
         ImGui.SetCursorPosX(left);
@@ -441,6 +448,10 @@ public sealed partial class MainWindow
                 {
                     using var id = ImRaii.PushId(i);
                     NowLine(rows[i], off, inner);
+                    if (rates[i] is not { } rate) continue;
+                    ImGui.SetCursorPosX(left + RowIconWidth);
+                    // the wheel scrolls the list once it's long
+                    DpsRow.RateBar(slappy, rows[i], rate, inner - RowIconWidth, dpsRow.DryRun, wheel: !scrolls);
                 }
             }
         }
@@ -505,6 +516,8 @@ public sealed partial class MainWindow
         RowText(Fit.Phrase(before, name, after, room - (styleW > 0 ? styleW + Gap : 0), out var cut));
         var tip = Words.RowTip(row);
         if (cut && row.Who != null) tip = tip == null ? row.Who.FullName : row.Who.FullName + "\n" + tip;
+        // how deep, where slappy knows it (its depth bar, SettingsWindow.cs:1589)
+        if (row.Kind == NowKind.Dps && !dpsRow.DryRun && slappy.DepthCm(row) is { } deep) tip = (tip == null ? "" : tip + "\n") + Words.DepthNow(deep);
         Tip(tip);
         if (carried != null)
         {
@@ -593,6 +606,7 @@ public sealed partial class MainWindow
     private void MeasureTexts()
     {
         var w = InnerW;
+        Fit.CheckWrapped(Words.GposeOpensWindow, 320 * S, 2);
         Tutorial?.Measure();
         DpsTutorial?.Measure();
         ActionTutorial?.Measure();

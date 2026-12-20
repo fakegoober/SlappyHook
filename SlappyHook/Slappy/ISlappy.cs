@@ -120,6 +120,14 @@ public partial interface ISlappy
     bool IsPair(nint actor);
     bool InClimaxGroup(nint actor);
     void ToggleClimaxGroup();
+    /// <summary>the pairs you added yourself, the ones a clear takes out</summary>
+    int ClimaxGroupAdded { get; }
+    void ClearClimaxGroup();
+    bool CanHearMoan { get; }
+    /// <summary>one of your moans in the voice picked now, as slappy's Hear one</summary>
+    void HearMoan();
+    /// <summary>how deep a running dps is now, null where slappy doesn't know</summary>
+    float? DepthCm(NowRow row);
     float DpsSpeed { get; }
     void SetDpsSpeed(float speed);
     void RestartAnimations();

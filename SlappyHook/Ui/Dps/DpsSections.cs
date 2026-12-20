@@ -107,7 +107,10 @@ public sealed class Ctrl
     public IEnumerable<string> AllTexts => (Choices ?? Array.Empty<string>()).Concat(Text != null ? new[] { Text } : Array.Empty<string>());
 
     /// <summary>unique within its section</summary>
-    public string Key => Field ?? Label;
+    /// <summary>for controls that share a label and have no field</summary>
+    public string? Id { get; init; }
+
+    public string Key => Id ?? Field ?? Label;
 }
 
 public enum SectionBody { Controls, Fallback, ConfigureHoles, TestToy, NewFromSlappy, Dangle, Gpose, GposeGrab }
@@ -125,6 +128,8 @@ public sealed class DpsSection
     /// <summary>where slappy draws it</summary>
     public string? Source { get; init; }
     public bool GposeOnly { get; init; }
+    /// <summary>slappy's own number for it, for its section reset (DpsReset.cs:102)</summary>
+    public int? SlappyIndex { get; init; }
     /// <summary>not 18+, so also shown with 18+ off</summary>
     public bool Sfw { get; init; }
     public SectionBody Body { get; init; } = SectionBody.Controls;
@@ -178,7 +183,7 @@ public static partial class DpsSections
 
     public static readonly DpsSection Hands = new()
     {
-        Id = "hands", Name = "Hands", Source = "HandDps.cs:582", Words = new[] { "Hands", "Fingering", "Stroking", "Handjob", "L Hand", "R Hand" },
+        Id = "hands", SlappyIndex = 0, Name = "Hands", Source = "HandDps.cs:582", Words = new[] { "Hands", "Fingering", "Stroking", "Handjob", "L Hand", "R Hand" },
         InUse = s => Any(s, DpsLetter.L) || Any(s, DpsLetter.R),
         Controls = new[]
         {
@@ -223,7 +228,7 @@ public static partial class DpsSections
     // slappy's six sounds, then its three groups, then room echo
     public static readonly DpsSection Sounds = new()
     {
-        Id = "sounds", Name = "Sounds", SlappyNew = true, Source = "OptionsWindow.cs:344",
+        Id = "sounds", SlappyIndex = 17, Name = "Sounds", SlappyNew = true, Source = "OptionsWindow.cs:344",
         Words = new[] { "Sounds", "Plap", "Plap impact sounds", "Impact sounds", "Moans", "Voice", "Heard within", "Wet holes", "Heartbeat", "Sucks", "Gags", "Room echo" },
         InUse = AnyDps,
         Controls = new[]
@@ -252,7 +257,7 @@ public static partial class DpsSections
             new Ctrl { Kind = CtrlKind.Group, Label = "Moans" },
             TickPercent("Moans", "MoanOn", "MoanVolume", 200, "Your own moans in a DPS, now and then and more with each thrust. Pairs hear them."),
             new Ctrl { Kind = CtrlKind.Combo, Label = "Voice set", Field = "MoanGender", Options = "MoanGenderNames", EnabledBy = "MoanOn", EnabledByLabel = "Moans" },
-            new Ctrl { Kind = CtrlKind.MoanVoice, Label = "Voice", Field = "MoanVoice", Field2 = "MoanVoiceMale", EnabledBy = "MoanOn", EnabledByLabel = "Moans" },
+            new Ctrl { Kind = CtrlKind.MoanVoice, Label = "Voice", Field = "MoanVoice", Field2 = "MoanVoiceMale", EnabledBy = "MoanOn", EnabledByLabel = "Moans", Tip = "Picking one plays a moan in it.", Words = new[] { "Hear one" } },
             new Ctrl
             {
                 Kind = CtrlKind.Slider, Label = "How often", Field = "MoanRate", Min = 10, Max = 200, Scale = 100, Format = "%.0f%%",
@@ -278,7 +283,7 @@ public static partial class DpsSections
 
     public static readonly DpsSection Jiggle = new()
     {
-        Id = "jiggle", Name = "Jiggle", Source = "OptionsWindow.cs:349",
+        Id = "jiggle", SlappyIndex = 3, Name = "Jiggle", Source = "OptionsWindow.cs:349",
         Words = new[] { "Jiggle", "Breasts", "Butt", "Thighs", "Body", "Whole-body response", "Style" },
         InUse = s => Any(s, DpsLetter.P) || Any(s, DpsLetter.A),
         Controls = new[]
@@ -307,7 +312,7 @@ public static partial class DpsSections
 
     public static readonly DpsSection Bulge = new()
     {
-        Id = "bulge", Name = "Bulge", Source = "OptionsWindow.cs:385", Words = new[] { "Bulge", "Belly", "Belly bulge", "Depth" },
+        Id = "bulge", SlappyIndex = 4, Name = "Bulge", Source = "OptionsWindow.cs:385", Words = new[] { "Bulge", "Belly", "Belly bulge", "Depth" },
         InUse = s => s.DpsUsing(DpsLetter.P, false) || s.DpsUsing(DpsLetter.A, false),
         Controls = new[]
         {
@@ -327,7 +332,7 @@ public static partial class DpsSections
 
     public static readonly DpsSection Blowjob = new()
     {
-        Id = "blowjob", Name = "Blowjob", Source = "OptionsWindow.cs:406",
+        Id = "blowjob", SlappyIndex = 5, Name = "Blowjob", Source = "OptionsWindow.cs:406",
         Words = new[] { "Blowjob", "Oral", "Mouth", "Throat", "Bobbing", "Head bobbing" },
         InUse = s => Any(s, DpsLetter.M) && !s.Licking,
         Controls = new[]
@@ -358,7 +363,7 @@ public static partial class DpsSections
 
     public static readonly DpsSection Titjob = new()
     {
-        Id = "titjob", Name = "Titjob", Since = V1356, SlappyNew = true, Source = "OptionsWindow.cs:450",
+        Id = "titjob", SlappyIndex = 16, Name = "Titjob", Since = V1356, SlappyNew = true, Source = "OptionsWindow.cs:450",
         Words = new[] { "Titjob", "Tits", "Breasts", "Paizuri", "Mirror tits" },
         InUse = s => Any(s, DpsLetter.T),
         Controls = new[]
@@ -385,7 +390,7 @@ public static partial class DpsSections
 
     public static readonly DpsSection Licking = new()
     {
-        Id = "licking", Name = "Licking (pussy, rimjob)", Short = "Licking", SlappyNew = true, Source = "OptionsWindow.cs:473",
+        Id = "licking", SlappyIndex = 15, Name = "Licking (pussy, rimjob)", Short = "Licking", SlappyNew = true, Source = "OptionsWindow.cs:473",
         Words = new[] { "Licking", "Licks", "Pussy licking", "Rimjob", "Oral", "Tongue" },
         InUse = s => s.Licking,
         Controls = new[]
@@ -437,14 +442,14 @@ public static partial class DpsSections
 
     public static readonly DpsSection Anus = new()
     {
-        Id = "anus", Name = "Anus", Source = "OptionsWindow.cs:495", Words = new[] { "Anus", "Butthole", "Ass", "Gapes", "Opens", "Belly" },
+        Id = "anus", SlappyIndex = 6, Name = "Anus", Source = "OptionsWindow.cs:495", Words = new[] { "Anus", "Butthole", "Ass", "Gapes", "Opens", "Belly" },
         InUse = s => s.DpsUsing(DpsLetter.A, false),
         Controls = Hole("ButtholeOpens", "ButtholeStrength", "ButtholeGapes", belly: true),
     };
 
     public static readonly DpsSection Pussy = new()
     {
-        Id = "pussy", Name = "Pussy", Source = "OptionsWindow.cs:496", Words = new[] { "Pussy", "Gapes", "Opens" },
+        Id = "pussy", SlappyIndex = 7, Name = "Pussy", Source = "OptionsWindow.cs:496", Words = new[] { "Pussy", "Gapes", "Opens" },
         InUse = s => s.DpsUsing(DpsLetter.P, false),
         Controls = new[] { HaveOne("I have a pussy", "IHavePussy", "IHavePenis", Words.HavePussyTip) }
             .Concat(Hole("PussyOpens", "PussyStrength", "PussyGapes", belly: false)).ToArray(),
@@ -452,7 +457,7 @@ public static partial class DpsSections
 
     public static readonly DpsSection Faces = new()
     {
-        Id = "faces", Name = "Facial expressions", Short = "Expression", Source = "OptionsWindow.cs:500", Words = new[] { "Facial expressions", "Faces", "Reactive faces", "Face" },
+        Id = "faces", SlappyIndex = 8, Name = "Facial expressions", Short = "Expression", Source = "OptionsWindow.cs:500", Words = new[] { "Facial expressions", "Faces", "Reactive faces", "Face" },
         InUse = AnyDps,
         Controls = new[]
         {

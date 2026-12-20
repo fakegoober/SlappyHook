@@ -40,7 +40,7 @@ public static partial class DpsSections
 
     public static readonly DpsSection Penis = new()
     {
-        Id = "penis", Name = "Penis", SlappyNew = true, Source = "OptionsWindow.cs:532",
+        Id = "penis", SlappyIndex = 13, Name = "Penis", SlappyNew = true, Source = "OptionsWindow.cs:532",
         Words = new[] { "Penis", "Balls", "Hardness", "Soft", "Erect", "Dynamic penis", "Perma soft", "Tip", "Shots", "Drips" },
         InUse = s => s.DpsUsing(DpsLetter.P, true) || s.DpsUsing(DpsLetter.A, true),
         Controls = new[]
@@ -76,6 +76,9 @@ public static partial class DpsSections
                 Tip = "Left alone this long, it starts to go soft. A touch firms it up again.",
                 When = s => Erect(s) ?? (B(s, "PenisPermaSoft", true) || !B(s, "PenisRests") ? "Choose Soft when left alone first." : null),
             },
+            // slappy's /slappy soft and hard (Plugin.cs:1010)
+            new Ctrl { Kind = CtrlKind.Button, Label = "Go soft", Text = "Go soft", When = Erect, Tip = "It goes soft now. A touch firms it up again.", Words = new[] { "Soft" }, Click = s => s.RunSlappy("soft") },
+            new Ctrl { Kind = CtrlKind.Button, Label = "Get hard", Text = "Get hard", When = Erect, Tip = "It gets hard now.", Words = new[] { "Hard" }, Click = s => s.RunSlappy("hard") },
             new Ctrl { Kind = CtrlKind.Check, Label = "Penis physics", Field = "PenisPhysicsOn", Tip = "Swings and bounces as you move, more when soft." },
             new Ctrl { Kind = CtrlKind.Group, Label = "When soft" },
             Deg("Swing up", "PenisSwingUp", 0, 180, "How far up toward your tummy it may go.", Erect),
@@ -153,12 +156,12 @@ public static partial class DpsSections
 
     public static readonly DpsSection Dangle = new()
     {
-        Id = "dangle", Name = "Dangling limbs", Short = "Dangle", Source = "OptionsWindow.cs:537", Body = SectionBody.Dangle, Words = new[] { "Dangling limbs", "Loose limbs", "Dangle", "Limbs" },
+        Id = "dangle", SlappyIndex = 11, Name = "Dangling limbs", Short = "Dangle", Source = "OptionsWindow.cs:537", Body = SectionBody.Dangle, Words = new[] { "Dangling limbs", "Loose limbs", "Dangle", "Limbs" },
     };
 
     public static readonly DpsSection Knot = new()
     {
-        Id = "knot", Name = "Knot (Experimental)", Short = "Knot", Source = "OptionsWindow.cs:505", Words = new[] { "Knot" },
+        Id = "knot", SlappyIndex = 10, Name = "Knot (Experimental)", Short = "Knot", Source = "OptionsWindow.cs:505", Words = new[] { "Knot" },
         InUse = s => s.DpsUsing(DpsLetter.P, true) || s.DpsUsing(DpsLetter.A, true),
         Controls = new[]
         {
@@ -182,33 +185,37 @@ public static partial class DpsSections
 
     public static readonly DpsSection Climax = new()
     {
-        Id = "climax", Name = "Climax", SlappyNew = true, Source = "OptionsWindow.cs:510", Words = new[] { "Climax", "Heart", "Climax UI" },
+        Id = "climax", SlappyIndex = 14, Name = "Climax", SlappyNew = true, Source = "OptionsWindow.cs:510", Words = new[] { "Climax", "Heart", "Climax UI" },
         InUse = AnyDps,
         Controls = new[]
         {
             new Ctrl
             {
                 Kind = CtrlKind.Check, Label = "Show the climax heart", Field = "ClimaxUi", Words = new[] { "Climax UI" },
+                // while ours replaces slappy's, slappy's own is held off and this is the real one
+                GetBool = s => s.ClimaxUiShown, SetBool = (s, on) => s.SetClimaxUi(on),
                 Tip = "The heart button: climax, cum, clean up, and the DPS speed on its wheel. /slappy climax still shows it.",
             },
             new Ctrl { Kind = CtrlKind.Check, Label = "Hide with the game's UI", Field = "HeartHideWithUi", Main = true, Tip = "Off: it stays up when the game's UI is hidden." },
             new Ctrl
             {
                 Kind = CtrlKind.Slider, Label = "Heart size", Field = "HeartScale", Min = 50, Max = 200, Scale = 100, Format = "%.0f%%", Reset = 1,
-                EnabledBy = "ClimaxUi", EnabledByLabel = "Show the climax heart",
+                When = HeartOff,
             },
             new Ctrl
             {
                 Kind = CtrlKind.Slider, Label = "Heart opacity", Field = "HeartOpacity", Min = 10, Max = 100, Scale = 100, Format = "%.0f%%", Reset = 1,
-                EnabledBy = "ClimaxUi", EnabledByLabel = "Show the climax heart",
+                When = HeartOff,
             },
         },
     };
 
+    private static string? HeartOff(ISlappy s) => s.ClimaxUiShown ? null : Words.TurnOnFirst("Show the climax heart");
+
     // liquids came with slappy 0.1.1514
     public static readonly DpsSection Liquids = new()
     {
-        Id = "liquids", Name = "Liquids", SlappyNew = true, Source = "OptionsWindow.cs:597",
+        Id = "liquids", SlappyIndex = 18, Name = "Liquids", SlappyNew = true, Source = "OptionsWindow.cs:597",
         Words = new[] { "Liquids", "Milk", "Lactate", "Lactating", "Squirt", "Squirting", "Drip", "Drips", "Nipple", "Fluids" },
         Controls = new[]
         {
@@ -259,7 +266,7 @@ public static partial class DpsSections
 
     public static readonly DpsSection Cum = new()
     {
-        Id = "cum", Name = "Cum", SlappyNew = true, Source = "OptionsWindow.cs:527",
+        Id = "cum", SlappyIndex = 12, Name = "Cum", SlappyNew = true, Source = "OptionsWindow.cs:527",
         Words = new[] { "Cum", "Splats", "Shape", "Drops", "Droplets", "Colour", "Clean up", "Ropes", "Thickness", "Eyes" },
         InUse = AnyDps,
         Controls = new[]
@@ -310,6 +317,11 @@ public static partial class DpsSections
             {
                 Kind = CtrlKind.Button, Label = "Clean up", Text = "Clean up", Tip = "Takes away the cum that has settled.",
                 When = s => s.CumKept == 0 ? "Nothing to clean up." : null, Click = s => s.CleanUpCum(),
+            },
+            new Ctrl
+            {
+                Kind = CtrlKind.Button, Label = "Clean me", Text = "Clean me", Tip = "Takes the cum off you only. Clean up takes it off everyone around.",
+                Click = s => s.RunSlappy("clean me"),
             },
         },
     };

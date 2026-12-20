@@ -71,6 +71,34 @@ public sealed partial class ReflectionSlappy
 
     public void ToggleClimaxGroup() => Command("group");
 
+    // a HashSet<string>, not a non-generic ICollection
+    public int ClimaxGroupAdded => Items(Get("Plugin.cumGroup")).Count();
+
+    public void ClearClimaxGroup() => Command("group clear");
+
+    public bool CanHearMoan => Has("Plugin.MoanFamilies") && Has("Plugin.MyMoanVoice") && Has("Plugin.MoanTakes") && Has("Plugin.HeadWorld") &&
+                               Has("Plugin.HeardWithin") && Has("Plugin.PlaySound");
+
+    public void HearMoan()
+    {
+        // as slappy's Hear one button, Moans.cs:192-196
+        var me = selfAddress();
+        if (!CanHearMoan || me == 0 || Get("Plugin.MoanFamilies") is not string[] families || Call("Plugin.MyMoanVoice") is not int voice ||
+            voice < 0 || voice >= families.Length) return;
+        var family = families[voice];
+        if (Call("Plugin.MoanTakes", family) is not int takes || takes <= 0) return;
+        var volume = Math.Clamp(GetSetting("MoanVolume") as float? ?? 1f, 0f, 2f);
+        var far = Call("Plugin.HeardWithin", GetSetting("MoanFar", main: true) as float? ?? 0f, 13f) as float? ?? 13f;
+        Call("Plugin.PlaySound", $"{family}_{Random.Shared.Next(1, takes + 1)}", Call("Plugin.HeadWorld", me) as Vector3?, volume, 0f,
+            GetSetting("RoomEcho") is true, true, false, (float?)far);
+    }
+
+    public float? DepthCm(NowRow row)
+    {
+        if (row.Handle is not ValueTuple<nint, nint, int> h || Call("Plugin.DpsInsideNow", h.Item1, h.Item2, h.Item3) is not float metres) return null;
+        return metres * 100f;
+    }
+
     public float DpsSpeed => Get("Plugin.DpsSpeedSet") as float? ?? 1f;
 
     public void SetDpsSpeed(float speed)
@@ -165,13 +193,13 @@ public sealed partial class ReflectionSlappy
         if (PresetList() is not { } list || index < 0 || index >= list.Count) return;
         Set("Plugin.dpsPresetPicked", index);
         Set("Plugin.dpsPresetName", Field(list[index], "DpsPreset.Name") as string ?? "");
-        Call("Plugin.DpsPresetLoad", list[index]);   // also says so in chat
+        WithRealClimaxUi(() => Call("Plugin.DpsPresetLoad", list[index]));   // also says so in chat
     }
 
     public void SavePreset(string name)
     {
         name = name.Trim();
-        if (name.Length == 0 || PresetList() is not { } list || Call("Plugin.DpsPresetSave") is not string values) return;
+        if (name.Length == 0 || PresetList() is not { } list || WithRealClimaxUi(() => Call("Plugin.DpsPresetSave")) is not string values) return;
         var type = list.GetType().GetGenericArguments().FirstOrDefault();
         if (type == null) return;
         try
@@ -285,8 +313,11 @@ public sealed partial class ReflectionSlappy
             var value = p.Field.GetValue(cfg);
             if (p.Index >= 0)
             {
-                if (value is not Array a || p.Index >= a.Length) return null;
-                value = a.GetValue(p.Index);
+                // none there yet: as it comes, like slappy's ResetRead (DpsReset.cs:27-39)
+                var element = p.Field.FieldType.GetElementType();
+                if (value is Array a && p.Index < a.Length && a.GetValue(p.Index) is { } there) value = there;
+                else if (element is { IsClass: true } && element != typeof(string) && element.GetConstructor(Type.EmptyTypes) != null) value = Activator.CreateInstance(element);
+                else return null;
             }
             return p.Sub != null ? value == null ? null : p.Sub.GetValue(value) : value;
         }

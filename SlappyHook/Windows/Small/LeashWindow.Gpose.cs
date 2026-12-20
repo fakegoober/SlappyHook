@@ -18,6 +18,8 @@ public sealed partial class LeashWindow : SmallWindow
     private nint poseHolder, poseLeashed;
     private int poseSide = 1;
     private LeashLook? poseLook;
+    /// <summary>the leash clicked in the list, by who and whom: a new look moves it in slappy's list</summary>
+    private (nint Holder, nint Leashed)? posePicked;
 
     /// <summary>made up characters</summary>
     public bool TestGposeLeash { get; set; }
@@ -28,25 +30,6 @@ public sealed partial class LeashWindow : SmallWindow
 
     private static string NameIn(IReadOnlyList<Person> people, nint actor) => people.FirstOrDefault(p => p.Actor == actor)?.FullName ?? "";
 
-    private void PersonPick(string id, string label, string tip, IReadOnlyList<Person> people, ref nint picked)
-    {
-        Label(label, tip);
-        var name = NameIn(people, picked);
-        var room = ControlWidth - ImGui.GetFrameHeight() - FramePadX * 2;
-        ImGui.SetNextItemWidth(ControlWidth);
-        using (var combo = Combo(id, name.Length == 0 ? Words.PickSomeone : Fit.Phrase("", name, "", room, out _), placeholder: name.Length == 0))
-        {
-            if (combo)
-                foreach (var p in people)
-                    if (ImGui.Selectable(p.FullName + "##" + p.Actor, p.Actor == picked))
-                    {
-                        picked = p.Actor;
-                        if (!Testing) slappy.PoseTarget(p.Actor);   // to see who's who
-                    }
-        }
-        Tip(name.Length > 0 ? name + "\n" + tip : tip);
-    }
-
     private void Gpose()
     {
         var people = PoseCharacters();
@@ -55,14 +38,26 @@ public sealed partial class LeashWindow : SmallWindow
             Dim(Words.PoseTwoNeeded, W);
             return;
         }
-        // the look is in the box at the side
+        var leashes = Testing ? new[] { new PoseLeash(0, 1, 2, 1, 0.8f, new LeashLook("chain", "steel", null), true) } : slappy.PoseLeashes();
+        // a lone one is picked by itself (4.8)
+        var picked = leashes.FirstOrDefault(l => (l.Holder, l.Leashed) == posePicked) ?? (leashes.Count == 1 ? leashes[0] : null);
+        // one look box: the picked leash's, or the new one's while nothing is picked
         GroupHeading(Words.NewPoseLeash, toolsWidth: H + Gap);
         ImGui.SameLine(left + W - H);
-        LookCog(Words.NewPoseLeash + ".");
         poseLook ??= Testing ? new LeashLook("chain", "steel", null) : slappy.NextLook;
-        Subject = new LookSubject(poseLook, l => poseLook = l);
-        PersonPick("##holder", Words.Holder, Words.HolderTip, people, ref poseHolder);
-        PersonPick("##leashed", Words.Leashed, Words.LeashedTip, people, ref poseLeashed);
+        if (picked != null)
+        {
+            LookCog(Words.PoseLeashLookOf(NameIn(people, picked.Holder), NameIn(people, picked.Leashed)));
+            var p = picked;
+            Subject = new LookSubject(p.Look, l => { if (!Testing) slappy.SetPoseLeashLook(p, l); });
+        }
+        else
+        {
+            LookCog(Words.NewPoseLeash + ".");
+            Subject = new LookSubject(poseLook, l => poseLook = l);
+        }
+        PosePick("##holder", Words.Holder, Words.HolderTip, people, ref poseHolder);
+        PosePick("##leashed", Words.Leashed, Words.LeashedTip, people, ref poseLeashed);
         Label(Words.InHand);
         Fit.CheckWidth(Words.InHand + ": " + Words.SideShort[0] + " | " + Words.SideShort[1], SegmentedWidth(Words.SideShort[0], Words.SideShort[1]), ControlWidth);
         Segmented("##inhand", Words.SideShort[0], Words.SideShort[1], ref poseSide);
@@ -71,11 +66,13 @@ public sealed partial class LeashWindow : SmallWindow
         ImGui.SetCursorPosX(left + Col);
         var addW = ButtonWidth(FontAwesomeIcon.Plus, Words.AddLeash);
         if (Button("##addleash", FontAwesomeIcon.Plus, Words.AddLeash, new Vector2(addW, H), enabled: why == null) && !Testing)
+        {
             slappy.AddPoseLeash(poseHolder, poseLeashed, poseSide, poseLook);
+            posePicked = (poseHolder, poseLeashed);
+        }
         Tip(why ?? Words.AddLeashTip);
 
         Line();
-        var leashes = Testing ? new[] { new PoseLeash(0, 1, 2, 1, 0.8f, new LeashLook("chain", "steel", null), true) } : slappy.PoseLeashes();
         GroupHeading(Words.PoseLeashesHeading);
         if (leashes.Count == 0) Dim(Words.NoPoseLeashes, W);
         foreach (var l in leashes)
@@ -90,17 +87,25 @@ public sealed partial class LeashWindow : SmallWindow
             ImGui.SameLine(0, Gap);
             var clipW = l.Moved ? H + Gap : 0;
             var room = W - H - sideW - Gap * 2 - clipW;
-            RowText(Words.PoseLeashLine(NameIn(people, l.Holder), NameIn(people, l.Leashed), room));
+            // click to pick: the length and the look are for this one
+            var line = Words.PoseLeashLine(NameIn(people, l.Holder), NameIn(people, l.Leashed), room);
+            using (ImRaii.PushStyle(ImGuiStyleVar.SelectableTextAlign, new Vector2(0, 0.5f)))
+                if (ImGui.Selectable(line + "##row", l == picked, ImGuiSelectableFlags.None, new Vector2(room, H)))
+                {
+                    picked = l == picked && leashes.Count > 1 ? null : l;
+                    posePicked = picked == null ? null : (picked.Holder, picked.Leashed);
+                }
+            if (leashes.Count > 1) Tip(l == picked ? Words.SceneRowUnpickTip : Words.PoseLeashPickTip);
             if (!l.Moved) continue;
             ImGui.SameLine(left + W - H);
             if (Icon("##clip", FontAwesomeIcon.Link, Words.ClipBackTip, size: H) && !Testing) slappy.ClipBackPoseLeash(l);
         }
         {
             Label(Words.ChainLength, Words.PoseLengthTip);
-            var v = leashes.Count > 0 ? leashes[0].Length * 100 : 100;
-            if (SliderAt("##poselength", ref v, 10, 100, "%.0f %%", ControlWidth, leashes.Count > 0 ? Words.PoseLengthTip : Words.NoPoseLeashes,
-                    enabled: leashes.Count > 0, reset: LengthDefault) && !Testing)
-                slappy.SetPoseLeashLength(v / 100);
+            var v = picked != null ? picked.Length * 100 : 100;
+            if (SliderAt("##poselength", ref v, 10, 100, "%.0f %%", ControlWidth, picked != null ? Words.PoseLengthTip : leashes.Count > 0 ? Words.ScenePickRow : Words.NoPoseLeashes,
+                    enabled: picked != null, reset: LengthDefault) && !Testing && picked != null)
+                slappy.SetPoseLeashLength(picked, v / 100);
             Label(Words.ChainScale, Words.SizeTip);
             var size = Math.Clamp(GetF("LeashChainScale", 1), 0.5f, 2f) * 100;
             if (SliderAt("##posescale", ref size, 50, 200, "%.0f %%", ControlWidth, Words.KeptAfterGpose,
@@ -122,8 +127,15 @@ public sealed partial class LeashWindow : SmallWindow
 
     protected override void MeasureCatalogue()
     {
+        if (Balloons)
+        {
+            MeasureScene(Words.SceneBalloon);
+            return;
+        }
         Fit.CheckWrapped(Words.NewPoseLeash + ".\n" + Words.ShowLook, 320 * S, 3);
         Fit.CheckWrapped(Words.NewPoseLeash + ".\n" + Words.HideLook, 320 * S, 3);
+        Fit.CheckWrapped(Words.PoseLeashLookOf("Alexandrine Delacroix", "Alexandrine Delacroix") + "\n" + Words.ShowLook, 320 * S, 3);
+        foreach (var t in new[] { Words.PoseLeashPickTip, Words.SceneRowUnpickTip, Words.ScenePickRow }) Fit.CheckWrapped(t, 320 * S, 2);
         foreach (var t in new[] { Words.KeptAfterGpose, Words.PoseLengthTip })
             Fit.CheckWrapped(t + "\n" + Words.RightClickReset, 320 * S, 4);
         Fit.Check(Words.NewPoseLeash, W - H - Gap);

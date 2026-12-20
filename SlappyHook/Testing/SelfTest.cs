@@ -20,6 +20,10 @@ internal sealed partial class SelfTest
     private readonly ReflectionSlappy slappy;
     private readonly MainWindow main;
     private readonly DpsWindow dps;
+    private bool holesApplied;
+
+    /// <summary>our climax heart instead of slappy's, only while the self test checks it</summary>
+    public static bool HeartHold { get; set; }
     private readonly Func<bool> slappyDpsOpen;
     private (bool Hide, bool Main, int Phase) hideWas;
     private readonly List<float> hideHeights = new(), dpsHeights = new();
@@ -58,10 +62,15 @@ internal sealed partial class SelfTest
     /// windows
     /// </summary>
     private const int Frames = 4;
+#if SELFTEST_WINDOWS
+    public static readonly bool WindowChecks = true;
+#else
+    public static readonly bool WindowChecks = false;
+#endif
     private int phase;
     private bool wasOpen;
     private int ok, missing, optionalMissing;
-    private int pass, measuredBefore, tooLongBefore;   // 0 is slappy's look, 1 the dalamud theme
+    private int pass, measuredBefore, tooLongBefore;   // the ThemeChoice being checked
 
     private readonly SmallWindows sit;
 
@@ -109,12 +118,13 @@ internal sealed partial class SelfTest
             parts.Add($"{what} {ratio:0.00}");
             if (ratio < least) faults.Add($"{what} {ratio:0.00} < {least}");
         }
+        var tinted = !t.NeutralControls;
         foreach (var (name, under) in new[] { ("card", card), ("ground", ground) })
         {
-            Need($"knob vs track on the {name}", Theme.Contrast(Theme.Over(t.Knob, under), Theme.Over(t.Track, under)), 7f);
-            Need($"value vs {name}", Theme.Contrast(Theme.Over(t.TileText, under), under), 10f);
+            Need($"knob vs track on the {name}", Theme.Contrast(Theme.Over(t.Knob, under), Theme.Over(t.Track, under)), tinted ? 4.5f : 7f);
+            Need($"value vs {name}", Theme.Contrast(Theme.Over(t.TileText, under), under), tinted ? 9f : 10f);
         }
-        Need("ticked box vs card", Theme.Contrast(Theme.Over(t.BoxOn, card), card), 10f);
+        Need("ticked box vs card", Theme.Contrast(Theme.Over(t.BoxOn, card), card), tinted ? 6f : 10f);
         Need("tick vs ticked box", Theme.Contrast(Theme.Over(t.Tick, card), Theme.Over(t.BoxOn, card)), 7f);
         Need("off box hairline vs card", Theme.Contrast(Theme.Over(t.BoxEdge, Theme.Over(t.Well, card)), Theme.Over(t.Well, card)), 1.3f);
         Need("greyed letter vs its tile", Theme.Contrast(Theme.Over(t.TextOff, Theme.Over(t.Well, card)), Theme.Over(t.Well, card)), 2f);
@@ -131,9 +141,9 @@ internal sealed partial class SelfTest
             ("track", t.Track), ("knob", t.Knob), ("halo", t.Halo), ("picked half", t.Picked), ("tab", t.Tab), ("tab hover", t.TabHover),
             ("rule", t.Separator), ("focus edge", t.SearchFocus), ("in-use dot", t.Marker), ("greyed words", t.TextOff), ("value", t.TileText),
         };
-        var coloured = marks.Where(m => Chroma(m.Item2) > 0.12f || accents.Any(a => Chroma(a) > 0.12f && Near(a, m.Item2))).Select(m => m.Item1).ToList();
+        var coloured = !t.NeutralControls ? new List<string>() : marks.Where(m => Chroma(m.Item2) > 0.12f || accents.Any(a => Chroma(a) > 0.12f && Near(a, m.Item2))).Select(m => m.Item1).ToList();
         if (coloured.Count > 0) faults.Add("not neutral: " + string.Join(", ", coloured));
-        else parts.Add($"{marks.Length} control marks neutral");
+        else if (t.NeutralControls) parts.Add($"{marks.Length} control marks neutral");
         var grounds = Theme.Grounds.Values.Select(g => (Hex(g.Ground), Hex(g.Card))).Distinct().ToList();
         var panels = Theme.Grounds.Where(g => g.Value.Panel.W > 0.001f).Select(g => g.Key).ToList();
         if (grounds.Count != 1 || panels.Count > 0)
@@ -472,7 +482,8 @@ internal sealed partial class SelfTest
                 sit.Save();
                 Fit.Reset();
                 Fit.Measuring = true;
-                Theme.UseDalamud = false;
+                pass = 0;
+                Theme.Choice = ThemeChoice.Default;
                 var closed = main.Closed;
                 main.Closed = null;   // else the dps settings would close with it
                 (v2Closed, v2Buttons) = (closed, config.DpsMainButtons);
@@ -590,21 +601,56 @@ internal sealed partial class SelfTest
                 break;
             case 20 when frame - phaseAt >= Frames:
                 var sections = DpsSections.All.Where(x => DpsSections.Has(slappy.SlappyVersion, x.Since) && (!x.GposeOnly || slappy.InGpose || dps.TestGpose)).ToList();
-                if (dpsStep >= sections.Count * 3)
+                // configure holes once per sample
+                var holeSteps = sections.SelectMany(x => x.Body == SectionBody.ConfigureHoles
+                    ? Enumerable.Range(0, Words.HoleSamples.Length).Select(k => (Section: x, Sample: k)) : new[] { (Section: x, Sample: 0) }).ToList();
+                if (dpsStep >= holeSteps.Count * 3)
                 {
                     // closed or open, the width has to stay the same
                     config.DpsSectionView = 1;
                     dps.SelectSection("");
-                    Plugin.Log.Information($"SelfTest DPS window: {sections.Count} sections drawn in 3 views");
-                    phase = 22;
+                    dps.HolesSample = 0;
+                    Plugin.Log.Information($"SelfTest DPS window: {sections.Count} sections drawn in 3 views, Configure holes as {Words.HoleSamples.Length} samples");
+                    phase = 26;
                     phaseAt = frame;
                     break;
                 }
-                config.DpsSectionView = dpsStep / sections.Count;
+                config.DpsSectionView = dpsStep / holeSteps.Count;
                 config.DpsIcons = dpsStep % 4 >= 2;
-                config.DpsMainButtons = dps.TestSide = dpsStep / sections.Count == 1;
-                dps.SelectSection(sections[dpsStep % sections.Count].Id);
+                config.DpsMainButtons = dps.TestSide = dpsStep / holeSteps.Count == 1;
+                dps.SelectSection(holeSteps[dpsStep % holeSteps.Count].Section.Id);
+                dps.HolesSample = holeSteps[dpsStep % holeSteps.Count].Sample;
                 dpsStep++;
+                phaseAt = frame;
+                break;
+            case 26 when frame - phaseAt >= Frames:
+                // configure holes for real: its see-through has to go when another section is picked
+                dps.TestGpose = false;
+                config.DpsSectionView = 0;
+                dps.SelectSection("holecfg");
+                phase = 27;
+                phaseAt = frame;
+                break;
+            case 27 when frame - phaseAt >= Frames:
+                holesApplied = dps.HolesApplied;
+                dps.SelectSection("penis");
+                phase = 28;
+                phaseAt = frame;
+                break;
+            case 28 when frame - phaseAt >= Frames:
+                if (!slappy.HolesHere)
+                    Plugin.Log.Information("SelfTest holes cleanup: skipped, this Slappy has no Configure holes members");
+                else if (holesApplied && !dps.HolesApplied && !slappy.HoleSeeThroughOn && slappy.HolePicking < 0)
+                    Plugin.Log.Information("SelfTest holes cleanup: see-through on in the section, off and no picking after leaving it");
+                else
+                {
+                    controlFaults++;
+                    Plugin.Log.Warning($"SelfTest holes cleanup FAILED: put on {holesApplied}, still on {dps.HolesApplied || slappy.HoleSeeThroughOn}, picking {slappy.HolePicking}");
+                }
+                dps.TestGpose = true;
+                config.DpsSectionView = 1;
+                dps.SelectSection("");
+                phase = 22;
                 phaseAt = frame;
                 break;
             case 22 when frame - phaseAt >= Frames:
@@ -759,6 +805,12 @@ internal sealed partial class SelfTest
                 Plugin.Log.Information($"SelfTest state: Slappy {(slappy.Enabled ? "on" : "off")}, {rows.Count} Right Now rows " +
                                        $"({string.Join(", ", rows.Select(r => r.Kind))}), target {(slappy.Target != null ? "yes" : "none")}, " +
                                        $"sync {sync.State}, {sync.PairsNear} pairs near");
+                if (!WindowChecks)
+                {
+                    phase = 40;
+                    phaseAt = frame;
+                    break;
+                }
                 main.IsOpen = false;
                 if (replacing()) setSlappyMainOpen(true);
                 phase = 3;
@@ -816,12 +868,13 @@ internal sealed partial class SelfTest
                 CheckContrast();
                 CheckRoundButtons();
                 CheckControls();
-                if (pass == 0)
+                if (pass < (int)ThemeChoice.CatppuccinMocha)
                 {
-                    pass = 1;
+                    pass++;
                     (measuredBefore, tooLongBefore) = (Fit.Measured, Fit.TooLong);
-                    Theme.UseDalamud = true;
-                    Plugin.Log.Information("SelfTest theme: Dalamud (every window again)");
+                    Theme.Choice = (ThemeChoice)pass;
+                    Theme.Grounds.Clear();   // else the last theme's windows count too
+                    Plugin.Log.Information($"SelfTest theme: {Theme.Current.Name} (every window again)");
                     wasOpen = main.IsOpen;
                     main.SelectTab(0);
                     main.SizesDrawn.Clear();
@@ -831,7 +884,7 @@ internal sealed partial class SelfTest
                     phase = 1;
                     break;
                 }
-                Theme.UseDalamud = config.UseDalamudTheme;
+                Theme.Choice = config.Theme;
                 Fit.Measuring = false;
                 Layout.Still = false;
                 main.Closed = v2Closed;

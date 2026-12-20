@@ -193,13 +193,8 @@ public sealed partial class DpsWindow
             var x = ImGui.GetCursorPosX();
             Gui.Txt(Fit.Phrase(before, row.Who?.First ?? "", after, width, out _));
             ImGui.SetCursorPosX(x);
-            var value = rate.Value;
-            using (ImRaii.Disabled(off || Debugging))
-            {
-                if (Bar("##rate", "", ref value, rate.Min, rate.Max, Words.PerMinute, width)) slappy.SetRate(row, value);
-                if (rate.Mine && ImGui.IsItemClicked(ImGuiMouseButton.Right)) slappy.ResetRate(row);
-            }
-            Tip(Words.RateTip(row.Who?.First, rate.Mine));
+            // no wheel here, it scrolls the settings
+            DpsRow.RateBar(slappy, row, rate, width, off || Debugging, wheel: false);
         }
         ImGui.Dummy(new Vector2(1, 0));
     }
@@ -243,8 +238,14 @@ public sealed partial class DpsWindow
             drawer.Measure(DpsSections.All.SelectMany(s => s.Controls).Concat(unknown), w);
             grab.Measure(w);
             gpose.Measure(w);
+            holes.Measure(w);
         }
         Fit.Check(Words.SearchDps, SearchRoom(AreaW - CardPad * 2 - 2 * (H + Gap)));
         DpsRow.MeasureMenu();
+        var longest = DpsSections.All.Select(s => s.Name).OrderByDescending(Fit.Width).First();
+        Fit.CheckWrapped(Words.SectionResetTip(longest), 320 * S, 2);
+        foreach (var t in new[] { Words.SectionResetDangleGpose, Words.AlreadyDefault, Words.MissingFeature, Words.CantUndo })
+            Fit.CheckWrapped(t, 320 * S, 2);
+        Fit.CheckWidth("section reset ask", Fit.Width(Words.SectionResetAsk(longest)), 480 * S);
     }
 }

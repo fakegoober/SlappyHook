@@ -13,8 +13,8 @@ public sealed record ToyState(bool Running, bool Connected, string Status, IRead
 
 public sealed record Job(uint Id, string Short, string Name);
 
-/// <summary>Part is slappy's spot index, Inside the depth in metres if known</summary>
-public sealed record PosePair(int Index, nint Giver, nint Receiver, int Place, float? Inside);
+/// <summary>Part is slappy's spot index, Inside the depth in metres if known. Kind: 0 as it comes, 1 in the pussy, 2 in the ass (a mouth: a rimjob)</summary>
+public sealed record PosePair(int Index, nint Giver, nint Receiver, int Place, float? Inside, int Kind = 0);
 
 /// <summary>Length is 0.1 to 1. Moved: the clip was put somewhere else</summary>
 public sealed record PoseLeash(int Index, nint Holder, nint Leashed, int Side, float Length, LeashLook Look, bool Moved);
@@ -37,6 +37,9 @@ public partial interface ISlappy
     /// <summary>null before connecting</summary>
     string? SyncCode { get; }
     string SyncProblem { get; }
+    // slappy switched part of itself off and says why, empty while all is well
+    string HookProblem { get; }
+    string WalkProblem { get; }
 
     // "Alt + K", or "Not set" for 0
     string KeyLabel(int combo);
@@ -151,7 +154,10 @@ public partial interface ISlappy
     void RemovePoseLeash(PoseLeash leash);
     void SetPoseLeashSide(PoseLeash leash, int side);
     void ClipBackPoseLeash(PoseLeash leash);
-    void SetPoseLeashLength(float length);
+    /// <summary>that one leash's own, as slappy's rows</summary>
+    void SetPoseLeashLength(PoseLeash leash, float length);
+    /// <summary>added again with the look, as slappy does (it keeps its length)</summary>
+    void SetPoseLeashLook(PoseLeash leash, LeashLook look);
 
     // read once, then cleared
     SettingsAsk TakeSettingsAsk();

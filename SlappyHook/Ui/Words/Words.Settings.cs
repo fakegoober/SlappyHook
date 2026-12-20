@@ -365,13 +365,47 @@ public static partial class Words
     public const string PoseDepthTip = "How deep it is now.";
     public const string PoseClearAll = "Clear all";
     public const string Add = "Add";
-    public static readonly (int Index, string Name)[] PosePlaces =
+    /// <summary>
+    /// what gpose can pose, read as "receiver's [name] with giver": slappy's spot, the kind (1 in the pussy, 2 in the
+    /// ass, a mouth's 2 a rimjob) and what it does. slappy's own list: OptionsWindow.cs:178
+    /// </summary>
+    /// <summary>
+    /// gpose: the receiver's place first, then what of the giver's goes there. slappy's place and kind (GposeActions.cs:18-33)
+    /// </summary>
+    public static readonly (int Place, int Kind, string Name, string Group)[] PoseActs =
     {
-        (0, "Pussy"), (2, "Mouth"), (1, "Ass"), (5, "Breasts"), (3, "Left hand"), (4, "Right hand"),
+        (0, 0, "Pussy", "Penis"), (2, 0, "Mouth", "Penis"), (1, 0, "Ass", "Penis"), (5, 0, "Breasts", "Penis"),
+        (3, 0, "Left hand", "Strokes"), (4, 0, "Right hand", "Strokes"),
+        (3, 1, "Pussy, left hand", "Fingers"), (4, 1, "Pussy, right hand", "Fingers"), (3, 2, "Ass, left hand", "Fingers"), (4, 2, "Ass, right hand", "Fingers"),
+        (2, 2, "Ass, tongue", "Tongue"),
     };
 
+    public static string PoseActTip(int act, string receiver, string giver)
+    {
+        var (place, kind, name, _) = PoseActs[act];
+        var hand = place == 3 ? "left hand" : "right hand";
+        var hole = kind == 1 ? "pussy" : "ass";
+        var s = (place, kind) switch
+        {
+            (0 or 1, 0) => $"{giver}'s penis in {receiver}'s {name.ToLowerInvariant()}.",
+            (2, 0) => $"{receiver}'s mouth on {giver}'s penis.",
+            (5, 0) => $"{giver}'s penis between {receiver}'s breasts.",
+            (_, 0) => $"{receiver}'s {hand} strokes {giver}, or fingers them if there is nothing to stroke.",
+            (2, _) => $"{giver}'s tongue on {receiver}'s ass.",
+            _ => $"{giver}'s {hand} fingers {receiver}'s {hole}.",
+        };
+        return char.ToUpperInvariant(s[0]) + s[1..];
+    }
+
+    public const string GposeOpensWindow = "In GPose: opens its window, to put it between two characters.";
+    public const string GposeOthersNote = "Carry, hold hands, leash and balloon are in their own windows.";
+    public const string TheReceiver = "the receiver";
+    public const string TheGiver = "the giver";
+    public const string PoseMoveTip = "Right-click: move it to another spot.";
+    public const string PoseMoveHeading = "Move to";
+
     /// <summary>only the names get cut</summary>
-    public static float PoseLineNeed => Fit.Width(Fit.ShortestName + $"'s right hand {PosesWith} " + Fit.ShortestName);
+    public static float PoseLineNeed => Fit.Width(Fit.ShortestName + $"'s pussy, right hand {PosesWith} " + Fit.ShortestName);
 
     public static string PoseLine(string receiver, string place, string giver, float room)
     {
@@ -405,6 +439,8 @@ public static partial class Words
     public const string AddLeashTip = "Between the same two again: that leash changes to this one.";
     public const string PoseLeashesHeading = "Leashes in GPose";
     public const string NoPoseLeashes = "No leashes in GPose yet.";
+    public static string PoseLeashLookOf(string holder, string leashed) => $"Look of {holder}'s leash on {leashed}.";
+    public const string PoseLeashPickTip = "Click to pick it: the length and the look are for this one.";
     public const string TakeOffPoseLeash = "Take this leash off.";
     public static readonly string[] SideShort = { "Left", "Right" };
     public const string PoseSideTip = "The hand it is in. Click for the other.";

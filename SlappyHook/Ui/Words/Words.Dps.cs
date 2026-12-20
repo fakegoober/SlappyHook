@@ -19,6 +19,19 @@ public static partial class Words
     public const string Speed = "Speed";
     public const string SpeedTip = "Right-click: back to 100%. Scroll: 5% steps.";
     public const string SpeedNeedsDps = "Start a DPS first.";
+    public const string SpeedGposeTip = "Every DPS posed here goes at this speed.";
+    public const string SpeedNeedsPose = "Pose a DPS first.";
+    public static string DepthNow(float cm) => $"{cm.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)} cm deep now.";
+    public const string SectionReset = "Back to defaults";
+    public static string SectionResetAsk(string section) => $"Put everything in {section} back to default?";
+    public const string SectionResetYes = "Reset";
+    public const string SectionResetDangleGpose = "Pick You in the GPose section first. This window shows your own.";
+    public static string SectionResetTip(string section) => $"Puts everything in {section} back to Slappy's defaults.";
+    public const string MissingFeature = "This Slappy version doesn't have this.";
+    public static string ClimaxGroupClear(int n) => $"Take everyone out ({n})";
+    public const string ClimaxGroupEmpty = "You haven't added anyone.";
+    public const string ClimaxGroupClearWho = "Takes out everyone you added. Someone who added you stays until they take you out.";
+    public const string ClimaxGroupClearTip = "Right-click: take everyone out.";
     public const string RestartAnimationsTip = "Restarts everyone's DPS animations nearby together, back in step. Only on your screen.";
     public const string RestartNeedsDps = "Nobody near you is in a DPS.";
     public const string AdjustPosition = "Adjust position";
@@ -80,6 +93,54 @@ public static partial class Words
     public const string ConfigureHolesNote = "Where your pussy, ass and mouth are, set on your character.";
     public const string OpenConfigureHoles = "Open Configure holes";
     public const string OpenConfigureHolesTip = "Opens Slappy's Configure holes window.";
+
+    // configure holes, drawn here. slider names are slappy's, in DpsHoles.cs
+    public const string HolePlace = "Place";
+    public static readonly string[] HolePlaces = { "Pussy", "Mouth", "Ass" };
+    public const string HolePlaceTip = "On the character: a dot for the start, a small dot for the middle, a ring for the end.\nYour pairs get your spots.";
+    public static string HoleSet(string? who) => who == null ? "Set it on your character" : $"Set it on {who}";
+    public static string HoleClick(string? who) => who == null ? "Click it on your character" : $"Click it on {who}";
+    public const string HoleSetTip = "Then click the spot on the character. Esc or a second click cancels.";
+    public const string HoleReset = "Reset to default";
+    public const string HoleNothingToUndo = "Nothing to undo.";
+    public static string HoleUndo(string what) => $"Undo: {what}";
+    public static string HoleClicked(string place) => $"{place} set by clicking";
+    public static string HoleWasReset(string place) => $"{place} reset";
+    public static string HolePositionsLoaded(string name) => $"{name} loaded";
+    public const string SeeThrough = "See-through";
+    public const string SeeThroughTip = "The character, faded while you're here. Only you see it.";
+    public const string HoleToyTip = "A toy only you see. Where it goes is set in Test toy.";
+    public const string HoleLalafell = "The dynamic penetration system isn't available to Lalafell.";
+    public const string HoleStart = "Start (the opening)";
+    public const string HoleMiddle = "Middle (as deep as it goes)";
+    public static string HoleEnd(bool mouth) => mouth ? "End (from the neck)" : "End (from the spine's middle)";
+    public const string HolePresetNone = "Load positions";
+    public const string HolePresetEmpty = "No positions saved yet.";
+    public const string SaveHolePreset = "Save positions";
+    public const string HolePresetTaken = "Positions with this name are saved. Saving replaces them.";
+    public static string DeleteHolePresetTip(string name) => $"Delete the positions {name}";
+    public static string DeleteHolePresetAsk(string name) => $"Delete the positions {name}? This can't be undone.";
+    public const string HolePresetsMissing = "This Slappy version's saved positions can't be reached here.";
+    // the climax heart, ours instead of slappy's
+    public const string HeartName = "Climax";
+    public const string HeartClimaxTip = "In a DPS, everyone in it with you climaxes. Otherwise you do.";
+    public const string HeartIdleTip = "Nothing going on to climax from. Its buttons still work.";
+    public const string HeartWaitTip = "Wait for the ring to run out.";
+    public const string HeartActorControl = "Actor control: the actor you control comes.";
+    public const string HeartWheelTip = "Mouse wheel: DPS speed.";
+    public const string HeartMoveTip = "Drag to move it.";
+    public const string HeartKeysTip = "Right-click: key and command.";
+    public const string HeartCumTip = "Cum\nJust you.";
+    public const string HeartSquirtTip = "Squirt\nJust you.";
+    public const string HeartSettingsTip = "Settings\nOpens the DPS window.";
+    public const string HeartCleanTip = "Clean up\nTakes the cum off you.";
+    public const string HeartPushTip = "Push out\nWhat came inside you runs out.";
+    public const string HeartCleanAllTip = "Clean all\nTakes away all the cum on your screen.";
+    public const string HeartMilkTip = "Shoot milk";
+    public const string HeartAimTip = "Aimed cum\nThen click where it lands.";
+    public const string HeartNothingYet = "Nothing to do yet.";
+
+    public static readonly string[] HoleSamples = { "Pussy set", "Mouth picking", "Undo available", "GPose actor", "Lalafell", "No positions saved", "Old Slappy" };
 
     public const string ShowSectionsAsLabel = "Show settings as";
 

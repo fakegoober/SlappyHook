@@ -14,9 +14,11 @@ public static class ResetMenu
     public static readonly Dictionary<string, string> Drawn = new();
 
     /// <summary>call after the slider. true when reset was picked</summary>
-    public static bool Draw(string id, string value, ResetTo reset)
+    public static bool Draw(string id, string value, ResetTo reset) => Draw(id, value, SettingsDrawer.Show(reset.Format, reset.Value));
+
+    /// <summary>for ticks and lists: value and shown are what the control shows now and at the default</summary>
+    public static bool Draw(string id, string value, string shown)
     {
-        var shown = SettingsDrawer.Show(reset.Format, reset.Value);
         var atDefault = value == shown;
         Drawn[id] = shown;
         var popupId = "##resetmenu" + id;

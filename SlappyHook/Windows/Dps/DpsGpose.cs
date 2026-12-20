@@ -17,7 +17,8 @@ public sealed class DpsGpose
     private readonly ISlappy slappy;
     private readonly SettingsDrawer drawer;
     private nint giver, receiver;
-    private int place;
+    /// <summary>in <see cref="Words.PoseActs"/></summary>
+    private int act;
 
     /// <summary>made up characters</summary>
     public bool Testing { get; set; }
@@ -37,12 +38,68 @@ public sealed class DpsGpose
         ? new[] { new Person(1, "Alexandria Moonwhisper"), new Person(2, "Kiri Tsukishiro") }
         : slappy.PoseCharacters();
 
+    /// <summary>the actor whose settings are edited, null for you</summary>
+    public string? EditingName() =>
+        Testing || !slappy.SceneMode || slappy.PoseEditing == 0 ? null : NameIn(Characters(), slappy.PoseEditing) is { Length: > 0 } n ? n : null;
+
     private static string NameIn(IReadOnlyList<Person> people, nint actor) =>
         people.FirstOrDefault(p => p.Actor == actor)?.FullName ?? "";
 
     private float NameWidth(float width) => MathF.Min(150 * S, MathF.Min(
         width - Fit.Width(Words.PosesWith) - Gap * 2 - ButtonWidth(null, Words.Add),
-        width - 2 * S - Fit.Width("'s") - Gap - SettingsDrawer.ComboWidth(Words.PosePlaces.Select(p => p.Name))));
+        width - 2 * S - Fit.Width("'s") - Gap - ActsWidth));
+
+    private static float ActsWidth => SettingsDrawer.ComboWidth(Words.PoseActs.Select(a => a.Name));
+
+    /// <summary>null if this slappy can pose it</summary>
+    public static string? ActWhy(ISlappy s, int act) => Words.PoseActs[act].Kind != 0 && !s.CanPoseKinds ? Words.MissingFeature : null;
+
+    /// <summary>the sentence is "receiver's [act] with giver": the place named first is always the receiver's</summary>
+    public static void AddAct(ISlappy s, nint giver, nint receiver, int act)
+    {
+        var a = Words.PoseActs[act];
+        if (a.Kind == 0) s.AddPose(giver, receiver, a.Place);
+        else if (a.Place == 2) s.AddPoseRim(giver, receiver);
+        else s.AddPoseHand(giver, receiver, a.Place - 3, a.Kind);
+    }
+
+    /// <summary>
+    /// slappy lists a hand or mouth as (the one touched, whose hand or mouth). a stroke or a mouth on a penis names the hand or mouth's
+    /// owner first, fingers and the tongue the one touched
+    /// </summary>
+    public static nint Whose(PosePair p) => p.Kind > 0 ? p.Giver : p.Receiver;
+    public static nint Other(PosePair p) => p.Kind > 0 ? p.Receiver : p.Giver;
+
+    public static int ActOf(PosePair p)
+    {
+        var i = Array.FindIndex(Words.PoseActs, a => a.Place == p.Place && a.Kind == p.Kind);
+        return i >= 0 ? i : Math.Max(0, Array.FindIndex(Words.PoseActs, a => a.Place == p.Place));
+    }
+
+    /// <summary>the acts list, greyed where this slappy can't. true when one was picked</summary>
+    public static bool ActItems(ISlappy s, ref int picked, string receiver, string giver, int? exceptCurrent = null)
+    {
+        var changed = false;
+        string? group = null;
+        for (var i = 0; i < Words.PoseActs.Length; i++)
+        {
+            // small dim headings: penis, strokes, fingers, tongue
+            if (Words.PoseActs[i].Group != group)
+            {
+                if (group != null) ImGui.Separator();
+                group = Words.PoseActs[i].Group;
+                Gui.TxtDim(group);
+            }
+            var why = ActWhy(s, i);
+            using (ImRaii.Disabled(why != null))
+                if (ImGui.Selectable(Words.PoseActs[i].Name + "##act" + i, i == picked) && i != exceptCurrent) { picked = i; changed = true; }
+            Tip(why ?? ActTip(i, receiver, giver));
+        }
+        return changed;
+    }
+
+    public static string ActTip(int act, string receiver, string giver) =>
+        Words.PoseActTip(act, receiver.Length > 0 ? receiver : Words.TheReceiver, giver.Length > 0 ? giver : Words.TheGiver);
 
     private bool Narrow(float width) => (NameWidth(width) < 130 * S || Words.PoseLineNeed > width - H - Gap * 2 - Fit.Width("00.0 cm") - Pad);
 
@@ -76,6 +133,7 @@ public sealed class DpsGpose
             return;
         }
         Note(Words.PoseIntro, width);
+        Note(Words.GposeOthersNote, width);
         // too narrow, so each on its own line
         var narrow = Narrow(width);
         var nameW = narrow ? width : NameWidth(width);
@@ -87,14 +145,14 @@ public sealed class DpsGpose
             RowText("'s");
             ImGui.SameLine(0, Gap);
         }
-        var placeW = narrow ? width : SettingsDrawer.ComboWidth(Words.PosePlaces.Select(p => p.Name));
+        var placeW = narrow ? width : ActsWidth;
         ImGui.SetNextItemWidth(placeW);
-        using (var combo = Gui.Combo("##place", Words.PosePlaces.First(p => p.Index == place).Name))
+        act = Math.Clamp(act, 0, Words.PoseActs.Length - 1);
+        using (var combo = Gui.Combo("##place", Words.PoseActs[act].Name))
         {
-            if (combo)
-                foreach (var (index, name) in Words.PosePlaces)
-                    if (ImGui.Selectable(name, index == place)) place = index;
+            if (combo) ActItems(slappy, ref act, NameIn(people, receiver), NameIn(people, giver));
         }
+        Tip(ActTip(act, NameIn(people, receiver), NameIn(people, giver)));
         if (narrow) Gui.TxtDim(Words.PosesWith);
         else
         {
@@ -104,14 +162,14 @@ public sealed class DpsGpose
         if (PersonCombo("##giver", people, ref giver, nameW) && !NoWrites) slappy.PoseTarget(giver);
         Tip(Words.PoseGiverTip);
         if (!narrow) ImGui.SameLine(0, Gap);
-        var hand = place is 3 or 4;
+        var hand = Words.PoseActs[act].Place is 3 or 4;
         var known = people.Any(p => p.Actor == giver) && people.Any(p => p.Actor == receiver);
-        string? why = !known ? Words.PosePickBoth : giver == receiver && !hand ? Words.PoseSameOnlyHands : null;
+        string? why = !known ? Words.PosePickBoth : giver == receiver && !hand ? Words.PoseSameOnlyHands : ActWhy(slappy, act);
         var addW = ButtonWidth(null, Words.Add);
-        if (Button("##add", null, Words.Add, new Vector2(addW, H), enabled: why == null) && !NoWrites) slappy.AddPose(giver, receiver, place);
+        if (Button("##add", null, Words.Add, new Vector2(addW, H), enabled: why == null) && !NoWrites) AddAct(slappy, giver, receiver, act);
         Tip(why ?? Words.PoseAddTip);
 
-        var poses = Testing ? new[] { new PosePair(0, 1, 2, 0, 0.123f), new PosePair(1, 2, 1, 3, null) } : slappy.Poses();
+        var poses = Testing ? new[] { new PosePair(0, 1, 2, 0, 0.123f), new PosePair(1, 2, 1, 3, null, 1), new PosePair(2, 1, 2, 2, null, 2) } : slappy.Poses();
         ImGui.Dummy(new Vector2(1, Gap));
         if (poses.Count == 0)
         {
@@ -129,14 +187,15 @@ public sealed class DpsGpose
             {
                 // whose and where, then who
                 var x = ImGui.GetCursorPosX();
-                RowText(Fit.Phrase("", NameIn(people, p.Receiver), "'s " + PlaceWord(p.Place), width - H - Gap, out var cut1));
-                if (cut1) Tip(NameIn(people, p.Receiver));
+                RowText(Fit.Phrase("", NameIn(people, Whose(p)), "'s " + PlaceWord(p), width - H - Gap, out var cut1));
+                if (cut1) Tip(NameIn(people, Whose(p)));
                 ImGui.SetCursorPosX(x);
-                RowText(Fit.Phrase("with ", NameIn(people, p.Giver), "", room, out var cut2), dim: true);
-                if (cut2) Tip(NameIn(people, p.Giver));
+                RowText(Fit.Phrase("with ", NameIn(people, Other(p)), "", room, out var cut2), dim: true);
+                if (cut2) Tip(NameIn(people, Other(p)));
             }
-            else RowText(Words.PoseLine(NameIn(people, p.Receiver), PlaceWord(p.Place), NameIn(people, p.Giver), room));
-            if (p.Inside is { } inside && p.Place is not (3 or 4))
+            else RowText(Words.PoseLine(NameIn(people, Whose(p)), PlaceWord(p), NameIn(people, Other(p)), room));
+            MoveMenu(p, people);
+            if (p.Inside is { } inside && p.Place is not (3 or 4) && !(p.Place == 2 && p.Kind == 2))
             {
                 ImGui.SameLine(width - depthW + Gap);
                 RowText($"{inside * 100f:0.0} cm", dim: true);
@@ -148,7 +207,25 @@ public sealed class DpsGpose
         if (Button("##clear", null, Words.PoseClearAll, new Vector2(clearW, H)) && !NoWrites) slappy.ClearPoses();
     }
 
-    private static string PlaceWord(int place) => Words.PosePlaces.FirstOrDefault(p => p.Index == place).Name?.ToLowerInvariant() ?? "";
+    private static string PlaceWord(PosePair p) => Words.PoseActs[ActOf(p)].Name.ToLowerInvariant();
+
+    /// <summary>right-click a row: the same two, another spot. taken apart and posed again, as slappy has no move</summary>
+    private void MoveMenu(PosePair p, IReadOnlyList<Person> people)
+    {
+        Tip(ActTip(ActOf(p), NameIn(people, Whose(p)), NameIn(people, Other(p))) + "\n" + Words.PoseMoveTip);
+        if (ImGui.IsItemHovered() && ImGui.IsMouseClicked(ImGuiMouseButton.Right)) ImGui.OpenPopup("##move");
+        using var popup = ImRaii.Popup("##move");
+        if (!popup) return;
+        Gui.TxtDim(Words.PoseMoveHeading);
+        var now = ActOf(p);
+        var to = now;
+        if (!ActItems(slappy, ref to, NameIn(people, Whose(p)), NameIn(people, Other(p)), now) || NoWrites) return;
+        var hand = Words.PoseActs[to].Place is 3 or 4;
+        if (p.Giver == p.Receiver && !hand) return;
+        // through the same add as the Add button, so no old finger or tongue kind stays behind
+        slappy.RemovePose(p.Index);
+        AddAct(slappy, Other(p), Whose(p), to);
+    }
 
     private static void Note(string text, float width)
     {
@@ -213,16 +290,22 @@ public sealed class DpsGpose
         var nameW = narrow ? width : NameWidth(width);
         var lines = 5;
         Fit.CheckWrapped(Words.PoseIntro, width, lines);
+        Fit.CheckWrapped(Words.GposeOthersNote, width, 2);
         Fit.CheckWrapped(Words.PoseOutside, width, lines);
         Fit.CheckWrapped(Words.PoseTwoNeeded, width, lines);
         Fit.Check(Words.PickSomeone, nameW - ImGui.GetFrameHeight() - FramePadX * 2);
-        var placeW = SettingsDrawer.ComboWidth(Words.PosePlaces.Select(p => p.Name));
+        var placeW = ActsWidth;
         if (!narrow) Fit.CheckWidth("GPose: [name]'s [place]", nameW + 2 * S + Fit.Width("'s") + Gap + placeW, width);
         if (!narrow) Fit.CheckWidth("GPose: with [name] [Add]", Fit.Width(Words.PosesWith) + Gap + nameW + Gap + ButtonWidth(null, Words.Add), width);
         var depthW = Fit.Width("00.0 cm") + Pad;
         Fit.Phrase("", "Alexandria Moonwhisper", "", width - H - Gap * 2 - depthW, out _);
-        if (narrow) Fit.Phrase("", "Alexandria Moonwhisper", "'s right hand", width - H - Gap, out _);
-        else Words.PoseLine("Alexandria Moonwhisper", "right hand", "Alexandria Moonwhisper", width - H - Gap * 2 - depthW);
+        if (narrow) Fit.Phrase("", "Alexandria Moonwhisper", "'s pussy, right hand", width - H - Gap, out _);
+        else Words.PoseLine("Alexandria Moonwhisper", "pussy, right hand", "Alexandria Moonwhisper", width - H - Gap * 2 - depthW);
+        for (var i = 0; i < Words.PoseActs.Length; i++)
+        {
+            Fit.CheckWrapped(ActTip(i, "Alexandria Moonwhisper", "Alexandria Moonwhisper") + "\n" + Words.PoseMoveTip, 320 * S, 4);
+            Fit.CheckWrapped(ActTip(i, "", ""), 320 * S, 3);
+        }
         Fit.Check(Words.PoseNone, width);
         Fit.Check(Words.PoseClearAll, width - Pad * 2);
         Fit.CheckWidth("Settings for: [You] [icon]", Fit.Width(Words.SettingsFor) + Gap * 2 + WhoLeast + H, width);

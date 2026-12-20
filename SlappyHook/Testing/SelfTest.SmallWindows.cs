@@ -145,10 +145,11 @@ internal sealed partial class SelfTest
             State("Status window", () => { statusWas = Status!.IsOpen; Status.IsOpen = true; });
             State("Status window closed", () => Status!.IsOpen = statusWas);
             DebugWindow(dangle);
+            HeartSteps();
             DebugSteps(main);
-            if (!replacing)
+            if (!replacing || !SelfTest.WindowChecks)
             {
-                Plugin.Log.Information("SelfTest catch skipped (situational): Replace Slappy's windows is off.");
+                Plugin.Log.Information("SelfTest catch skipped (situational): window checks not asked for, or Replace Slappy's windows is off.");
                 return;
             }
             // slappy closes its empty windows itself, so check right after opening
@@ -158,7 +159,7 @@ internal sealed partial class SelfTest
                          ("###GrabbySlappyLeashPick", leash, "Which leash?"), ("###GrabbySlappyLeashes", leash, "Leashes"),
                          ("###GrabbySlappyBalloons", (Dalamud.Interface.Windowing.Window?)Balloon ?? leash, "Balloons"), ("###GrabbySlappyCarry", carry, "Carrying"),
                          ("###GrabbySlappyHoldHands", hold, "Holding hands"), ("###GrabbySlappyDangle", dangle, "Loose Limbs"),
-                         ("###GrabbySlappyOptions", main, "Settings"),
+                         ("###GrabbySlappyOptions", main, "Settings"), ("###GrabbySlappyDpsConfig", (Dalamud.Interface.Windowing.Window?)Dps ?? main, "Configure Holes"),
                      })
             {
                 now.Add(() =>
@@ -196,7 +197,43 @@ internal sealed partial class SelfTest
 
         public LeashWindow? Balloon { get; set; }
         public StatusWindow? Status { get; set; }
+        public HeartOverlay? Heart { get; set; }
         public int DebugFaults;
+
+        /// <summary>our climax heart: its samples, then holding slappy's off and giving it back</summary>
+        private void HeartSteps()
+        {
+            if (Heart is not { } heart) return;
+            var before = 0;
+            steps.Add(() => { before = heart.Drawn; HeartOverlay.Measure(); });
+            for (var i = 0; i < HeartOverlay.Samples.Length; i++)
+            {
+                var at = i;
+                steps.Add(() => heart.Sample = at);
+            }
+            steps.Add(() =>
+            {
+                heart.Sample = null;
+                var n = heart.Drawn - before;
+                if (n >= HeartOverlay.Samples.Length) Plugin.Log.Information($"SelfTest heart: {HeartOverlay.Samples.Length} samples drawn ({string.Join(", ", HeartOverlay.Samples)})");
+                else DebugFault($"FAILED: heart samples drawn {n} of {HeartOverlay.Samples.Length}");
+            });
+            object? fieldWas = null;
+            var realWas = false;
+            var held = "";
+            steps.Add(() => { fieldWas = slappy.GetSetting("ClimaxUi", true); realWas = slappy.ClimaxUiShown; SelfTest.HeartHold = true; });
+            steps.Add(() =>
+            {
+                held = slappy.HeartTaken && slappy.GetSetting("ClimaxUi", true) is false && slappy.ClimaxUiShown == realWas ? "" : "not held";
+                SelfTest.HeartHold = false;
+            });
+            steps.Add(() =>
+            {
+                var back = !slappy.HeartTaken && Equals(slappy.GetSetting("ClimaxUi", true), fieldWas);
+                if (held == "" && back) Plugin.Log.Information($"SelfTest heart hold: Slappy's Climax UI held off while ours shows, back to {fieldWas} after");
+                else DebugFault($"FAILED: heart hold {held} {(back ? "" : $"not given back ({slappy.GetSetting("ClimaxUi", true)}, was {fieldWas})")}");
+            });
+        }
 
         private void DebugFault(string what)
         {

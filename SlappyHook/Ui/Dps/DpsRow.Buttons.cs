@@ -257,6 +257,9 @@ public sealed partial class DpsRow
 
     private void SpeedBar(float width, bool off, bool inDps)
     {
+        // in gpose slappy's speed is every posed dps's (DpsSpeed.cs:28), and those aren't rows of yours
+        var posed = slappy.InGpose;
+        if (posed) inDps = slappy.AnyDpsNear;
         var percent = MathF.Round(slappy.DpsSpeed * 100f);
         using (ImRaii.Disabled(off || !inDps || DryRun))
         {
@@ -266,6 +269,6 @@ public sealed partial class DpsRow
             if (inDps && ImGui.IsItemHovered() && ImGui.GetIO().MouseWheel != 0)
                 slappy.SetDpsSpeed(MathF.Round((slappy.DpsSpeed + ImGui.GetIO().MouseWheel * 0.05f) * 20f) / 20f);
         }
-        Tip(inDps ? Words.SpeedTip : Words.SpeedNeedsDps);
+        Tip(posed ? (inDps ? Words.SpeedGposeTip + "\n" + Words.SpeedTip : Words.SpeedNeedsPose) : inDps ? Words.SpeedTip : Words.SpeedNeedsDps);
     }
 }

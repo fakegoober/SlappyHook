@@ -44,6 +44,7 @@ public static class HeartFont
 
     public static void Create(IUiBuilder ui)
     {
+        builder = ui;
         var heart = (ushort)FontAwesomeIcon.Heart;
         handle = ui.FontAtlas.NewDelegateFontHandle(e => e.OnPreBuild(tk =>
             tk.AddFontAwesomeIconFont(new SafeFontConfig { SizePx = SizePx, GlyphRanges = new ushort[] { heart, heart, 0 } })));
@@ -53,9 +54,35 @@ public static class HeartFont
 
     public static IDisposable? Push() => handle is { Available: true } h ? h.Push() : null;
 
+    private static IUiBuilder? builder;
+    private static readonly System.Collections.Generic.Dictionary<int, IFontHandle> sized = new();
+
+    /// <summary>the climax heart's icons at its own size, built once per size. null while being built</summary>
+    public static IDisposable? PushIcons(int px)
+    {
+        if (builder == null || px < 8) return null;
+        if (!sized.TryGetValue(px, out var h))
+        {
+            // the heart uses two sizes, more only when its size setting moves
+            if (sized.Count >= 4) DisposeSized();
+            var size = px / Dalamud.Interface.Utility.ImGuiHelpers.GlobalScale;
+            h = builder.FontAtlas.NewDelegateFontHandle(e => e.OnPreBuild(tk => tk.AddFontAwesomeIconFont(new SafeFontConfig { SizePx = size })));
+            sized[px] = h;
+        }
+        return h.Available ? h.Push() : null;
+    }
+
+    private static void DisposeSized()
+    {
+        foreach (var f in sized.Values) f.Dispose();
+        sized.Clear();
+    }
+
     public static void Dispose()
     {
         handle?.Dispose();
         handle = null;
+        DisposeSized();
+        builder = null;
     }
 }
