@@ -14,6 +14,9 @@ public static partial class Words
         NowKind.Leash => $"{n} has been asked to go on your leash.",
         NowKind.Balloon => $"{n} has been asked to be your balloon.",
         NowKind.Carry => $"{n} has been asked to be carried.",
+        NowKind.Kiss => $"{n} has been asked for a kiss.",
+        NowKind.TailDrag => $"{n} has been asked to be dragged by the tail.",
+        NowKind.RemoteToy => $"{n} has been asked for their toys' remote.",
         _ => $"{n} has been asked to hold hands.",
     };
     public static string StopAskingWho(string n) => $"Stop asking {n}";
@@ -113,13 +116,14 @@ public static partial class Words
     public const string PickUpFirst = "Pick someone up first.";
     public const string NobodyCarriedTip = "Nobody carried.";
     public const string StyleHeading = "STYLE";
+    public const string NotWithLalafell = "Not with a Lalafell, either way round.";
 
     /// <summary>slappy's name for ones we don't know</summary>
     public static string CarryStyle(int index, string? slappyName) => index switch
     {
         0 => "Bridal carry", 1 => "Piggyback", 2 => "Lifted in front", 3 => "Over the shoulder", 4 => "Under the right arm",
         5 => "Down the back", 6 => "Dragged by the leg", 7 => "On the shoulders", 8 => "Under the left arm", 9 => "On the left arm",
-        10 => "On the right arm", 11 => "Stood on the shoulders",
+        10 => "On the right arm", 11 => "Stood on the shoulders", 12 => "Held up high in front", 13 => "One-handed lift", 14 => "Upside-down 69 (18+)",
         _ => Sentence(slappyName ?? "Another way"),
     };
 

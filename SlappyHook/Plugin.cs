@@ -37,6 +37,9 @@ public sealed partial class Plugin : IDalamudPlugin
     private const string SlappyHolesId = "###GrabbySlappyDpsConfig";
     private const string SlappyGposeId = "###GrabbySlappyGpose";
     private const string SlappyStatsId = "###GrabbySlappyStats";
+    private const string SlappyCagesId = "###GrabbySlappyCages";
+    private const string SlappyRemoteId = "###GrabbySlappyRemoteToy";
+    private const string SlappyPairId = "###SlappyPairPermissions";
 
     public Configuration Configuration { get; }
     public SlappyBridge Bridge { get; } = new();
@@ -54,6 +57,7 @@ public sealed partial class Plugin : IDalamudPlugin
     private readonly HoldHandsWindow holdWindow;
     private readonly DangleWindow dangleWindow;
     private readonly KissWindow kissWindow;
+    private readonly RemoteToyWindow remoteWindow;
     private readonly ActionWindow hugWindow, fightWindow, phoneWindow;
     private readonly AdultLock adultLock;
     private bool kissWas;
@@ -100,6 +104,7 @@ public sealed partial class Plugin : IDalamudPlugin
         holdWindow = new HoldHandsWindow(Slappy);
         dangleWindow = new DangleWindow(Slappy);
         kissWindow = new KissWindow(Slappy) { ClosedByHand = () => { if (KissModeOn()) Slappy.RunSlappy("kiss"); } };
+        remoteWindow = new RemoteToyWindow(Slappy);
         adultLock = new AdultLock(Slappy, Configuration);
         hugWindow = new ActionWindow(Slappy, SlappyAction.Hug, () => Ui.Words.HugAbout, new Ui.KeyBlock.KeyLine[] { new(16, Ui.Words.KeyWord) }, "/slappy hug");
         fightWindow = new ActionWindow(Slappy, SlappyAction.Fight, () => Ui.Words.FightAbout, System.Array.Empty<Ui.KeyBlock.KeyLine>(), "/slappy fight");
@@ -121,6 +126,7 @@ public sealed partial class Plugin : IDalamudPlugin
             _ => null,
         };
         mainWindow.DpsOpen = () => dpsWindow.IsOpen;
+        mainWindow.OpenRemote = keys => { Beside(remoteWindow); remoteWindow.Open(keys); };
         mainWindow.DpsButtonsElsewhere = () => dpsWindow.ShowsButtons;
         mainWindow.ToggleDps = () =>
         {
@@ -146,7 +152,7 @@ public sealed partial class Plugin : IDalamudPlugin
         balloonWindow.Covered = (at, size) => places.Covered(balloonWindow, at, size);
         // ids match by ending, so longer ones first
         Catcher = new WindowCatcher(Bridge,
-            (SlappyDpsId, () => DpsAsked(null)), (SlappyHolesId, () => DpsAsked("holecfg")), (SlappyGposeId, GposeAsked),
+            (SlappyDpsId, () => DpsAsked(null)), (SlappyHolesId, () => DpsAsked("holecfg")), (SlappyCagesId, () => DpsAsked("cages")), (SlappyRemoteId, () => AdultAsked(remoteWindow)), (SlappyPairId, PairWindowAsked), (SlappyGposeId, GposeAsked),
             (SlappyLeashesId, () => AdultAsked(leashWindow)), (SlappyBalloonsId, () => Live(balloonWindow)), (SlappyLeashPickId, () => AdultAsked(leashWindow)),
             // /slappy intro asks for our tutorial again
             (SlappyIntroId, () => { tutorial.Reset(); return mainWindow; }),
@@ -168,6 +174,7 @@ public sealed partial class Plugin : IDalamudPlugin
         windowSystem.AddWindow(hugWindow);
         windowSystem.AddWindow(fightWindow);
         windowSystem.AddWindow(phoneWindow);
+        windowSystem.AddWindow(remoteWindow);
         // esc cancels picking and key setting, and the game uses it too
         foreach (var w in windowSystem.Windows) w.RespectCloseHotkey = false;
 #if SELFTEST
@@ -179,7 +186,8 @@ public sealed partial class Plugin : IDalamudPlugin
             {
                 CatchNow = () => Catcher.Tick(),
                 Dps = dpsWindow,
-                ActionWindows = new SmallWindow[] { kissWindow, hugWindow, fightWindow, phoneWindow, balloonWindow },
+                ActionWindows = new SmallWindow[] { kissWindow, hugWindow, fightWindow, phoneWindow, balloonWindow, remoteWindow },
+                Remote = remoteWindow,
                 Balloon = balloonWindow,
                 Status = statusWindow,
                 Heart = heart,
@@ -230,6 +238,7 @@ public sealed partial class Plugin : IDalamudPlugin
         Catcher.Enabled = Configuration.ReplaceMainWindow;
         Catcher.Tick();
         KissTick();
+        RemotePreviewTick();
         Ui.KeyBlock.Tick(Slappy);
         Slappy.CaptureGuardTick();
         SyncMemory.Tick();
@@ -286,6 +295,7 @@ public sealed partial class Plugin : IDalamudPlugin
 
 #if SELFTEST
     private IWindow? SlappyMain() => SlappyWindowById(SlappyMainId);
+#endif
 
     private IWindow? SlappyWindowById(string id)
     {
@@ -293,5 +303,4 @@ public sealed partial class Plugin : IDalamudPlugin
             if (w.WindowName.EndsWith(id, System.StringComparison.Ordinal)) return w;
         return null;
     }
-#endif
 }

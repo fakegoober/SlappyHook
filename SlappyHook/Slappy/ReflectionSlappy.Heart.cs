@@ -21,7 +21,7 @@ public sealed partial class ReflectionSlappy
         "Plugin.SequenceOn", "Plugin.SequenceWatching", "Plugin.GposeFluid", "Plugin.GposeActorFilled", "Plugin.HeartGposeActor",
         "Plugin.ActorControlOn", "Plugin.TestSequence", "SeqPart.Length", "SeqPart.Mode", "Plugin.seqAt", "Plugin.groupClimaxReadyAt",
         "Plugin.heartCameFor", "Plugin.sequenceWasOn", "Plugin.soloBeats", "Plugin.soloBeatNext", "Plugin.soloAt", "Plugin.holeFilled",
-        "Plugin.cleanSyncCount", "Plugin.FaceDrive", "Plugin.moanNow", "Plugin.GrabTitsHeartT", "Plugin.SoloBuild", "Plugin.SoloLength",
+        "Plugin.cleanSyncCount", "Plugin.FaceDrive", "Plugin.GrabTitsHeartT", "Plugin.SoloBuild", "Plugin.SoloLength",
         "Plugin.SoloSeqToCome", "Plugin.climaxAt", "Plugin.KeptCount", "Plugin.CleanUpCum", "Plugin.CumOnMe", "Plugin.GposeActorHasPenis",
         "Plugin.MeHasPenis", "Plugin.MeHasPussy", "Plugin.FluidActor", "Plugin.FingeredInWords", "Plugin.SettingsFor", "Plugin.cumShotUntil",
         "Plugin.milkRun", "FluidRun.Flowing", "Plugin.MilkStart", "Plugin.ActorMilkFlowing", "Plugin.ActorMilkStart", "Plugin.CumAimBegin",
@@ -133,13 +133,15 @@ public sealed partial class ReflectionSlappy
             if (Get("Plugin.sequenceWasOn") is true && !sequenceOn && cameFor < 0) Set("Plugin.groupClimaxReadyAt", now + 15);
             if (!sequenceOn) Set("Plugin.heartCameFor", -1.0);
             Set("Plugin.sequenceWasOn", sequenceOn);
-            if (Get("Plugin.soloBeats") is double[] beats && Get("Plugin.soloAt") is double soloAt && Get("Plugin.moanNow") is Queue<nint> moans)
+            if (Get("Plugin.soloBeats") is double[] beats && Get("Plugin.soloAt") is double soloAt)
             {
+                // only older slappys moan on the beats, newer ones time it themselves
+                var moans = Has("Plugin.moanNow") ? Get("Plugin.moanNow") as Queue<nint> : null;
                 var next = Get("Plugin.soloBeatNext") as int? ?? beats.Length;
                 while (next < beats.Length && now >= soloAt + beats[next])
                 {
                     Call("Plugin.FaceDrive", me, 1f, 1);
-                    moans.Enqueue(me);
+                    moans?.Enqueue(me);
                     next++;
                 }
                 Set("Plugin.soloBeatNext", next);

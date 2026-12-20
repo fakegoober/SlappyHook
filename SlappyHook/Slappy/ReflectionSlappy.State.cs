@@ -20,7 +20,7 @@ public sealed partial class ReflectionSlappy
             AddHeldBy(rows, me);
             var kiss = new object?[] { (nint)0 };
             if (Member("Plugin.KissingNow") is System.Reflection.MethodInfo kissingNow && kissingNow.Invoke(inst, kiss) is true && kiss[0] is nint kissed)
-                rows.Add(new NowRow { Kind = NowKind.Kiss, Who = PersonOf(kissed) });
+                rows.Add(new NowRow { Kind = NowKind.Kiss, Who = PersonOf(kissed), Asking = KissAsking(kissed) });
             if (Get<bool>("Plugin.kissMode")) rows.Add(new NowRow { Kind = NowKind.KissMode });
             if (Get<nint>("Plugin.hugOn") is var hug and not 0) rows.Add(new NowRow { Kind = NowKind.Hug, Who = PersonOf(hug) });
             foreach (var c in Items(Get("Plugin.carries")))
@@ -53,6 +53,8 @@ public sealed partial class ReflectionSlappy
             AddOnLeash(rows, me);
             if (Get<bool>("Plugin.fightOn")) rows.Add(new NowRow { Kind = NowKind.Fight });
             if (Get<bool>("Plugin.phoneUp")) rows.Add(new NowRow { Kind = NowKind.Phone });
+            AddTailDrag(rows);
+            AddRemoteToy(rows);
             var dangle = ConfigValue("Settings.DangleParts") as int? ?? 0;
             if ((dangle & LooseAll) != 0) rows.Add(new NowRow { Kind = NowKind.Dangle, Part = DangleParts(dangle) });
             if (Get("Plugin.cumGroupActors") is nint[] group)
@@ -191,12 +193,13 @@ public sealed partial class ReflectionSlappy
             else if (letter is DpsLetter.L or DpsLetter.R) rate = (on, which - 3);
             var fingers = letter is DpsLetter.L or DpsLetter.R && Call("Plugin.FingeringNow", from, on, which) is true;
             var ass = Has("Plugin.DpsAnal") && Call("Plugin.DpsAnal", from, on, which) is true;
+            var pat = letter is DpsLetter.L or DpsLetter.R && !fingers && !ass && HandPats(from, on, which - 3, me);
             rows.Add(new NowRow
             {
                 Kind = NowKind.Dps,
                 Who = self ? null : PersonOf(other),
                 Side = letter == DpsLetter.R ? 1 : letter == DpsLetter.L ? 0 : -1,
-                Dps = new DpsRun(letter, giving, self, licks, fingers, ass),
+                Dps = new DpsRun(letter, giving, self, licks, fingers, ass, pat),
                 Handle = (from, on, which),
                 RateHandle = rate,
             });
@@ -213,6 +216,15 @@ public sealed partial class ReflectionSlappy
         // yours shows no name
         if (GrabbingTits && Get("Plugin.grabTitsOf") is nint tits and not 0)
             rows.Add(new NowRow { Kind = NowKind.GrabTits, Who = tits == selfAddress() || tits == (Self?.Actor ?? 0) ? null : PersonOf(tits) });
+    }
+
+    /// <summary>the hand on that penis taps it now. yours, or a pair's as they sent it</summary>
+    private bool HandPats(nint penisOwner, nint handOwner, int side, nint me)
+    {
+        if (!Has("HandHold.Pat")) return false;
+        var hands = handOwner == me ? Items(Get("Plugin.hands")) : Items(Field(Call("Plugin.RemoteFor", handOwner), "RemotePlayer.Hands"));
+        return hands.Any(h => Field(h, "HandHold.Side") as int? == side && Field(h, "HandHold.Actor") as nint? == penisOwner &&
+                              Field(h, "HandHold.Releasing") is not true && Field(h, "HandHold.Pat") is true);
     }
 
     public bool CanEnd(NowRow row, out string? why)
@@ -277,6 +289,9 @@ public sealed partial class ReflectionSlappy
                 if (row.Handle is (nint from, nint on, int which)) Call("Plugin.DpsEnd", from, on, which);
                 break;
             case NowKind.TestToy: Set("Plugin.dpsPropOn", false); break;
+            case NowKind.RemoteToy: RemoteToyStop(); break;
+            case NowKind.RemoteToyOnMe: if (row.Handle is string owner) Call("Plugin.RemoteToyEndFor", owner); break;
+            case NowKind.TailDrag: Call("Plugin.TailDragStop", "let go of their tail."); break;
             case NowKind.GrabTits: if (GrabbingTits) ToggleGrabTits(); break;
         }
     }

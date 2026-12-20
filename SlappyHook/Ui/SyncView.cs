@@ -310,6 +310,16 @@ public sealed partial class SyncView
 
     private void OpenMenu(Row r) { menuRow = r; openNext = "##pairmenu"; }
 
+    /// <summary>their own sounds, or their list's</summary>
+    private bool PairMutedNow(Row r) => Test == null && (slappy.PairMuted(r.Key) ?? slappy.PairListMuted(r.Auto, r.Own));
+
+    /// <summary>slappy's own permissions window was caught: this pair's popup instead</summary>
+    public void OpenChoicesFor(string key, bool auto)
+    {
+        var r = (auto ? AutoRows() : CodeRows()).FirstOrDefault(x => x.Key == key);
+        if (r != null) OpenChoices(r, false);
+    }
+
     private void OpenChoices(Row r, bool note)
     {
         choicesRow = r;
@@ -348,6 +358,12 @@ public sealed partial class SyncView
         if (ImGui.MenuItem(Words.TargetPair(n), "", false, near) && Test == null) Target(r.Near);
         if (!near) Tip(Words.NotNear(n));
         if (ImGui.MenuItem(r.Paused ? Words.ResumePair(n) : Words.PausePair(n), "", false, edit)) TogglePause(r);
+        if (Test == null && slappy.PairMuteHere)
+        {
+            var muted = PairMutedNow(r);
+            if (ImGui.MenuItem(muted ? Words.UnmutePair(n) : Words.MutePair(n), "", false, edit)) slappy.SetPairMuted(r.Key, !muted, r.Auto ? r.AutoName : null);
+            Tip(Words.PairSoundsRowTip);
+        }
         if (ImGui.MenuItem(Words.PairChoicesItem(n), "", false, edit)) OpenChoices(r, false);
         if (!r.Auto)
         {
@@ -405,6 +421,7 @@ public sealed partial class SyncView
             if (r.Auto) slappy.SetAutoChoices(r.Key, r.AutoName, next);
             else slappy.SetPairChoices(r.Key, next);
         }
+        PairSounds(live, inner);
         ImGui.Dummy(new Vector2(1, 2 * S));
         if (!r.Auto)
         {

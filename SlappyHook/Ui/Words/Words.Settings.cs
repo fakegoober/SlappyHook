@@ -110,10 +110,10 @@ public static partial class Words
     {
         ("Hands", "Hands", "Holding hands and walking hand in hand. Both of you need Allow to skip the prompt."),
         ("Leash", "Leash", "Putting you on their leash."),
-        ("Carry", "Carry", "Picking you up and carrying you. Also used for balloons."),
+        ("Carry", "Carry", "Picking you up and carrying you. Also used for balloons. Also being dragged by the tail."),
         ("Kiss", "Kiss", "Kissing you."),
         ("Undress", "Undress", "With a hand on you, their undress key takes that piece off. /slappy redress puts it back."),
-        ("DPS", "Dps", "Starting a DPS with you."),
+        ("DPS", "Dps", "Starting a DPS with you. Also a pair's toy remote on your toys."),
         ("Touch", "Touch", "Their grabs and slaps on you. There is no prompt for this: on or off."),
     };
 
@@ -184,6 +184,7 @@ public static partial class Words
         (NoteToast, "A Dalamud toast when it turns on and off.\nWith only this lit, it stays until the mode is off."),
         (NoteInfoBar, "A letter in the server info bar, grey while off. Click it to turn the mode on or off."),
     };
+    public const string BothNotes = "Set for both notes.";
     public const string LastNoteWay = "At least one stays lit. Disabled hides the note.";
     public const string NoteEnableFirst = "Enable the note first.";
     public const string NoteOnScreenFirst = "Only for a note on the screen.";
@@ -200,6 +201,8 @@ public static partial class Words
     public const string MoveNotesDone = "Done";
     public const string MoveNotesTip = "Drag the on-screen notes where you want them, both together. Also /slappy move.";
     public const string ResetNotes = "Reset position";
+    public const string LockNotes = "Lock position";
+    public const string LockNotesTip = "Keep the on-screen notes where they are. Off: drag them any time they show.";
     public const string ResetNotesTip = "Both notes back to the top middle of the screen.";
 
     /// <summary>keys that are 18+, not shown with 18+ off</summary>
@@ -229,6 +232,7 @@ public static partial class Words
         ("Body", 7, "Undress", "UndressKey", true, null, null, "With a hand on someone, what they wear there comes off. A pair is asked first."),
         ("Together", 5, "Hold hands", "HoldHandsKey", true, null, null, "Takes your target's hand, or lets go of it."),
         ("Together", 13, "Carry", "CarryKey", true, null, null, "Picks your target up, or puts them down."),
+        ("Together", 23, "Drag by the tail", "TailDragKey", true, null, null, "Takes your target's tail and drags them behind you as you walk. A pair is asked first. Again: let go."),
         ("Together", 14, "Leash", "LeashKey", true, null, null, "Opens the leash window."),
         ("DPS", 19, "Climax", "ClimaxKey", true, null, null, "In a DPS, everyone in it with you climaxes. Otherwise you do."),
         ("DPS", 20, "Cum", "CumKey", true, null, null, "Just you."),
@@ -310,7 +314,24 @@ public static partial class Words
         ("Impacts", "Plaps", "A DPS's impacts: a buzz each, stronger the harder."),
         ("Depth", "Depth", "In a DPS, stronger the deeper it is, all the while. Not the mouth."),
         ("Slaps", "Slaps", "A buzz on each slap."),
+        ("Remote", "Remote", "A pair's toy remote on your worn toys. Your real toys buzz along."),
     };
+    /// <summary>rows that are only ever done to you, no By me</summary>
+    public static bool ToyTakenOnly(string key) => key == "Remote";
+
+    // which rows each toy buzzes with (slappy 0.1.1610)
+    public static readonly (string Name, string Tip)[] ToyRouteNames =
+    {
+        ("Impacts", "This toy buzzes with impacts."),
+        ("Depth", "This toy buzzes with depth."),
+        ("Slaps", "This toy buzzes with slaps."),
+        ("Remote", "This toy buzzes with a pair's remote on your toys."),
+    };
+    public const string StrokesFollowDepth = "Strokes follow depth";
+    public const string StrokesFollowDepthTip = "Its sleeve goes down as it goes in, up as it comes out. Off: driven like the others.";
+    public const string ToyOnlyStrokes = "This toy only strokes.";
+    public const string TurnToyOnFirst = "Turn this toy on first.";
+    public static string Motors(int n, bool stroker) => !stroker ? Motors(n) : n <= 1 ? "stroker" : $"{n} motors, stroker";
     public const string ToysNote = "Only what is done to you or by you. Nothing leaves this PC.";
 
     public const string CountStats = "Count my stats";

@@ -85,6 +85,39 @@ public static partial class Words
         "Settings from a newer Slappy that this window doesn't know yet. They are named as Slappy names them in its code.";
 
     public const string MissingSetting = "This Slappy version doesn't have this setting.";
+
+    // facial expressions (slappy 0.1.1610)
+    public static string DroolSet(bool tongue) => tongue ? "Set the tongue spot" : "Set the lip spot";
+    public static string DroolClick(bool tongue, string? who) => $"Click the {(tongue ? "tongue" : "lip")} on {who ?? "your character"}";
+    public const string DroolSetTip = "Where the drool hangs from. Not set: Slappy finds it. Esc: cancel.";
+    public const string DroolReset = "Back to automatic.";
+    public const string DroolAutomatic = "Already automatic.";
+    public const string AhegaoTongue = "Ahegao puts the tongue out.";
+
+    // chastity cages (slappy 0.1.1610)
+    public const string CagesAlwaysYours = "Cages are always yours.";
+    public static string CageWorn(string name) => $"You wear {name}: shots and drips come from its hole.";
+    public const string NoCageWorn = "No cage worn.";
+    public const string SetUpCages = "Set up cages";
+    public const string SetUpCagesTip = "Opens the cage list.";
+    public const string CagesNote = "A piece you wear, set up as a chastity cage, counts as a soft penis. Shots and drips come from its hole.";
+    public const string NoCages = "No cages yet.";
+    public const string AddCage = "Add a cage";
+    public const string RemoveCage = "Remove this cage";
+    public static string RemoveCageAsk(string name) => $"Remove {name} from your cages?";
+    public const string CageOnTip = "On: counted as a cage when you wear it. Presets remember which ones are on.";
+    public const string CageWornNow = "worn now";
+    public const string PickCageFirst = "Pick a cage first.";
+    public const string CageBodyPart = "Body part";
+    public const string CagePiece = "Piece";
+    public const string CagePickPiece = "Pick the piece";
+    public const string CageUseWorn = "Use what I'm wearing";
+    public const string CageUseWornTip = "Takes the piece you have on that body part now.";
+    public const string CageNoModel = "That piece has no model of its own. Pick another.";
+    public const string CageInvisible = "That piece is invisible, so it can't be a cage. Pick another.";
+    public const string CageHole = "Hole (from the hips)";
+    public const string CageDrip = "Drip point (from the hole)";
+    public const string CageNotWorn = "Not worn now. The points show where they would be.";
     public static string TurnOnFirst(string label) => $"Turn on {label} first.";
     public static string RightClickBack(string value) => $"Right-click: back to {value}.";
     public static string BackTo(string value) => $"Back to {value}.";

@@ -10,11 +10,16 @@ namespace SlappyHook.Slappy;
 public static class KnownSettings
 {
     /// <summary>slappy has no control for these either</summary>
-    public static readonly HashSet<string> Ignored = new() { "PenisBendMost", "PenisCollides" };
+    public static readonly HashSet<string> Ignored = new()
+    {
+        "PenisBendMost", "PenisCollides",
+        // folds and spots slappy keeps for its own window, nothing to set (0.1.1610)
+        "TogetherCollapsed", "FunCollapsed", "DpsCollapsed", "PhoneRemote", "SquirtSpot", "MilkSpot", "GrabTitsSpot", "GrabTitsSpotOff",
+    };
 
     public static readonly HashSet<string> Fields = new()
     {
-        "LockNoteWays", "MirrorNoteWays", "NoteX", "NoteY",
+        "StatusNoteWays", "NotesLocked", "NoteX", "NoteY",
         "OverrideGameKeybinds",
         "IHavePenis", "IHavePussy",
         "ConsentNotifications", "SquirtSpotSet", "MilkSpotSet", "SquirtOnClimax", "LactateOnClimax", "MilkDrips", "PussyDrips", "MilkDripsDps",
@@ -97,7 +102,7 @@ public static class KnownSettings
         "SnapToSkin", "SndFingerFar", "SndFingerOn", "SndFingerVolume", "SndHeartOn", "SndHeartVolume",
         "SndSquelchFar", "SndSquelchOn", "SndSquelchVolume", "SndStrokeFar", "SndStrokeOn", "SndStrokeVolume",
         "SndThrobFar", "SndThrobOn", "SndThrobVolume", "SndTitsFar", "SndTitsOn", "SndTitsVolume",
-        "SoundDistance", "SoundDps", "SoundDpsOthers", "SoundKiss", "SoundLeash", "SoundSlaps", "SoundPairs", "SoundCodePairs", "SoundAutoPairs",
+        "SoundDistance", "SoundDps", "SoundDpsOthers", "SoundKiss", "SoundLeash", "SoundSlaps", "PairAudio",
         "SoundVolume", "Sounds", "StatCame", "StatClimaxes", "StatDeaths", "StatFilled",
         "StatHandsHeld", "StatHugsGiven", "StatHugsTaken", "StatImpactsGiven", "StatImpactsTaken", "StatKills",
         "StatKissesGiven", "StatKissesTaken", "StatLeashesClipped", "StatSlapsGiven", "StatSlapsTaken", "StatStrokesGiven",
@@ -112,5 +117,7 @@ public static class KnownSettings
         "ToysUrl", "UnderwearAs", "UnderwearOn", "UnderwearWith", "UndressAs", "UndressKey",
         "UndressWith", "UpDownMirrorKey", "UseHands", "VanillaFollow", "WalkWhenHolding", "WalkWithPair",
         "WindowZooms", "WorldGrabTest", "WrapFingers",
+        // slappy 0.1.1610
+        "CageSquirt", "CageSquirtStyle", "Cages", "FaceStyle", "FaceTongue", "FaceGiverStyle", "FaceGiverTongue", "FaceDrool", "FaceLipRest", "FaceTongueRest", "ToysRoutes", "ToysRemoteTaken", "ToysRemoteStrength", "RemoteToys", "RemoteToyPhone", "RemoteToyHands", "RemoteToyShake", "RemoteToyShakeStrength", "TailDragKey",
     };
 }

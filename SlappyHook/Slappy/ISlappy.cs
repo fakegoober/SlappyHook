@@ -24,10 +24,27 @@ public enum NowKind
 {
     Hold, HeldBy, Grab, Kiss, KissMode, Hug, Carry, CarriedBy, Leash, LeashInHand, OnLeash, Balloon, Floating,
     Fight, Phone, Dangle, Grouped, Dps, TestToy, GrabTits,
+    /// <summary>your toy remote on someone's toys, or your own</summary>
+    RemoteToy,
+    /// <summary>a pair's toy remote on your toys</summary>
+    RemoteToyOnMe,
+    TailDrag,
 }
 
-/// <summary>Giving: you do the act</summary>
-public sealed record DpsRun(DpsLetter Letter, bool Giving, bool OnYourself, bool Licks, bool Fingers, bool Ass);
+/// <summary>who the toy remote would go on now</summary>
+public sealed record RemoteTarget(Person Who, bool Self, bool TestCopy);
+
+/// <summary>Kind: 0 vibrator, 1 butt plug, 2 penis ring, 3 nipple clamps. Spot: the vibrator's, 0 pussy, 1 butthole</summary>
+public sealed record RemoteToyWorn(int Kind, int Spot, bool Own);
+
+/// <summary>your remote that's on</summary>
+public sealed record RemoteToyNow(Person? Who, bool Self, bool TestCopy, bool Connected, IReadOnlyList<RemoteToyWorn> Toys);
+
+/// <summary>the remote's pattern, speed (1 = 100 %) and levels (0 to 1)</summary>
+public sealed record RemoteKnobs(int Pattern, float Speed, bool Linked, float Master, float[] Levels);
+
+/// <summary>Giving: you do the act. Pat: a hand tapping a soft penis instead of stroking it</summary>
+public sealed record DpsRun(DpsLetter Letter, bool Giving, bool OnYourself, bool Licks, bool Fingers, bool Ass, bool Pat = false);
 
 /// <summary>one row of right now</summary>
 public sealed class NowRow
@@ -57,8 +74,8 @@ public enum SyncState { SlappyOff, Off, Connecting, SigningIn, Connected, CantCo
 
 public sealed record SyncInfo(SyncState State, string? Online, int PairsNear, int RetrySeconds, string Raw);
 
-/// <summary>either partner can change it, both see it</summary>
-public sealed record LiveRate(float Value, float Min, float Max, bool Mine);
+/// <summary>either partner can change it, both see it. Tapping: the hand's own tap speed, only its owner changes it</summary>
+public sealed record LiveRate(float Value, float Min, float Max, bool Mine, bool Tapping = false);
 
 /// <summary>a slappy setting we have no control for yet</summary>
 public sealed record UnknownSetting(string Field, Type Type);

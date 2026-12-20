@@ -226,6 +226,8 @@ public sealed partial class ReflectionSlappy
         return list;
     }
 
+    public bool CarryStyleOk(int style, nint carried) => !Has("Plugin.CarryKindOk") || Call("Plugin.CarryKindOk", style, selfAddress(), carried) is not false;
+
     public IReadOnlyList<int> CarryStyleOrder() => Get("CarryData.Order") as int[] ?? Array.Empty<int>();
 
     public string? CarryStyleName(int style) =>

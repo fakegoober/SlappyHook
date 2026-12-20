@@ -25,6 +25,9 @@ public sealed class SettingsDrawer
     /// <summary>which hand the page is about, 0 left, 1 right</summary>
     public int Hand { get; set; }
 
+    /// <summary>the hand of the list being drawn now, for greying rules that depend on that hand's settings</summary>
+    public static int HandNow { get; private set; }
+
     /// <summary>always your own settings, never a gpose character's</summary>
     public bool AllMain { get; set; }
 
@@ -225,6 +228,7 @@ public sealed class SettingsDrawer
 
     public void Draw(IReadOnlyList<Ctrl> source, float width, Func<Ctrl, bool>? isNew = null)
     {
+        HandNow = Hand;
         var visible = source.Where(Visible).ToList();
         var list = KeepOrder ? visible : Ordered(visible);
         // skip headings with nothing under them
@@ -422,6 +426,7 @@ public sealed class SettingsDrawer
         var p = ImGui.GetCursorScreenPos();
         var label = c.DynamicText?.Invoke(slappy) ?? c.Label;
         if (b) Gui.TxtDim(label); else Gui.Txt(label);
+        if (c.Tip != null) Gui.Tip(c.Tip);
         Fit.Check(label, width - Gap * 4);
         var right = ImGui.GetItemRectMax().X;
         if (c.InUse?.Invoke(slappy) == true)
@@ -895,6 +900,7 @@ public sealed class SettingsDrawer
     /// <summary>without drawing: labels, both ends, longest option</summary>
     public void Measure(IEnumerable<Ctrl> list, float width)
     {
+        HandNow = Hand;
         var frame = FramePadX * 2;
         foreach (var c in list.Where(Visible))
         {

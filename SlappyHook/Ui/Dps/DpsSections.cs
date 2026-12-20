@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Numerics;
 using SlappyHook.Slappy;
 
 namespace SlappyHook.Ui;
@@ -113,7 +114,7 @@ public sealed class Ctrl
     public string Key => Id ?? Field ?? Label;
 }
 
-public enum SectionBody { Controls, Fallback, ConfigureHoles, TestToy, NewFromSlappy, Dangle, Gpose, GposeGrab }
+public enum SectionBody { Controls, Fallback, ConfigureHoles, TestToy, NewFromSlappy, Dangle, Gpose, GposeGrab, Cages }
 
 public sealed class DpsSection
 {
@@ -181,9 +182,30 @@ public static partial class DpsSections
         Format = "%.1f cm", Reset = 0, Tip = tip,
     };
 
+    public static readonly string[] MotionWords = { "Tap when soft", "Always stroke", "Always tap" };
+
+    /// <summary>the hand on show: 0 by itself, 1 always strokes, 2 always taps</summary>
+    private static int Motion(ISlappy s) => I(s, $"HandStrokes[{SettingsDrawer.HandNow}].Motion");
+
+    private static string? NotWhenTapping(ISlappy s) => Motion(s) == 2 ? "On a penis is Always tap." : null;
+    private static string? NotWhenStroking(ISlappy s) => Motion(s) == 1 ? "On a penis is Always stroke." : null;
+
+    private static Ctrl Tapping(Ctrl c) => new()
+    {
+        Kind = c.Kind, Label = c.Label, Field = c.Field, Min = c.Min, Max = c.Max, Scale = c.Scale, Format = c.Format, Reset = c.Reset, Tip = c.Tip,
+        When = NotWhenStroking, Words = new[] { "Tapping", "Tap", "Pat" },
+    };
+
+    private static Ctrl Stroking(Ctrl c) => new()
+    {
+        Kind = c.Kind, Label = c.Label, Field = c.Field, Min = c.Min, Max = c.Max, Scale = c.Scale, Format = c.Format, Reset = c.Reset, Tip = c.Tip,
+        Options = c.Options, Words = c.Words, When = NotWhenTapping,
+    };
+
     public static readonly DpsSection Hands = new()
     {
-        Id = "hands", SlappyIndex = 0, Name = "Hands", Source = "HandDps.cs:582", Words = new[] { "Hands", "Fingering", "Stroking", "Handjob", "L Hand", "R Hand" },
+        Id = "hands", SlappyIndex = 0, Name = "Hands", Source = "HandDps.cs:582",
+        Words = new[] { "Hands", "Fingering", "Stroking", "Handjob", "L Hand", "R Hand", "Tapping", "Tap", "Pat" },
         InUse = s => Any(s, DpsLetter.L) || Any(s, DpsLetter.R),
         Controls = new[]
         {
@@ -195,20 +217,41 @@ public static partial class DpsSections
                 Format = "%.0f%%", Words = new[] { "Amount" },
                 Tip = "On a penis: how much of it each stroke takes. On a pussy: from rubbing (low) to fingers inside (high).",
             },
+            // slappy has no control for it, its part picker only writes it (HandDps.cs:643)
+            new Ctrl
+            {
+                Kind = CtrlKind.Choice, Label = "On a penis", Field = "HandStrokes[{h}].Motion", Choices = MotionWords, Dropdown = true, Rank = 4,
+                Tip = "Soft: the flaccid penis model or a chastity cage. The letter menu's Handjob and Tap set this too.",
+                Words = new[] { "Tap", "Tapping", "Pat", "Soft", "Flaccid", "Motion" },
+            },
             new Ctrl { Kind = CtrlKind.Group, Label = "Fingering" },
             HandOffset("Right / left", "FingerLeft", 5, "Toward their right or their left."),
             HandOffset("Down / up", "FingerHigh", 5, "Down toward their feet, or up their body."),
             HandOffset("Back / front", "FingerForward", 5, "Toward their back or their front."),
             new Ctrl { Kind = CtrlKind.Group, Label = "Stroking" },
-            new Ctrl { Kind = CtrlKind.Combo, Label = "Grip from", Field = "HandStrokes[{h}].From", Options = "HandStrokeFroms", Tip = "Where your hand holds it." },
-            new Ctrl { Kind = CtrlKind.Combo, Label = "Thumb toward", Field = "HandStrokes[{h}].Thumb", Options = "HandThumbWays" },
-            HandOffset("Left / right", "Left", 10),
-            HandOffset("Up / down", "Up", 10),
-            new Ctrl
+            Stroking(new Ctrl { Kind = CtrlKind.Combo, Label = "Grip from", Field = "HandStrokes[{h}].From", Options = "HandStrokeFroms", Tip = "Where your hand holds it." }),
+            Stroking(new Ctrl { Kind = CtrlKind.Combo, Label = "Thumb toward", Field = "HandStrokes[{h}].Thumb", Options = "HandThumbWays" }),
+            Stroking(HandOffset("Left / right", "Left", 10)),
+            Stroking(HandOffset("Up / down", "Up", 10)),
+            Stroking(new Ctrl
             {
                 Kind = CtrlKind.Slider, Label = "Grip narrower / wider", Field = "HandStrokes[{h}].Thick", Min = -2, Max = 4, Scale = 100,
                 Format = "%+.1f cm", Reset = 0, Tip = "Holds it as if it were thinner or thicker.", Words = new[] { "Thickness" },
-            },
+            }),
+            // a soft penis, slappy's Tapping (HandDps.cs:743). labels and order as our Fingering rows
+            new Ctrl { Kind = CtrlKind.Group, Label = "Tapping", Tip = "On a soft penis the hand taps it instead of stroking." },
+            Tapping(new Ctrl { Kind = CtrlKind.Slider, Label = "Taps a minute", Field = "HandStrokes[{h}].PatSpeed", Min = 20, Max = 200, Format = "%.0f a minute" }),
+            Tapping(new Ctrl
+            {
+                Kind = CtrlKind.Slider, Label = "Strength", Field = "HandStrokes[{h}].PatStrength", Min = 10, Max = 100, Scale = 100, Format = "%.0f%%",
+                Tip = "How hard each tap lands.",
+            }),
+            Tapping(HandOffset("Right / left", "PatLeft", 10, "Toward their right or their left.")),
+            Tapping(HandOffset("Down / up", "PatUp", 10)),
+            Tapping(HandOffset("Closer / further", "PatForward", 5, "Closer to them, or further out in front.")),
+            Tapping(Deg("Turn", "HandStrokes[{h}].PatTurn", -90, 90, "Round them: the hand comes more from their right or their left.")),
+            Tapping(Deg("Tilt", "HandStrokes[{h}].PatTilt", -60, 60, "The fingers away from them or toward them.")),
+            Tapping(Deg("Roll", "HandStrokes[{h}].PatRoll", -90, 90, "The hand rolled round its fingers.")),
         },
     };
 
@@ -455,17 +498,107 @@ public static partial class DpsSections
             .Concat(Hole("PussyOpens", "PussyStrength", "PussyGapes", belly: false)).ToArray(),
     };
 
+    /// <summary>slappy keeps the style's id, the list shows "Automatic" and then its styles (Faces.cs:651)</summary>
+    private static Ctrl FaceStyle(string field, string tongue) => new()
+    {
+        Kind = CtrlKind.Choice, Label = "Expression", Field = field, Options = "ExprStyleNames", Dropdown = true, EnabledBy = "FacesOn",
+        EnabledByLabel = "Reactive faces", Tip = "Held through the DPS. Automatic: the usual reactions.\n" + Ui.Words.AhegaoTongue,
+        Words = new[] { "Ahegao", "Giver", "Receiver" },
+        When = s => s.HasSetting(field) && s.FaceStyleIds() != null ? null : Ui.Words.MissingSetting,
+        GetChoice = s =>
+        {
+            var id = I(s, field);
+            return id == 0 ? 0 : s.FaceStyleIds() is { } ids && ids.ToList().IndexOf(id) is >= 0 and var i ? i + 1 : 0;
+        },
+        SetChoice = (s, n) =>
+        {
+            var id = n == 0 ? 0 : s.FaceStyleIds() is { } ids && n - 1 < ids.Count ? ids[n - 1] : 0;
+            s.SetSetting(field, id);
+            if (id == s.AhegaoStyle) s.SetSetting(tongue, true);
+        },
+    };
+
+    private static string? DroolOff(ISlappy s) =>
+        !B(s, "FacesOn") ? Ui.Words.TurnOnFirst("Reactive faces") : !B(s, "FaceDrool") ? Ui.Words.TurnOnFirst("Drool") : s.DroolLalafell ? Ui.Words.Lalafell : null;
+
+    /// <summary>set row for a drool spot, as Set the tip: the button says what to do while picking</summary>
+    private static void DroolRow(SettingsDrawer d, float width, bool tongue)
+    {
+        var s = d.Slappy;
+        var field = tongue ? "FaceTongueRest" : "FaceLipRest";
+        var why = !s.HasSetting(field) || !s.DroolHere ? Ui.Words.MissingSetting : DroolOff(s);
+        var picking = why == null && s.DroolPicking == (tongue ? 1 : 0);
+        if (picking) s.DroolShown();
+        var who = s.PoseEditing != 0 ? s.PoseCharacters().FirstOrDefault(p => p.Actor == s.PoseEditing)?.FullName : null;
+        var room = width - Gui.H - Gui.Gap - Gui.Pad * 2;
+        var text = picking ? Ui.Words.DroolClick(tongue, null) : Ui.Words.DroolSet(tongue);
+        var cut = false;
+        if (picking && who != null) text = Fit.Phrase(Ui.Words.DroolClick(tongue, ""), who, "", room, out cut);
+        else Fit.Check(text, room);
+        if (Gui.Button("##droolset" + field, null, text, new System.Numerics.Vector2(Gui.ButtonWidth(null, text), Gui.H), enabled: why == null) && !d.DryRun)
+            s.PickDrool(picking ? -1 : tongue ? 1 : 0);
+        Gui.Tip(why ?? (cut ? who + "\n" : "") + Ui.Words.DroolSetTip);
+        var automatic = s.GetSetting(field) is not Vector3 v || v == Vector3.Zero;
+        Dalamud.Bindings.ImGui.ImGui.SameLine(0, Gui.Gap);
+        if (Gui.Icon("##droolreset" + field, Dalamud.Interface.FontAwesomeIcon.UndoAlt, why ?? (automatic ? Ui.Words.DroolAutomatic : Ui.Words.DroolReset),
+                enabled: why == null && !automatic) && !d.DryRun)
+        {
+            if (picking) s.PickDrool(-1);
+            s.SetSetting(field, Vector3.Zero);
+        }
+    }
+
+    private static void MeasureDroolRow(float width)
+    {
+        var room = width - Gui.H - Gui.Gap - Gui.Pad * 2;
+        foreach (var tongue in new[] { false, true })
+        {
+            Fit.Check(Ui.Words.DroolSet(tongue), room);
+            Fit.Check(Ui.Words.DroolClick(tongue, null), room);
+            Fit.CheckWidth("drool set, name cut", Fit.Width(Ui.Words.DroolClick(tongue, "")) + Fit.Width(Fit.Ellipsis) * 4, room);
+        }
+        foreach (var t in new[] { Ui.Words.DroolSetTip, Ui.Words.DroolReset, Ui.Words.DroolAutomatic, Ui.Words.TurnOnFirst("Reactive faces") })
+            Fit.CheckWrapped(t, 320 * Gui.S, 2);
+    }
+
     public static readonly DpsSection Faces = new()
     {
-        Id = "faces", SlappyIndex = 8, Name = "Facial expressions", Short = "Expression", Source = "OptionsWindow.cs:500", Words = new[] { "Facial expressions", "Faces", "Reactive faces", "Face" },
+        Id = "faces", SlappyIndex = 8, Name = "Facial expressions", Short = "Expression", SlappyNew = true, Source = "OptionsWindow.cs:577",
+        Words = new[] { "Facial expressions", "Faces", "Reactive faces", "Face", "Expression", "Ahegao", "Tongue", "Drool", "Spit", "Giver", "Receiver" },
         InUse = AnyDps,
         Controls = new[]
         {
             TickPercent("Reactive faces", "FacesOn", "FaceStrength", 150, "Your face reacts in a DPS."),
+            // slappy's giver: the penis owner's face, also when it's your hand on it (Faces.cs:183)
+            new Ctrl { Kind = CtrlKind.Group, Label = "When it's your penis", Id = "facegiver", Tip = "Your penis in someone, in a hand or between breasts." },
+            FaceStyle("FaceGiverStyle", "FaceGiverTongue"),
+            new Ctrl { Kind = CtrlKind.Check, Rank = 3, Label = "Tongue out", Field = "FaceGiverTongue", EnabledBy = "FacesOn", EnabledByLabel = "Reactive faces", Words = new[] { "Tongue" } },
+            new Ctrl { Kind = CtrlKind.Group, Label = "When it's in you", Id = "facereceiver", Tip = "Something in you or on you: a penis, fingers, a tongue, a toy." },
+            FaceStyle("FaceStyle", "FaceTongue"),
+            new Ctrl { Kind = CtrlKind.Check, Rank = 3, Label = "Tongue out", Field = "FaceTongue", EnabledBy = "FacesOn", EnabledByLabel = "Reactive faces", Words = new[] { "Tongue" } },
+            new Ctrl { Kind = CtrlKind.Group, Label = "Drool", Id = "facedrool" },
+            new Ctrl
+            {
+                Kind = CtrlKind.Check, Label = "Drool", Field = "FaceDrool", EnabledBy = "FacesOn", EnabledByLabel = "Reactive faces",
+                Tip = "Strands of drool from the lips, and from the tongue when it's out.", Words = new[] { "Spit" },
+            },
+            new Ctrl
+            {
+                Kind = CtrlKind.Custom, Label = "Set the lip spot", Id = "droollip", Words = new[] { "Drool", "Lip", "Spot" },
+                Custom = (d, w) => DroolRow(d, w, false), MeasureCustom = (_, w) => MeasureDroolRow(w),
+            },
+            new Ctrl
+            {
+                Kind = CtrlKind.Custom, Label = "Set the tongue spot", Id = "droolTongue", Words = new[] { "Drool", "Tongue", "Spot" },
+                Custom = (d, w) => DroolRow(d, w, true), MeasureCustom = (_, w) => MeasureDroolRow(w),
+            },
         },
     };
 
     public static readonly DpsSection NewFromSlappy = new() { Id = "newfromslappy", Name = Ui.Words.NewFromSlappy, Short = "New", Body = SectionBody.NewFromSlappy };
+
+    /// <summary>the dps window, for a button that goes to another section</summary>
+    public static Action<string>? OpenSection { get; set; }
 
     private static DpsSection[]? all;
 
@@ -495,9 +628,15 @@ public static partial class DpsSections
         Liquids,
         Cum,
         Penis,
+        MyToys,
         Dangle,
         NewFromSlappy,
         new DpsSection { Id = "holecfg", Name = "Configure holes", Short = "Holes", Tool = true, Body = SectionBody.ConfigureHoles, Words = new[] { "Configure holes", "Spots", "See-through" } },
+        new DpsSection
+        {
+            Id = "cages", Name = "Chastity cages", Short = "Cages", Tool = true, Body = SectionBody.Cages, Source = "Cages.cs:119",
+            Words = new[] { "Chastity cages", "Cage", "Setup cages", "Hole", "Drip point", "Soft" }, InUse = s => s.Cages()?.Any(c => c.Worn) == true,
+        },
         TestToy,
         new DpsSection { Id = "gpose", Name = "GPose", Tool = true, GposeOnly = true, Body = SectionBody.Gpose, Words = new[] { "GPose", "Pose", "Giver", "Receiver" } },
     };

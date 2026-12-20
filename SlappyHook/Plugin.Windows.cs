@@ -85,6 +85,7 @@ public sealed partial class Plugin
             NowKind.Hold => holdWindow,
             NowKind.Dangle => (SmallWindow)dangleWindow,
             NowKind.KissMode => kissWindow,
+            NowKind.RemoteToy => remoteWindow,
             _ => null,
         };
         if (target != null) Beside(target);
@@ -97,6 +98,7 @@ public sealed partial class Plugin
             case NowKind.Hold: holdWindow.OpenFor(row.Side); break;
             case NowKind.Dangle: dangleWindow.Open(); break;
             case NowKind.KissMode: kissWindow.Open(); break;
+            case NowKind.RemoteToy: remoteWindow.Open(false); break;
         }
     }
 
@@ -164,6 +166,49 @@ public sealed partial class Plugin
         dpsWindow.EndDebug();
         dpsWindow.SelectSection(MainWindow.AdultOn && Slappy.PoseCharacters().Count >= 2 ? "gpose" : "gposegrab");
         return dpsWindow;
+    }
+
+    /// <summary>slappy's permissions window for one pair: that pair's popup in settings, sync</summary>
+    private Window PairWindowAsked()
+    {
+        var pair = SlappyWindowById(SlappyPairId) is { } w ? Slappy.PairWindowTarget(w) : null;
+        mainWindow.ShowSettings("sync");
+        if (pair is { } p) mainWindow.Sync.OpenChoicesFor(p.Key, p.Auto);
+        return mainWindow;
+    }
+
+    private bool remotePreviewOpened;
+
+    /// <summary>
+    /// slappy only shows your toys on you while its remote window is open (RemoteToy.cs:72), so that window is kept open
+    /// out of sight while My toys shows them. not while your remote is on: its hidden buzz button would let go of ours
+    /// </summary>
+    private void RemotePreviewTick()
+    {
+        if (!Slappy.RemoteToyHere) return;
+        var drawn = ImGui.GetFrameCount() - DpsSections.RemotePreviewFrame <= 2;
+        // ends with the section, as see-through does (decision 204)
+        if (!drawn && Slappy.RemoteToyPreview && (remotePreviewOpened || SlappyWindowById(SlappyRemoteId) is not { IsOpen: true })) Slappy.RemoteToyPreview = false;
+        var want = drawn && Slappy.RemoteToyPreview && Slappy.RemoteToy() == null;
+        if (!want && !remotePreviewOpened || SlappyWindowById(SlappyRemoteId) is not { } w) return;
+        if (want)
+        {
+            if (!w.IsOpen)
+            {
+                Catcher.Suspend(SlappyRemoteId);
+                w.IsOpen = true;
+                remotePreviewOpened = true;
+            }
+            if (remotePreviewOpened) ImGui.SetWindowPos(w.WindowName, new Vector2(-20000, -20000));
+        }
+        else if (remotePreviewOpened)
+        {
+            remotePreviewOpened = false;
+            // its own closing turns the preview off, so it's kept
+            var keep = Slappy.RemoteToyPreview;
+            w.IsOpen = false;
+            Slappy.RemoteToyPreview = keep && drawn;
+        }
     }
 
     private void KissTick()

@@ -59,6 +59,8 @@ public partial interface ISlappy
     IReadOnlyList<CarryPlace> CarryPlaces();
     /// <summary>in slappy's menu order</summary>
     IReadOnlyList<int> CarryStyleOrder();
+    /// <summary>false: these two can't be posed in it</summary>
+    bool CarryStyleOk(int style, nint carried);
     string? CarryStyleName(int style);
     void PickUp(int slot);
     void PutDown(CarryPlace place);

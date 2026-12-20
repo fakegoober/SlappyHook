@@ -191,6 +191,82 @@ public sealed partial class ReflectionSlappy : ISlappy
         ("HandHold", "Releasing", 'f', 0),         // Hands.cs:36
         ("HandHold", "Finger", 'f', 0),
         ("HandHold", "Leash", 'f', 0),
+        ("HandHold", "Pat", 'f', 0),
+        ("Plugin", "ExprStyles", 'p', 0),          // ExpressionStyles.cs:115 (0.1.1610, static)
+        ("Plugin", "ExprStyleNames", 'p', 0),      // ExpressionStyles.cs:125 (static, "Automatic" first)
+        ("ExprStyle", "Id", 'p', 0),               // ExpressionStyles.cs:81
+        ("Plugin", "AhegaoStyle", 'f', 0),         // ExpressionStyles.cs:114 (const)
+        ("Plugin", "droolPick", 'f', 0),           // DroolPick.cs:76
+        ("Plugin", "droolPickShown", 'f', 0),      // DroolPick.cs:77
+        ("DroolPick", "Actor", 'f', 0),            // DroolPick.cs:67
+        ("DroolPick", "Tongue", 'f', 0),
+        ("Plugin", "renderFrame", 'f', 0),         // SkinTrack.cs:17
+        ("Plugin", "FluidPickWho", 'm', 0),        // FluidPick.cs:132
+        ("Plugin", "LalaGuard", 'm', 1),           // Bodies.cs:584 (static)
+        ("Settings", "Cages", 'f', 0),             // Plugin.cs:243 (0.1.1610)
+        ("CageSetup", "On", 'f', 0),               // Cages.cs:15
+        ("CageSetup", "Name", 'f', 0),             // Cages.cs:16
+        ("CageSetup", "Slot", 'f', 0),             // Cages.cs:17
+        ("CageSetup", "Item", 'f', 0),             // Cages.cs:18
+        ("CageSetup", "Model", 'f', 0),            // Cages.cs:19
+        ("CageSetup", "Variant", 'f', 0),          // Cages.cs:20
+        ("CageSetup", "Hole", 'f', 0),             // Cages.cs:21
+        ("CageSetup", "Pitch", 'f', 0),            // Cages.cs:22
+        ("CageSetup", "Yaw", 'f', 0),
+        ("CageSetup", "Drip", 'f', 0),             // Cages.cs:23
+        ("Plugin", "CageSlots", 'f', 0),           // Cages.cs:33 (static)
+        ("Plugin", "CageWorn", 'm', 2),            // Cages.cs:49 (static)
+        ("Plugin", "CageHole", 'm', 5),            // Cages.cs:77
+        ("Plugin", "CageName", 'm', 1),            // Cages.cs:229
+        ("Plugin", "CagePick", 'm', 2),            // Cages.cs:255
+        ("Plugin", "CagePickWorn", 'm', 2),        // Cages.cs:234
+        ("Plugin", "InvisiblePiece", 'm', 2),      // Cages.cs:74 (static)
+        ("Settings", "ToysRoutes", 'f', 0),        // Plugin.cs:487 (0.1.1610)
+        ("ToyRoute", "Impacts", 'f', 0),           // ToyLink.cs:342
+        ("ToyRoute", "Depth", 'f', 0),
+        ("ToyRoute", "Slaps", 'f', 0),
+        ("ToyRoute", "Remote", 'f', 0),            // ToyLink.cs:343
+        ("ToyRoute", "Strokes", 'f', 0),           // ToyLink.cs:344
+        ("ToyLink", "SetRoutes", 'm', 1),          // ToyLink.cs:96
+        ("Plugin", "remoteSession", 'f', 0),       // RemoteToy.cs:69 (0.1.1610)
+        ("RemoteSession", "Target", 'f', 0),       // RemoteToy.cs:63
+        ("RemoteSession", "To", 'f', 0),           // RemoteToy.cs:64
+        ("Plugin", "RemoteConnected", 'm', 1),     // RemoteToy.cs:196
+        ("Plugin", "RemoteTargetNow", 'm', 0),     // RemoteToy.cs:150
+        ("Plugin", "RemoteStart", 'm', 0),         // RemoteToy.cs:158
+        ("Plugin", "RemoteStop", 'm', 1),          // RemoteToy.cs:186
+        ("Plugin", "MyRemoteGear", 'm', 0),        // RemoteToy.cs:50
+        ("Plugin", "remotePattern", 'f', 0),       // RemoteToy.cs:70
+        ("Plugin", "remoteSpeed", 'f', 0),         // RemoteToy.cs:71
+        ("Plugin", "remoteLevels", 'f', 0),        // RemoteToy.cs:72
+        ("Plugin", "remoteLinked", 'f', 0),        // RemoteToy.cs:73
+        ("Plugin", "remoteMaster", 'f', 0),        // RemoteToy.cs:74
+        ("Plugin", "remoteBurst", 'f', 0),         // RemoteToy.cs:75
+        ("Plugin", "remoteToyPreview", 'f', 0),    // RemoteToy.cs:77
+        ("Plugin", "remoteBurstFrame", 'f', 0),    // RemoteToy.cs:79
+        ("Plugin", "remoteToySides", 'f', 0),      // RemoteToy.cs:90
+        ("RemoteToySide", "Gear", 'f', 0),         // RemoteToy.cs:83
+        ("RemoteToySide", "To", 'f', 0),           // RemoteToy.cs:86
+        ("Plugin", "ToySideOf", 'm', 1),           // RemoteToy.cs:91
+        ("Plugin", "RemoteToyEndFor", 'm', 1),     // RemoteToy.cs:200
+        ("Plugin", "RemoteToyAccepted", 'm', 1),   // RemoteToy.cs:205
+        ("Plugin", "MyIdent", 'm', 0),             // RemoteHands.cs:232
+        ("Plugin", "testClone", 'f', 0),           // TestClone.cs:14
+        ("Plugin", "tailDrag", 'f', 0),            // TailDrag.cs:32 (0.1.1610)
+        ("TailDragOne", "Real", 'f', 0),           // TailDrag.cs:24
+        ("TailDragOne", "Name", 'f', 0),           // TailDrag.cs:25
+        ("TailDragOne", "Pair", 'f', 0),           // TailDrag.cs:27
+        ("TailDragOne", "WasOn", 'f', 0),
+        ("Plugin", "TailDragStop", 'm', 1),        // TailDrag.cs:116
+        ("Plugin", "kissTimedEnd", 'f', 0),        // Kiss.cs:108
+        ("Plugin", "CarryKindOk", 'm', 3),         // Carry.cs:317 (static, 0.1.1610)
+        ("PairAudioSettings", "Overrides", 'f', 0),   // PairAudio.cs:12
+        ("PairAudioSettings", "AutoNames", 'f', 0),   // PairAudio.cs:13
+        ("PairPermissionsWindow", "target", 'f', 0),  // PairContextMenu.cs:138
+        ("PairTarget", "Uid", 'f', 0),             // PairContextMenu.cs:19 (record properties)
+        ("PairTarget", "Ident", 'f', 0),
+        ("PairTarget", "Direct", 'f', 0),               // Hands.cs:134 (0.1.1610: tapping a soft penis)
+        ("RemotePlayer", "Hands", 'f', 0),         // RemoteHands.cs:102
         ("CarryOne", "Target", 'f', 0),            // Carry.cs:140
         ("CarryOne", "Name", 'f', 0),              // Carry.cs:142
         ("LeashLine", "Actor", 'f', 0),            // Leash.cs:599
@@ -288,6 +364,11 @@ public sealed partial class ReflectionSlappy : ISlappy
         ("Plugin", "CarryTurns", 'p', 0),          // Carry.cs:390
         ("Plugin", "CarryNudgeAt", 'm', 2),        // Carry.cs:405
         ("Plugin", "CarryNudgesKeep", 'm', 0),     // Carry.cs:407
+        ("Plugin", "AudioPrefs", 'p', 0),          // PairAudio.cs:37
+        ("Plugin", "RefreshPairAudio", 'm', 0),    // PairAudio.cs:92
+        ("PairAudioSettings", "AllMuted", 'f', 0),    // PairAudio.cs:10
+        ("PairAudioSettings", "DirectMuted", 'f', 0), // PairAudio.cs:10
+        ("PairAudioSettings", "AutoMuted", 'f', 0),   // PairAudio.cs:10
         ("CarryData", "Names", 'f', 0),            // CarryData.cs:8
         ("CarryData", "Order", 'f', 0),            // CarryData.cs:44
         ("Plugin", "HoldSlotOf", 'm', 1),          // HoldHandsWindow.cs:157
@@ -480,7 +561,19 @@ public sealed partial class ReflectionSlappy : ISlappy
     /// <summary>only some slappy versions have these, so missing them is fine</summary>
     public static readonly HashSet<string> Optional = new()
     {
-        "Plugin.notesMoving", "Plugin.cumGroup", "Plugin.MoanFamilies", "Plugin.MoanTakes", "Plugin.MyMoanVoice", "Plugin.HeadWorld",
+        "HandHold.Pat", "Plugin.ExprStyles", "Plugin.ExprStyleNames", "ExprStyle.Id", "Plugin.AhegaoStyle", "Plugin.droolPick", "Plugin.droolPickShown",
+        "DroolPick.Actor", "DroolPick.Tongue", "Plugin.renderFrame", "Plugin.FluidPickWho", "Plugin.LalaGuard",
+        "Settings.Cages", "CageSetup.On", "CageSetup.Name", "CageSetup.Slot", "CageSetup.Item", "CageSetup.Model", "CageSetup.Variant", "CageSetup.Hole",
+        "CageSetup.Pitch", "CageSetup.Yaw", "CageSetup.Drip", "Plugin.CageSlots", "Plugin.CageWorn", "Plugin.CageHole", "Plugin.CageName",
+        "Plugin.CagePick", "Plugin.CagePickWorn", "Plugin.InvisiblePiece", "Settings.ToysRoutes", "ToyRoute.Impacts", "ToyRoute.Depth", "ToyRoute.Slaps",
+        "ToyRoute.Remote", "ToyRoute.Strokes", "ToyLink.SetRoutes",
+        "Plugin.remoteSession", "RemoteSession.Target", "RemoteSession.To", "Plugin.RemoteConnected", "Plugin.RemoteTargetNow", "Plugin.RemoteStart",
+        "Plugin.RemoteStop", "Plugin.MyRemoteGear", "Plugin.remotePattern", "Plugin.remoteSpeed", "Plugin.remoteLevels", "Plugin.remoteLinked",
+        "Plugin.remoteMaster", "Plugin.remoteBurst", "Plugin.remoteToyPreview", "Plugin.remoteBurstFrame", "Plugin.remoteToySides", "RemoteToySide.Gear",
+        "RemoteToySide.To", "Plugin.ToySideOf", "Plugin.RemoteToyEndFor", "Plugin.RemoteToyAccepted", "Plugin.MyIdent", "Plugin.testClone", "Plugin.tailDrag",
+        "TailDragOne.Real", "TailDragOne.Name", "TailDragOne.Pair", "TailDragOne.WasOn", "Plugin.TailDragStop", "Plugin.kissTimedEnd", "Plugin.CarryKindOk",
+        "PairAudioSettings.Overrides", "PairAudioSettings.AutoNames", "PairPermissionsWindow.target", "PairTarget.Uid", "PairTarget.Ident", "PairTarget.Direct",
+        "Plugin.moanNow", "Plugin.notesMoving", "Plugin.cumGroup", "Plugin.MoanFamilies", "Plugin.MoanTakes", "Plugin.MyMoanVoice", "Plugin.HeadWorld",
         "Plugin.PlaySound", "Plugin.HeardWithin",
         "Plugin.DpsPoseAddHand", "Plugin.DpsPoseAddRim", "Plugin.dpsPoseKinds", "Plugin.sceneCarries", "SceneCarry.Carrier", "SceneCarry.One",
         "SceneCarry.Nudge", "SceneCarry.Turn", "Plugin.SceneCarryAdd", "Plugin.SceneCarryRemove", "Plugin.GposeHandHold", "Plugin.GposeHandHolds",
@@ -557,9 +650,10 @@ public sealed partial class ReflectionSlappy : ISlappy
             warned.Clear();
             bodyCache.Clear();
             settingPaths.Clear();
-            Ui.Words.SlappyHasStatusNotes = inst != null && HasSetting("LockNoteWays");
+            Ui.Words.SlappyHasStatusNotes = inst != null && HasSetting("HideLockNote");
             Ui.Words.SlappyClonesFight = inst != null && Has("Plugin.fightDummyWho");
             clonesLeash = false;
+            faceStyleIds = null;
         }
     }
 
@@ -575,7 +669,8 @@ public sealed partial class ReflectionSlappy : ISlappy
         return owner switch
         {
             "Plugin" => pluginType,
-            "ZoneDef" or "Settings" or "DpsPreset" or "HolePreset" or "DpsHole" or "CarryData" or "SyncPair" or "ToyLink" or "AutoPairPref" => pluginType.Assembly.GetType("GrabbySlappy." + owner),
+            "ZoneDef" or "Settings" or "DpsPreset" or "HolePreset" or "DpsHole" or "CarryData" or "SyncPair" or "PairAudioSettings" or "ToyLink" or "AutoPairPref"
+                or "CageSetup" or "ToyRoute" => pluginType.Assembly.GetType("GrabbySlappy." + owner),
             _ => pluginType.GetNestedType(owner, All),
         };
     }

@@ -132,9 +132,17 @@ public sealed partial class ReflectionSlappy
         Call("Plugin.AlignNudgeApply");
     }
 
+    /// <summary>your own hand tapping: slappy goes by the hand's tap speed then (HandDps.cs:352)</summary>
+    private string? OwnTapSpeed(NowRow row) =>
+        row.Dps is { Pat: true } d && (d.Giving || d.OnYourself) && row.Side >= 0 && HasSetting($"HandStrokes[{row.Side}].PatSpeed")
+            ? $"HandStrokes[{row.Side}].PatSpeed" : null;
+
     public LiveRate? Rate(NowRow row)
     {
-        if (row.RateHandle is not { } h || !Has("Plugin.RateSlides") || InGpose) return null;
+        if (InGpose) return null;
+        if (OwnTapSpeed(row) is { } tap)
+            return new LiveRate(Math.Clamp(GetSetting(tap, true) is float v ? v : 60f, 20f, 200f), 20f, 200f, true, Tapping: true);
+        if (row.RateHandle is not { } h || !Has("Plugin.RateSlides")) return null;
         if (Call("Plugin.RateSlides", h.Owner, h.Kind) is not true) return null;
         var (min, max) = h.Kind is 0 or 1 ? (10f, 240f) : h.Kind == 2 ? (10f, 120f) : (10f, 150f);
         if (Get("Plugin.RateRange") is Array ranges && h.Kind < ranges.Length && ranges.GetValue(h.Kind) is { } range)
@@ -144,16 +152,18 @@ public sealed partial class ReflectionSlappy
         }
         var shown = Call("Plugin.RateShown", h.Owner, h.Kind) as float? ?? min;
         var value = float.IsFinite(shown) ? Math.Clamp(shown, min, max) : min;
-        return new LiveRate(value, min, max, Call("Plugin.RateMine", h.Owner, h.Kind) is true);
+        return new LiveRate(value, min, max, Call("Plugin.RateMine", h.Owner, h.Kind) is true, Tapping: row.Dps?.Pat == true);
     }
 
     public void SetRate(NowRow row, float value)
     {
+        if (OwnTapSpeed(row) is { } tap) { SetSetting(tap, Math.Clamp(value, 20f, 200f), true); return; }
         if (row.RateHandle is { } h) Call("Plugin.RateChange", h.Owner, h.Kind, value);
     }
 
     public void ResetRate(NowRow row)
     {
+        if (OwnTapSpeed(row) is { } tap) { SetSetting(tap, DefaultSetting(tap) ?? 60f, true); return; }
         if (row.RateHandle is { } h) Call("Plugin.RateReset", h.Owner, h.Kind);
     }
 
@@ -259,10 +269,12 @@ public sealed partial class ReflectionSlappy
         return r;
     }
 
-    public bool HasSetting(string path) => inst != null && ResolvePath(path) != null;
+    public bool HasSetting(string path) => inst != null && (PairAudioField(path) is { } audio ? PairAudioHere(audio) : ResolvePath(path) != null);
 
     private void EnsureHandStrokes(string path, object cfg)
     {
+        // slappy fills its toys on first use (RemoteToy.cs:50)
+        if (path.StartsWith("RemoteToys[", StringComparison.Ordinal) && Has("Plugin.MyRemoteGear")) Call("Plugin.MyRemoteGear");
         // can be null or short until slappy fills it
         if (!path.StartsWith("HandStrokes[", StringComparison.Ordinal)) return;
         Call("Plugin.HandStrokeOf", 0, cfg);
@@ -270,6 +282,7 @@ public sealed partial class ReflectionSlappy
 
     public object? GetSetting(string path, bool main = false)
     {
+        if (PairAudioField(path) is { } audio) return Field(AudioPrefs, audio) is bool muted ? !muted : null;
         var cfg = SettingsObject(main);
         if (cfg == null || ResolvePath(path) is not { } p) return null;
         try
@@ -330,6 +343,7 @@ public sealed partial class ReflectionSlappy
 
     public void SetSetting(string path, object value, bool main = false)
     {
+        if (PairAudioField(path) is { } audio) { SetPairAudio(audio, value is true); return; }
         var cfg = SettingsObject(main);
         if (cfg == null || ResolvePath(path) is not { } p) return;
         try

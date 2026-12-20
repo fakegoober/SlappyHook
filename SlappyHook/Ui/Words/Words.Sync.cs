@@ -38,6 +38,17 @@ public static partial class Words
     public const string PairSoundsOff = "Pair sounds are off.";
     public static string PairSoundsTip(bool on) =>
         (on ? "Pair sounds are on. Click to mute all your pairs." : "Pair sounds are off. Click to hear them.") + "\n" + PairSoundsAbout;
+    public static string AutoSoundsTip(bool on) =>
+        on ? "Click to mute the auto pairs whose choices you haven't changed." : "These auto pairs are muted. Click to hear them.";
+    public const string PairSoundsRow = "Sounds";
+    public const string PairSoundsRowTip = "Only changes what you hear.";
+    public const string PairHeardWord = "Heard";
+    public const string PairMutedWord = "Muted";
+    public const string PairMutedTip = "Muted.";
+    public const string UseListSound = "Use the list's setting";
+    public const string UseListSoundTip = "Right-click: use the list's setting.";
+    public static string MutePair(string n) => $"Mute {n}";
+    public static string UnmutePair(string n) => $"Unmute {n}";
     public static string GroupSoundsTip(bool on) => on ? "Click to mute the pairs in this list." : "This list is muted. Click to hear these pairs.";
     public const string Permissions = "Permissions";
     public const string PermissionsAbout = ConsentIntro + "\n" + PairsOwnChoices + " " + PairsOwnChoicesTip;

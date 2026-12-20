@@ -38,7 +38,7 @@ internal sealed partial class SelfTest
     {
         ["MilkKey"] = "0.1.1514", ["PovHead"] = "0.1.1514", ["PovHeadSink"] = "0.1.1514", ["PovHeadSize"] = "0.1.1514",
         // not in a released slappy yet
-        ["LockNoteWays"] = "99.0", ["MirrorNoteWays"] = "99.0", ["SoundPairs"] = "99.0", ["SoundCodePairs"] = "99.0", ["SoundAutoPairs"] = "99.0", ["OverrideGameKeybinds"] = "99.0",
+        ["OverrideGameKeybinds"] = "99.0",
     };
     private readonly List<(float Actions, float Each, float TileH, float Letters, float LetterEach, float LetterH)> scaleLayouts = new();
     private readonly Action<bool> setSlappyDpsOpen;
@@ -386,7 +386,7 @@ internal sealed partial class SelfTest
             .Where(f => f != null).Select(f => f!)
             .Concat(Words.ConsentRows.SelectMany(r => r.Kind == "Touch" ? new[] { "DefTouchOk" } : new[] { $"Def{r.Kind}Ok", $"AutoDeny{r.Kind}" }))
             .Concat(Words.Keys.SelectMany(k => new[] { k.Field, k.Toggle, k.Note }).Where(f => f != null).Select(f => f!))
-            .Concat(Words.ToyRows.SelectMany(r => new[] { $"Toys{r.Key}Taken", $"Toys{r.Key}Given", $"Toys{r.Key}Strength" }))
+            .Concat(Words.ToyRows.SelectMany(r => Words.ToyTakenOnly(r.Key) ? new[] { $"Toys{r.Key}Taken", $"Toys{r.Key}Strength" } : new[] { $"Toys{r.Key}Taken", $"Toys{r.Key}Given", $"Toys{r.Key}Strength" }))
             .Concat(Words.StatRows.SelectMany(r => new[] { r.Field1, r.Field2 }).Where(f => f != null).Select(f => f!))
             .Concat(new[] { "AutoPair", "ToysOn", "ToysUrl", "ToysMax", "ToysDevicesOff", "KeybindJobs", "KeybindHuds", "KeybindNoWeapon", "SyncPairs" })
             .Distinct();

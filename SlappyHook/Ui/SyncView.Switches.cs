@@ -13,7 +13,7 @@ namespace SlappyHook.Ui;
 // sync, auto pair, pair sounds and permissions, as icons on the sync card
 public sealed partial class SyncView
 {
-    private const string AllSounds = "SoundPairs", CodeSounds = "SoundCodePairs", AutoSounds = "SoundAutoPairs";
+    private const string AllSounds = "PairAudio.All", CodeSounds = "PairAudio.Direct", AutoSounds = "PairAudio.Auto";
     private static float SwitchesWidth => H * 4 + Gap * 3;
 
     private bool On(string field) => Test != null || slappy.GetSetting(field, true) is true;
@@ -245,6 +245,60 @@ public sealed partial class SyncView
         ImGui.SetCursorScreenPos(top + new Vector2(0, (row + 1) * rowH));
         ImGui.Dummy(new Vector2(width, 0));
         return next;
+    }
+
+    /// <summary>heard or muted, in the allow and deny colours</summary>
+    private static bool SoundDot(bool muted, Vector2 centre, bool picked)
+    {
+        var size = 20 * S;
+        ImGui.SetCursorScreenPos(centre - new Vector2(size, size) / 2);
+        var clicked = ImGui.InvisibleButton(muted ? "##muted" : "##heard", new Vector2(size, size));
+        var hovered = ImGui.IsItemHovered();
+        var fill = Theme.ConsentFills[muted ? 2 : 0];
+        var bg = picked ? hovered ? Theme.Hover(fill) : fill : hovered ? T.WellHover : T.Well;
+        RoundIcon(ImGui.GetWindowDrawList(), centre, size, muted ? FontAwesomeIcon.VolumeMute : FontAwesomeIcon.VolumeUp, bg, picked ? T.OnFill : hovered ? T.TextDim : T.TextOff);
+        return clicked && !picked;
+    }
+
+    /// <summary>
+    /// the pair's own sounds under their permissions, in the same columns. following the list has no bar, their own
+    /// choice the blue one. right click goes back to the list's
+    /// </summary>
+    private void PairSounds(Row r, float width)
+    {
+        if (Test == null && !slappy.PairMuteHere) return;
+        var cell = (width - PairCol) / 2;
+        var rowH = 24 * S;
+        var line = ImGui.GetTextLineHeight();
+        var top = ImGui.GetCursorScreenPos();
+        var mid = MathF.Round(top.Y + rowH / 2);
+        var own = Test != null ? null : slappy.PairMuted(r.Key);
+        var muted = own ?? (Test == null && slappy.PairListMuted(r.Auto, r.Own));
+        if (own != null)
+        {
+            var draw = ImGui.GetWindowDrawList();
+            draw.PushClipRectFullScreen();
+            draw.AddRectFilled(new Vector2(top.X - 6 * S, mid - 8 * S), new Vector2(top.X - 3 * S, mid + 8 * S), Theme.U32(T.Heading(T.Sync)), 1 * S);
+            draw.PopClipRect();
+        }
+        ImGui.SetCursorScreenPos(new Vector2(top.X, mid - line / 2));
+        Txt(Words.PairSoundsRow);
+        var tip = Words.PairSoundsRowTip + (own != null ? "\n" + Words.DiffersTip + "\n" + Words.UseListSoundTip : "");
+        Tip(tip);
+        var right = own != null && ImGui.IsItemClicked(ImGuiMouseButton.Right);
+        for (var i = 0; i < 2; i++)
+        {
+            var m = i == 1;
+            if (SoundDot(m, new Vector2(MathF.Round(top.X + PairCol + cell * i + cell / 2), mid), muted == m) && Test == null && CanEdit)
+                slappy.SetPairMuted(r.Key, m, r.Auto ? r.AutoName : null);
+            Tip((m ? Words.PairMutedWord : Words.PairHeardWord) + "\n" + tip);
+            right |= own != null && ImGui.IsItemClicked(ImGuiMouseButton.Right);
+        }
+        if (right) ImGui.OpenPopup("##listsound");
+        using (var popup = ImRaii.Popup("##listsound"))
+            if (popup.Success && ImGui.Selectable(Words.UseListSound) && Test == null) slappy.SetPairMuted(r.Key, null, null);
+        ImGui.SetCursorScreenPos(top + new Vector2(0, rowH));
+        ImGui.Dummy(new Vector2(width, 0));
     }
 
     /// <summary>a third of the room, but not much wider than its word</summary>

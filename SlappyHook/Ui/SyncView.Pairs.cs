@@ -170,7 +170,7 @@ public sealed partial class SyncView
         // in the column of the card's and the rows' shields, the arrow in the last one
         ImGui.SetCursorScreenPos(new Vector2(at.X + width - H * 2 - Gap, at.Y));
         var all = On(AllSounds) || !slappy.HasSetting(AllSounds);
-        Sounds("##groupsounds", sounds, all, all ? null : Words.PairSoundsOff, Words.GroupSoundsTip, small: true);
+        Sounds("##groupsounds", sounds, all, all ? null : Words.PairSoundsOff, sounds == AutoSounds ? Words.AutoSoundsTip : Words.GroupSoundsTip, small: true);
         if (folded is { } f)
         {
             ImGui.SetCursorScreenPos(new Vector2(at.X + width - H, at.Y));
@@ -233,8 +233,10 @@ public sealed partial class SyncView
         if (Bare("##pause", r.Paused ? FontAwesomeIcon.Play : FontAwesomeIcon.Pause, pauseTip, r.Paused ? T.Heading(T.Give) : null, edit)) TogglePause(r);
         ImGui.SameLine(0, Gap);
         // the shield of the card's permissions, blue while they differ from those
-        var choicesTip = edit ? (r.Own ? Words.OwnChoicesTip(r.Short) + "\n" : "") + Words.ChoicesTip(r.Short) : Words.CantEditPairs;
-        if (Bare("##choices", FontAwesomeIcon.ShieldAlt, choicesTip, r.Own ? T.Heading(T.Sync) : null, edit)) OpenChoices(r, false);
+        // also blue while their sounds aren't their list's
+        var ownSound = Test == null && slappy.PairMuted(r.Key) != null;
+        var choicesTip = edit ? (r.Own ? Words.OwnChoicesTip(r.Short) + "\n" : "") + Words.ChoicesTip(r.Short) + (PairMutedNow(r) ? "\n" + Words.PairMutedTip : "") : Words.CantEditPairs;
+        if (Bare("##choices", FontAwesomeIcon.ShieldAlt, choicesTip, r.Own || ownSound ? T.Heading(T.Sync) : null, edit)) OpenChoices(r, false);
         ImGui.SameLine(0, Gap);
         if (Bare("##more", FontAwesomeIcon.EllipsisV, Words.MoreTip(r.Short))) OpenMenu(r);
         if (hovered && ImGui.IsMouseClicked(ImGuiMouseButton.Right)) OpenMenu(r);

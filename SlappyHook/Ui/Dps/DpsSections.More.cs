@@ -50,7 +50,7 @@ public static partial class DpsSections
             new Ctrl
             {
                 Kind = CtrlKind.Choice, Label = "Hardness", Field = "PenisRests", Choices = HardnessWords, Words = new[] { "Dynamic penis", "Perma soft" },
-                Tip = "Changes the erect model only. Stays hard softens only after a climax, if set below.",
+                Tip = "Changes the erect model only. Stays hard softens only after a climax, if set below. Soft, a hand taps it instead of stroking.",
                 GetChoice = s => B(s, "PenisPermaSoft", true) ? 2 : B(s, "PenisRests") ? 1 : 0,
                 SetChoice = (s, i) =>
                 {
@@ -151,8 +151,52 @@ public static partial class DpsSections
                     s.SetSetting("CumTipUp" + f, f == "" ? 0.5f : 0f);
                 },
             },
+            // slappy's Cage Setup at the end of its penis settings, hidden there while a gpose character is edited (OptionsWindow.cs:817)
+            new Ctrl { Kind = CtrlKind.Group, Label = "Chastity cage", Words = new[] { "Cage", "Chastity" } },
+            new Ctrl { Kind = CtrlKind.Custom, Rank = 0, Id = "cageworn", Label = "Cage worn", Custom = (d, w) => CageWornRow(d, w), MeasureCustom = (_, w) => MeasureCageWorn(w) },
+            new Ctrl
+            {
+                Kind = CtrlKind.Check, Label = "Squirt in a cage", Field = "CageSquirt", When = CagesMine, Words = new[] { "Cage", "Squirt" },
+                Tip = "Coming in a cage, it squirts from the cage's hole instead of shooting cum.",
+            },
+            new Ctrl
+            {
+                Kind = CtrlKind.Choice, Label = "Squirt as", Field = "CageSquirtStyle", Choices = new[] { "Stream", "Splash" }, When = CagesMine,
+                EnabledBy = "CageSquirt", EnabledByLabel = "Squirt in a cage", Words = new[] { "Cage", "Stream", "Splash" },
+            },
+            new Ctrl
+            {
+                Kind = CtrlKind.Button, Label = Words.SetUpCages, Text = Words.SetUpCages, Tip = Words.SetUpCagesTip, Words = new[] { "Cage", "Setup cages" },
+                When = s => s.CagesHere ? CagesMine(s) : Words.MissingFeature, Click = _ => OpenSection?.Invoke("cages"),
+            },
         },
     };
+
+    private static string? CagesMine(ISlappy s) => s.PoseEditing != 0 ? Words.CagesAlwaysYours : null;
+
+    /// <summary>which cage you wear now. its name is the player's own, so it's cut with the whole of it on hover</summary>
+    private static void CageWornRow(SettingsDrawer d, float width)
+    {
+        var s = d.Slappy;
+        if (!s.CagesHere) return;
+        var worn = s.Cages()?.FirstOrDefault(c => c.Worn);
+        if (worn == null)
+        {
+            Gui.TxtDim(Words.NoCageWorn);
+            return;
+        }
+        var before = Words.CageWorn("");
+        var at = before.IndexOf(':');
+        var text = Fit.Phrase(before[..(at - 1)] + " ", worn.Name, before[at..], width, out var cut);
+        Gui.TxtDim(text);
+        if (cut) Gui.Tip(worn.Name);
+    }
+
+    private static void MeasureCageWorn(float width)
+    {
+        Fit.Check(Words.NoCageWorn, width);
+        Fit.CheckWidth("cage worn, name cut", Fit.Width(Words.CageWorn("")) + Fit.Width(Fit.Ellipsis) * 4, width);
+    }
 
     public static readonly DpsSection Dangle = new()
     {

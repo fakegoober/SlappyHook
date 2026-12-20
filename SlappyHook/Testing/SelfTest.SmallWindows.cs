@@ -160,6 +160,8 @@ internal sealed partial class SelfTest
                          ("###GrabbySlappyBalloons", (Dalamud.Interface.Windowing.Window?)Balloon ?? leash, "Balloons"), ("###GrabbySlappyCarry", carry, "Carrying"),
                          ("###GrabbySlappyHoldHands", hold, "Holding hands"), ("###GrabbySlappyDangle", dangle, "Loose Limbs"),
                          ("###GrabbySlappyOptions", main, "Settings"), ("###GrabbySlappyDpsConfig", (Dalamud.Interface.Windowing.Window?)Dps ?? main, "Configure Holes"),
+                         ("###GrabbySlappyCages", (Dalamud.Interface.Windowing.Window?)Dps ?? main, "Cages"),
+                         ("###GrabbySlappyRemoteToy", (Dalamud.Interface.Windowing.Window?)Remote ?? main, "Toy remote"), ("###SlappyPairPermissions", main, "Permissions"),
                      })
             {
                 now.Add(() =>
@@ -194,6 +196,8 @@ internal sealed partial class SelfTest
         public DpsWindow? Dps { get; set; }
 
         public SmallWindow[] ActionWindows { get; set; } = Array.Empty<SmallWindow>();
+        /// <summary>the toy remote, for catching slappy's</summary>
+        public SmallWindow? Remote { get; set; }
 
         public LeashWindow? Balloon { get; set; }
         public StatusWindow? Status { get; set; }

@@ -7,7 +7,10 @@ namespace SlappyHook.Slappy;
 // the settings tab's part
 
 /// <summary>Name is what unticking is remembered by</summary>
-public sealed record Toy(string Name, string Shown, int Motors);
+public sealed record Toy(string Name, string Shown, int Motors, bool Strokes = false, bool LevelMotors = false, bool OtherMotors = false);
+
+/// <summary>which of the toys page's rows one toy buzzes with. Strokes: a stroker follows the depth</summary>
+public sealed record ToyRoutes(bool Impacts, bool Depth, bool Slaps, bool Remote, bool Strokes);
 
 public sealed record ToyState(bool Running, bool Connected, string Status, IReadOnlyList<Toy> Toys);
 
@@ -65,6 +68,30 @@ public partial interface ISlappy
     void BuzzOnce();
     void StopAllToys();
     void SetToyOn(string name, bool on);
+    /// <summary>null on a slappy without them</summary>
+    ToyRoutes? ToyRouteOf(string name);
+
+    /// <summary>a pair's own sounds, apart from their list's</summary>
+    bool PairMuteHere { get; }
+    /// <summary>null: the list's setting. Key: the sync uid of a code pair, the character of an auto pair</summary>
+    bool? PairMuted(string key);
+    bool PairListMuted(bool auto, bool configured);
+    void SetPairMuted(string key, bool? muted, string? autoName);
+    (string Key, bool Auto)? PairWindowTarget(object window);
+
+    bool RemoteToyHere { get; }
+    /// <summary>null with nobody to put it on</summary>
+    RemoteTarget? RemoteToyTarget();
+    /// <summary>null while it's off</summary>
+    RemoteToyNow? RemoteToy();
+    void RemoteToyStart();
+    void RemoteToyStop();
+    RemoteKnobs RemoteToyKnobs();
+    void SetRemoteToyKnobs(RemoteKnobs knobs);
+    void RemoteToyBurst(bool held);
+    /// <summary>your toys shown on you, nothing buzzing</summary>
+    bool RemoteToyPreview { get; set; }
+    void SetToyRoute(string name, ToyRoutes route);
     string DefaultToysUrl { get; }
 
     void ResetStats();
@@ -161,7 +188,42 @@ public partial interface ISlappy
 
     // read once, then cleared
     SettingsAsk TakeSettingsAsk();
+
+    /// <summary>slappy's expression style ids, in the order of its ExprStyleNames after "Automatic". null on an older slappy</summary>
+    IReadOnlyList<int>? FaceStyleIds();
+    int AhegaoStyle { get; }
+    /// <summary>the drool spot picker can be reached</summary>
+    bool DroolHere { get; }
+    /// <summary>-1 not picking, 0 the lip, 1 the tongue</summary>
+    int DroolPicking { get; }
+    void PickDrool(int what);
+    /// <summary>every frame the picker is on screen, or slappy drops the pick</summary>
+    void DroolShown();
+    bool DroolLalafell { get; }
+
+    /// <summary>this slappy has chastity cages</summary>
+    bool CagesHere { get; }
+    /// <summary>glamourer's slot numbers and slappy's names</summary>
+    IReadOnlyList<(int Slot, string Name)> CageSlots();
+    /// <summary>yours, in slappy's order. null on an older slappy</summary>
+    IReadOnlyList<Cage>? Cages();
+    void AddCage();
+    void RemoveCage(int index);
+    void SetCageOn(int index, bool on);
+    void SetCageSlot(int index, int slot);
+    void SetCagePiece(int index, uint item);
+    /// <summary>takes what you wear on its body part now</summary>
+    void CageFromWorn(int index);
+    void SetCagePlace(int index, Vector3 hole, float pitch, float yaw, Vector3 drip);
+    /// <summary>in the world, on you as you stand now</summary>
+    (Vector3 Hole, Vector3 Way, Vector3? Drip)? CagePoints(int index);
 }
+
+/// <summary>
+/// a piece set up as a chastity cage. NoModel and Invisible: the piece can't be one. Hole is cm off the hips (left, up, forward),
+/// Pitch down and Yaw left in degrees, Drip cm off the hole
+/// </summary>
+public sealed record Cage(bool On, string Name, int Slot, uint Item, bool NoModel, bool Invisible, Vector3 Hole, float Pitch, float Yaw, Vector3 Drip, bool Worn);
 
 /// <summary>Reading: its file is still loading</summary>
 public sealed record Actor(nint Address, string Name, bool Reading, bool CanTarget, bool Posed, bool TargetsYou, bool Controls, bool CopyOfYou, bool LookReady);

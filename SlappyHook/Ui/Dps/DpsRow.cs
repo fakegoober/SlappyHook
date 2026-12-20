@@ -48,6 +48,8 @@ public sealed partial class DpsRow
     public static void RateBar(ISlappy slappy, NowRow row, LiveRate rate, float width, bool off, bool wheel)
     {
         var value = rate.Value;
+        // a pair's hand tapping you goes at their own tap speed
+        off |= rate.Tapping && !rate.Mine;
         using (ImRaii.Disabled(off))
         {
             if (Bar("##rate", "", ref value, rate.Min, rate.Max, Words.PerMinute, width)) slappy.SetRate(row, value);
@@ -55,7 +57,15 @@ public sealed partial class DpsRow
             if (wheel && !off && ImGui.IsItemHovered() && ImGui.GetIO().MouseWheel != 0)
                 slappy.SetRate(row, Math.Clamp(MathF.Round(rate.Value / 5f + ImGui.GetIO().MouseWheel) * 5f, rate.Min, rate.Max));
         }
-        Tip(Words.RateTip(row.Who?.First, rate.Mine));
+        Tip(RateTip(slappy, row, rate));
+    }
+
+    public static string RateTip(ISlappy slappy, NowRow row, LiveRate rate)
+    {
+        if (!rate.Tapping) return Words.RateTip(row.Who?.First, rate.Mine);
+        if (!rate.Mine) return Words.TheyTapRate(row.Who?.First ?? "They");
+        var back = slappy.DefaultSetting($"HandStrokes[{Math.Max(row.Side, 0)}].PatSpeed") is float d ? d : 60f;
+        return Words.TapRateTip + "\n" + Words.RightClickBack(SettingsDrawer.Show(Words.PerMinute, back));
     }
 
     public bool SlappyHeart { get; init; }
@@ -199,8 +209,11 @@ public sealed partial class DpsRow
         return Words.NamePhrase(before, target.First, after, width, out _);
     }
 
-    /// <summary>Why greys it and is its tooltip</summary>
-    public sealed record MenuItem(string Text, string? Why, Action Run, bool Separator = false);
+    /// <summary>Why greys it and is its tooltip, Tip is the tooltip of a usable one</summary>
+    public sealed record MenuItem(string Text, string? Why, Action Run, bool Separator = false)
+    {
+        public string? Tip { get; init; }
+    }
 
     /// <summary>
     /// with nobody targeted the menu still lists everything, greyed, so you can see what a target would
@@ -216,14 +229,25 @@ public sealed partial class DpsRow
                 slappy.SelfLalafell ? Words.Lalafell : null, () => slappy.ToggleGrabTits()));
         var hands = l is DpsLetter.L or DpsLetter.R;
         var lalafell = slappy.SelfLalafell;
+        var taps = hands && CanTap(l);
         if (hands)
         {
             var own = rows.FirstOrDefault(r => r.Dps is { OnYourself: true } d && d.Letter == l);
-            var text = own?.Dps is { } ownRun ? Words.DpsStop(ownRun, "") : Words.DpsSelf(l, selfBody);
             var why = lalafell ? Words.Lalafell : target != null ? Words.ClearTargetFirst
                 : own != null ? null : Refusal(l, true, false, null, default, selfBody, false);
-            items.Add(new MenuItem(text, why, () => slappy.DpsStart(l, true)));
+            // on your own penis the hand strokes or taps it
+            var onPenis = taps && selfBody.Read && selfBody.Penis == true;
+            if (!onPenis)
+                items.Add(new MenuItem(own?.Dps is { } ownRun ? Words.DpsStop(ownRun, "") : Words.DpsSelf(l, selfBody), why, () => slappy.DpsStart(l, true)));
+            else
+                foreach (var tap in new[] { false, true })
+                {
+                    var stops = own?.Dps is { } run && run.Pat == tap;
+                    var text = stops ? Words.DpsStop(own!.Dps!, "") : tap ? Words.TapSelf : Words.DpsSelf(l, selfBody);
+                    items.Add(new MenuItem(text, why, MotionRun(l, tap, running: own != null, stops, () => slappy.DpsStart(l, true))) { Tip = tap ? Words.TapTip : null });
+                }
         }
+        var selfItems = items.Count;
         if (target == null && targetsSelf && hands) return items;
         var ass = l is DpsLetter.M or DpsLetter.L or DpsLetter.R && slappy.HasAssVariant;
         foreach (var receive in new[] { true, false })
@@ -235,35 +259,69 @@ public sealed partial class DpsRow
                 var body = receive ? selfBody : default;
                 var (b, a) = onAss ? Words.DpsAssPhrase(l, receive) : Words.DpsPhrase(l, receive, body);
                 var why = Refusal(l, receive, onAss, Words.YourTarget, default, selfBody, lalafell) ?? Words.TargetFirst;
-                items.Add(new MenuItem(Words.TargetPhrase(b, a), why, () => { }, Separator: hands && items.Count == 1));
+                items.Add(new MenuItem(Words.TargetPhrase(b, a), why, () => { }, Separator: hands && items.Count == selfItems));
+                if (taps && !receive && !onAss)
+                {
+                    var (tb, ta) = Words.TapPhrase;
+                    items.Add(new MenuItem(Words.TargetPhrase(tb, ta), why, () => { }));
+                }
                 continue;
             }
             var name = target.First;
             var acted = receive ? selfBody : targetBody;
             var whyNot = Refusal(l, receive, onAss, name, targetBody, selfBody, lalafell);
-            items.Add(Item(l, receive, onAss, rows, whyNot, () =>
-            {
-                var (b, a) = onAss ? Words.DpsAssPhrase(l, receive) : Words.DpsPhrase(l, receive, acted);
-                return Words.NamePhrase(b, name, a, MenuRoom, out _);
-            }));
+            // your hand on their penis strokes it or taps it, theirs on you is their choice
+            var handjob = taps && !receive && !onAss && acted.Read && !acted.Fingered;
+            foreach (var tap in handjob ? new[] { false, true } : new[] { false })
+                items.Add(Item(l, receive, onAss, rows, whyNot, () =>
+                {
+                    var (b, a) = tap ? Words.TapPhrase : onAss ? Words.DpsAssPhrase(l, receive) : Words.DpsPhrase(l, receive, acted);
+                    return Words.NamePhrase(b, name, a, MenuRoom, out _);
+                }, handjob ? tap : null));
         }
         return items;
     }
 
-    /// <summary>"Stop ..." while exactly that is running</summary>
-    private MenuItem Item(DpsLetter l, bool receive, bool ass, IReadOnlyList<NowRow> rows, string? why, Func<string> phrase)
+    /// <summary>this slappy lets your hand tap a soft penis: it has the setting for it</summary>
+    private bool CanTap(DpsLetter l) => slappy.HasSetting($"HandStrokes[{Hand(l)}].Motion");
+
+    private static int Hand(DpsLetter l) => l == DpsLetter.R ? 1 : 0;
+
+    /// <summary>
+    /// the hand's way on a penis as slappy's part picker writes it (1 stroke, 2 tap), then it starts. while it runs,
+    /// the other item only switches over and the same one stops it
+    /// </summary>
+    private Action MotionRun(DpsLetter l, bool tap, bool running, bool stops, Action start) => () =>
+    {
+        if (!stops) slappy.SetSetting($"HandStrokes[{Hand(l)}].Motion", tap ? 2 : 1);
+        if (!running || stops) start();
+    };
+
+    /// <summary>"Stop ..." while exactly that is running. tap is null where the hand's way on a penis doesn't matter</summary>
+    private MenuItem Item(DpsLetter l, bool receive, bool ass, IReadOnlyList<NowRow> rows, string? why, Func<string> phrase, bool? tap = null)
     {
         var row = rows.FirstOrDefault(r => r.Dps is { OnYourself: false } d && d.Letter == l && d.Giving == !receive && d.Ass == ass);
+        void Start()
+        {
+            if (l is DpsLetter.M or DpsLetter.L or DpsLetter.R && slappy.HasAssVariant) slappy.DpsStart(l, receive, ass);
+            else slappy.DpsStart(l, receive);
+        }
+        if (tap is { } t)
+        {
+            var stops = row?.Dps is { } r && r.Pat == t;
+            if (stops)
+            {
+                var (sb, sa) = Words.DpsStopParts(row!.Dps!);
+                return new MenuItem(Words.NamePhrase(sb, row.Who?.First ?? "", sa, MenuRoom, out _), null, MotionRun(l, t, true, true, Start));
+            }
+            return new MenuItem(phrase(), row != null ? null : why, MotionRun(l, t, row != null, false, Start)) { Tip = t ? Words.TapTip : null };
+        }
         if (row?.Dps is { } run)
         {
             var (b, a) = Words.DpsStopParts(run);
             return new MenuItem(Words.NamePhrase(b, row.Who?.First ?? "", a, MenuRoom, out _), null, () => slappy.DpsStart(l, receive, ass));
         }
-        return new MenuItem(phrase(), why, () =>
-        {
-            if (l is DpsLetter.M or DpsLetter.L or DpsLetter.R && slappy.HasAssVariant) slappy.DpsStart(l, receive, ass);
-            else slappy.DpsStart(l, receive);
-        });
+        return new MenuItem(phrase(), why, Start);
     }
 
     public static float MenuRoom => 400 * S;
@@ -281,6 +339,7 @@ public sealed partial class DpsRow
             if (ImGui.Selectable(item.Text, false, !NoTarget.Ready(item.Why) ? ImGuiSelectableFlags.Disabled : ImGuiSelectableFlags.None))
                 if (item.Why == null && !DryRun) item.Run();
             if (item.Why != null) Tip(item.Why);
+            else if (item.Tip != null) Tip(item.Tip);
         }
         // click to copy, for a macro or hotbar
         ImGui.Separator();
@@ -396,7 +455,21 @@ public sealed partial class DpsRow
         Fit.CheckWrapped(Words.ClimaxGroupEmpty, 320 * S, 1);
         Fit.CheckWrapped(Words.SpeedGposeTip + "\n" + Words.SpeedTip, 320 * S, 3);
         Fit.CheckWrapped(Words.DepthNow(123.4f), 320 * S, 1);
+        Fit.CheckWrapped(Words.TapTip, 320 * S, 2);
+        Fit.CheckWrapped(Words.TapRateTip + "\n" + Words.RightClickBack(SettingsDrawer.Show(Words.PerMinute, 200)), 320 * S, 3);
+        Fit.CheckWrapped(Words.TheyTapRate("Alexandrine"), 320 * S, 1);
         const string who = "Alexandrine";
+        Fit.Check(Words.TapSelf, MenuRoom);
+        var (tapB, tapA) = Words.TapPhrase;
+        Fit.Phrase(tapB, who, tapA, MenuRoom, out _);
+        Fit.Check(Words.TargetPhrase(tapB, tapA), MenuRoom);
+        foreach (var l in new[] { DpsLetter.L, DpsLetter.R })
+        foreach (var giving in new[] { true, false })
+        {
+            var (pb, pa) = Words.DpsStopParts(new DpsRun(l, giving, false, false, false, false, true));
+            Fit.Phrase(pb, who, pa, MenuRoom, out _);
+            Fit.Check(Words.DpsStop(new DpsRun(l, giving, true, false, false, false, true), ""), MenuRoom);
+        }
         foreach (var l in Letters)
         {
             Fit.Check(Words.MenuHeading(l), MenuRoom);

@@ -16,9 +16,7 @@ namespace SlappyHook.Windows;
 public sealed partial class SettingsTab
 {
     private const int Facewear = 100;
-    private const int MostClothesShown = 150;
     private int clothesLayer;
-    private string clothesFind = "";
     private string dyeFind = "";
 
     private bool Underwear => clothesLayer == 1;
@@ -137,40 +135,10 @@ public sealed partial class SettingsTab
         return done;
     }
 
-    /// <summary>with a search. long names get cut, hover shows all of it</summary>
-    private bool ItemDropdown(int slot, uint current, float width, Wardrobe wardrobe, out uint picked)
+    private static bool ItemDropdown(int slot, uint current, float width, Wardrobe wardrobe, out uint picked)
     {
-        picked = current;
-        var done = false;
         var name = current == 0 ? Words.Nothing : wardrobe.Name(slot, current) ?? $"#{current}";
-        var shown = Fit.Phrase("", name, "", ComboRoom(width), out var cut);
-        ImGui.SetNextItemWidth(width);
-        // the search stays on top
-        ImGui.SetNextWindowSizeConstraints(Vector2.Zero, new Vector2(float.MaxValue, 360 * S));
-        using var combo = Gui.Combo("##item", shown, placeholder: current == 0);
-        // right click for nothing
-        if (ImGui.IsItemHovered() && (cut || current != 0)) Gui.Tip(((cut ? name + "\n" : "") + (current != 0 ? Words.RightClickNothing : "")).TrimEnd());
-        if (current != 0 && ImGui.IsItemClicked(ImGuiMouseButton.Right))
-        {
-            picked = 0;
-            return true;
-        }
-        if (!combo) return false;
-        if (ImGui.IsWindowAppearing()) { clothesFind = ""; ImGui.SetKeyboardFocusHere(); }
-        var listW = MathF.Max(width, 260 * S);
-        Gui.Input("##findclothes", Words.SearchClothes, ref clothesFind, 64, listW);
-        using var list = ImRaii.Child("##clothes", new Vector2(listW, 300 * S), false);
-        if (!list) return false;
-        if (ImGui.Selectable(Words.Nothing, current == 0)) { picked = 0; done = true; ImGui.CloseCurrentPopup(); }
-        if (!wardrobe.Items.TryGetValue(slot, out var items)) return done;
-        var count = 0;
-        foreach (var (itemId, itemName) in items)
-        {
-            if (clothesFind.Length > 0 && !itemName.Contains(clothesFind, StringComparison.OrdinalIgnoreCase)) continue;
-            if (++count > MostClothesShown) { Gui.TxtDim(Words.MoreClothes); break; }
-            if (ImGui.Selectable($"{itemName}##{itemId}", itemId == current)) { picked = itemId; done = true; ImGui.CloseCurrentPopup(); }
-        }
-        return done;
+        return ItemPicker.Draw("##item", slot, current, name, current == 0, width, wardrobe, out picked);
     }
 
     private void MeasureClothes(float width)

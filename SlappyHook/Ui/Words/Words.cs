@@ -85,6 +85,9 @@ public static partial class Words
         NowKind.Grouped => ("Grouped with ", ""),
         NowKind.TestToy => ($"Test toy in your {r.Part}", ""),
         NowKind.GrabTits => r.Who == null ? ("Grabbing your own tits", "") : ("Grabbing ", "'s tits"),
+        NowKind.RemoteToy => r.Part == "copy" ? ("Buzzing your test copy's toys", "") : r.Who == null ? ("Buzzing your own toys", "") : ("Buzzing ", "'s toys"),
+        NowKind.RemoteToyOnMe => ("", " has your remote"),
+        NowKind.TailDrag => ("Dragging ", " by the tail"),
         _ => r.Dps is { } d ? DpsRow(d) : ("", ""),
     };
 
@@ -105,6 +108,7 @@ public static partial class Words
         NowKind.Floating => $"You're {r.Who?.First}'s balloon.",
         NowKind.Dangle => $"Dangling: {r.Part}.",
         NowKind.Grouped => "You can climax on each other without a DPS. It ends when you change zones.",
+        NowKind.RemoteToyOnMe => $"{r.Who?.First}'s toy remote buzzes your toys.",
         NowKind.Dps when r.Dps is { OnYourself: false } d => d.Letter is DpsLetter.L or DpsLetter.R
             ? (d.Giving ? $"Your {HandName(r.Side).ToLowerInvariant()}." : $"{r.Who?.First}'s {HandName(r.Side).ToLowerInvariant()}.")
             : null,
@@ -136,6 +140,9 @@ public static partial class Words
             NowKind.Grouped => $"Take {n} out of your group",
             NowKind.TestToy => "Put the test toy away",
             NowKind.GrabTits => "Let go",
+            NowKind.RemoteToy => r.Part == "copy" ? "Stop buzzing your test copy's toys" : r.Who == null ? "Stop buzzing your own toys" : $"Stop buzzing {n}'s toys",
+            NowKind.RemoteToyOnMe => $"Take your remote back from {n}",
+            NowKind.TailDrag => $"Let go of {n}'s tail",
             _ => r.Dps is { } d ? DpsStop(d, n) : "Stop",
         };
     }
@@ -143,6 +150,7 @@ public static partial class Words
     public const string CogCarry = "Open the carry window";
     public const string CogHold = "Open the hold hands window";
     public const string CogLeash = "Open the leash window";
+    public const string CogRemote = "Open the toy remote";
 
     private static string Hole(DpsLetter l) => l == DpsLetter.A ? "Ass" : "Pussy";
 
@@ -163,6 +171,7 @@ public static partial class Words
             default:
                 if (d.Ass) return d.Giving ? ("Fingering ", "'s Ass") : ("Getting your Ass fingered by ", "");
                 if (d.Fingers) return d.Giving ? ("Fingering ", "") : ("Getting fingered by ", "");
+                if (d.Pat) return d.Giving ? ("Tapping ", "'s Penis") : ("Getting your Penis tapped by ", "");
                 return d.Giving ? ("Giving ", " a Handjob") : ("Getting a Handjob from ", "");
         }
     }
@@ -176,7 +185,7 @@ public static partial class Words
     /// <summary>split so only the name can be cut</summary>
     public static (string Before, string After) DpsStopParts(DpsRun d)
     {
-        if (d.OnYourself) return ("Stop touching yourself", "");
+        if (d.OnYourself) return (d.Pat ? "Stop tapping yourself" : "Stop touching yourself", "");
         if (d.Letter is DpsLetter.P or DpsLetter.A)
             return d.Giving ? ($"Stop giving Penis in {Hole(d.Letter)} to ", "") : ($"Stop receiving Penis in {Hole(d.Letter)} from ", "");
         var (before, after) = DpsRow(d);
@@ -210,6 +219,13 @@ public static partial class Words
     public static string DpsSelf(DpsLetter l, BodyRead self) =>
         !self.Read ? $"Your {(l == DpsLetter.R ? "right" : "left")} hand on yourself"
         : self.Penis == true ? "Jerk yourself" : "Finger yourself";
+
+    // your hand taps a penis instead of stroking it (slappy's Tapping, HandDps.cs:643)
+    public const string TapSelf = "Tap yourself";
+    public static (string Before, string After) TapPhrase => ("Tap ", "'s Penis");
+    public const string TapTip = "Your hand taps it instead of stroking. Set how in DPS settings, Hands.";
+    public const string TapRateTip = "How fast you tap. Only you can change this one.";
+    public static string TheyTapRate(string who) => $"{who} sets how fast they tap.";
 
     public const string Penis = "Penis";
     public static string LetterName(DpsLetter l) => l switch

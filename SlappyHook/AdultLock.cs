@@ -39,7 +39,7 @@ internal sealed class AdultLock
         // ending a grouped row runs /slappy group, which toggles your target. clear the group instead, it's silent when empty
         slappy.ClearClimaxGroup();
         foreach (var row in slappy.Now().Where(r => r.Kind is NowKind.Leash or NowKind.LeashInHand or NowKind.OnLeash or NowKind.Dps
-                     or NowKind.GrabTits or NowKind.TestToy).ToList())
+                     or NowKind.GrabTits or NowKind.TestToy or NowKind.RemoteToy or NowKind.RemoteToyOnMe).ToList())
             slappy.End(row);
     }
 

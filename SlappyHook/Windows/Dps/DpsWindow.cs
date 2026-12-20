@@ -35,6 +35,7 @@ public sealed partial class DpsWindow : Window
     private readonly DpsGpose gpose;
     private readonly DpsGposeGrab grab;
     private readonly DpsHoles holes;
+    private readonly DpsCages cages;
 
     /// <summary>its content shows in the dangle section</summary>
     public DangleWindow? Dangle { get; set; }
@@ -56,6 +57,8 @@ public sealed partial class DpsWindow : Window
         gpose = new DpsGpose(slappy, drawer);
         grab = new DpsGposeGrab(slappy);
         holes = new DpsHoles(slappy, drawer, gpose);
+        cages = new DpsCages(slappy, drawer);
+        DpsSections.OpenSection = SelectSection;
         pin = MakePin();
         buttonsHere = MakeSwitch(FontAwesomeIcon.ThLarge, 1, Words.MainButtons, Words.MainButtonsTip, () => config.DpsMainButtons, () => ShowMainButtons(!config.DpsMainButtons));
         autoOpen = MakeSwitch(FontAwesomeIcon.Play, 2, Words.OpenOnDpsStart, Words.OpenOnDpsStartTip, () => AutoOpens, FlipAutoOpen);
@@ -137,7 +140,7 @@ public sealed partial class DpsWindow : Window
         Debugging = true;
         DebugLinesDrawn = 0;
         ShowSample(index);
-        dpsRow.DryRun = drawer.DryRun = gpose.DryRun = grab.DryRun = holes.DryRun = true;
+        dpsRow.DryRun = drawer.DryRun = gpose.DryRun = grab.DryRun = holes.DryRun = cages.DryRun = true;
         IsOpen = true;
         BringToFront();
     }
@@ -154,7 +157,7 @@ public sealed partial class DpsWindow : Window
         if (!Debugging) return;
         Debugging = false;
         TestGpose = false;
-        dpsRow.DryRun = drawer.DryRun = gpose.DryRun = grab.DryRun = holes.DryRun = false;
+        dpsRow.DryRun = drawer.DryRun = gpose.DryRun = grab.DryRun = holes.DryRun = cages.DryRun = false;
     }
 
     /// <summary>the normal way, with the real state</summary>
@@ -627,6 +630,9 @@ public sealed partial class DpsWindow : Window
                 if (Button("##holes", null, Words.OpenConfigureHoles, new Vector2(ButtonWidth(null, Words.OpenConfigureHoles), H)) && !Debugging)
                     openSlappyHoles();
                 Tip(Words.OpenConfigureHolesTip);
+                break;
+            case SectionBody.Cages:
+                cages.Draw(width);
                 break;
             case SectionBody.Dangle:
                 if (Dangle != null)

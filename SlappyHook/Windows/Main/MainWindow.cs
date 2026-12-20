@@ -31,6 +31,9 @@ public sealed partial class MainWindow : Window
     private readonly Action<NowRow> openFor;
     private readonly Action<DebugTarget> openDebug;
     private readonly DpsRow dpsRow;
+
+    /// <summary>the toy remote's icon in the dps card, true: at its keys</summary>
+    public Action<bool>? OpenRemote { set => dpsRow.Remote = value; }
     public SyncView Sync { get; }
     private int tab;
     private float left;
@@ -197,6 +200,8 @@ public sealed partial class MainWindow : Window
         NowKind.Phone => FontAwesomeIcon.MobileAlt,
         NowKind.Dangle => FontAwesomeIcon.Feather,
         NowKind.Grouped => FontAwesomeIcon.Users,
+        NowKind.RemoteToy or NowKind.RemoteToyOnMe => FontAwesomeIcon.Gamepad,
+        NowKind.TailDrag => FontAwesomeIcon.HandRock,
         _ => FontAwesomeIcon.Fire,
     };
 
@@ -208,6 +213,7 @@ public sealed partial class MainWindow : Window
         NowKind.Leash or NowKind.LeashInHand or NowKind.Balloon => Words.CogLeash,
         NowKind.Dangle => Words.CogDangle,
         NowKind.KissMode => Words.CogKiss,
+        NowKind.RemoteToy => Words.CogRemote,
         _ => null,
     };
 

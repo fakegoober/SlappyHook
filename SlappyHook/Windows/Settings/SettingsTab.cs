@@ -248,7 +248,7 @@ public sealed partial class SettingsTab
                 new Ctrl { Kind = CtrlKind.Check, Label = Words.Kisses, Field = "SoundKiss" },
                 new Ctrl { Adult = true, When = NeedsDps, Kind = CtrlKind.Check, Label = Words.DpsSounds, Field = "SoundDps", Tip = Words.DpsSoundsTip },
                 new Ctrl { Adult = true, When = NeedsDps, Kind = CtrlKind.Check, Label = Words.OthersDps, Field = "SoundDpsOthers", Tip = Words.OthersDpsTip, EnabledBy = "SoundDps", EnabledByLabel = Words.DpsSounds },
-                new Ctrl { Kind = CtrlKind.Check, Label = Words.PairSounds, Field = "SoundPairs", Tip = Words.PairSoundsAbout, When = s => s.HasSetting("SoundPairs") ? null : Words.MissingSetting, Words = new[] { "Mute", "Sync" } },
+                new Ctrl { Kind = CtrlKind.Check, Label = Words.PairSounds, Field = "PairAudio.All", Tip = Words.PairSoundsAbout, When = s => s.HasSetting("PairAudio.All") ? null : Words.MissingSetting, Words = new[] { "Mute", "Sync" } },
                 new Ctrl { Kind = CtrlKind.Group, Label = Words.GroupVolumeRange },
                 new Ctrl { Kind = CtrlKind.Slider, Label = Words.Volume, Field = "SoundVolume", Min = 0, Max = 200, Scale = 100, Format = "%.0f%%", Tip = Words.VolumeTip },
                 new Ctrl { Kind = CtrlKind.Slider, Label = Words.HeardWithin, Field = "SoundDistance", Min = 5, Max = 35, Format = "%.0f m", Tip = Words.HeardWithinTip, Words = new[] { "Distance" } },
@@ -822,7 +822,7 @@ public sealed partial class SettingsTab
 #endif
             if (open) ImGui.OpenPopup("##notemenu");
             Tip(Words.StatusNote + ": " + Words.StatusNoteTip + "\n" + (shown ? Words.NoteShown : Words.NoteHidden));
-            NoteMenu(k.Label, note, k.Which == 3 ? "LockNoteWays" : "MirrorNoteWays");
+            NoteMenu(k.Label, note, "StatusNoteWays");
         }
         else ImGui.Dummy(new Vector2(H, H));
     }
@@ -854,7 +854,7 @@ public sealed partial class SettingsTab
             var last = ways == 1 << i;
             if (i > 0) ImGui.SameLine(x0 + i * (each + Gap));
             if (Button("##way" + i, null, name, new Vector2(each, H), lit: lit && has && !off, enabled: has && !off, accent: T.Settings) && !last) Write(field, ways ^ (1 << i));
-            Tip(!has ? Words.MissingSetting : off ? Words.NoteEnableFirst : tip + (last ? "\n" + Words.LastNoteWay : ""));
+            Tip(!has ? Words.MissingSetting : off ? Words.NoteEnableFirst : tip + "\n" + Words.BothNotes + (last ? "\n" + Words.LastNoteWay : ""));
         }
         // the spot is the same for both notes
         var screen = has && !off && (ways & 1) != 0;
@@ -868,6 +868,9 @@ public sealed partial class SettingsTab
             Write("NoteY", 0.2f);
         }
         Tip(!has ? Words.MissingSetting : screen ? Words.ResetNotesTip : Words.NoteOnScreenFirst);
+        var locked = slappy.HasSetting("NotesLocked") && B("NotesLocked");
+        if (Button("##locknotes", null, Words.LockNotes, new Vector2(NoteMenuW, H), lit: locked && screen, enabled: screen, rim: true, accent: T.Settings)) Write("NotesLocked", !locked);
+        Tip(!has ? Words.MissingSetting : screen ? Words.LockNotesTip : Words.NoteOnScreenFirst);
     }
 
     /// <summary>with "+ ..." if it fits</summary>
@@ -910,7 +913,7 @@ public sealed partial class SettingsTab
         Fit.Check(Words.OverrideGameKeybinds, (WeaponInColumn(width) ? width - Col : width) - SettingsDrawer.BoxWidth);
         foreach (var k in Words.Keys.Where(k => k.Note != null)) Fit.Check(Words.NoteOf(k.Label), NoteMenuW);
         foreach (var (name, _) in Words.NoteWays) Fit.Check(name, (NoteMenuW - Gap * 2) / 3 - 8 * S);
-        foreach (var t in new[] { Words.MoveNotes, Words.MoveNotesDone, Words.ResetNotes }) Fit.Check(t, (NoteMenuW - Gap) / 2 - 8 * S);
+        foreach (var t in new[] { Words.MoveNotes, Words.MoveNotesDone, Words.ResetNotes, Words.LockNotes }) Fit.Check(t, (NoteMenuW - Gap) / 2 - 8 * S);
         var keyRoom = KeyRoom(width) - Pad * 2;
         // "Grab +" goes first when there's no room. three modifiers may get cut, the tooltip has all of it
         foreach (var t in new[] { Words.PressKeysShort, Words.NotSet, "Shift + Alt + L" }) Fit.Check(t, keyRoom);
@@ -993,11 +996,14 @@ public sealed partial class SettingsTab
             {
                 using var id = ImRaii.PushId(toy.Name);
                 var used = off == null || !off.Contains(toy.Name);
-                var name = Fit.Phrase("", toy.Shown.Length > 0 ? toy.Shown : toy.Name, "", width - SettingsDrawer.BoxWidth - Fit.Width(Words.Motors(12)) - Gap * 3, out var cut);
+                var name = Fit.Phrase("", toy.Shown.Length > 0 ? toy.Shown : toy.Name, "", width - SettingsDrawer.BoxWidth - Fit.Width(Words.Motors(12, true)) - Gap * 3, out var cut);
+                ImGui.SetCursorPosX(x0);
                 if (Check(name, ref used)) slappy.SetToyOn(toy.Name, used);
                 if (cut) Tip(toy.Shown);
-                ImGui.SameLine(x0 + width - Fit.Width(Words.Motors(toy.Motors)));
-                Gui.TxtDim(Words.Motors(toy.Motors));
+                var motors = Words.Motors(toy.Motors, toy.Strokes);
+                ImGui.SameLine(x0 + width - Fit.Width(motors));
+                Gui.TxtDim(motors);
+                ToyRoute(toy, used, x0 + SettingsDrawer.BoxWidth, width - SettingsDrawer.BoxWidth);
             }
         }
 
@@ -1024,25 +1030,63 @@ public sealed partial class SettingsTab
             ImGui.SetCursorPosX(x0);
             LabelCell(label, tip);
             ImGui.SameLine(x0 + Col);
-            var taken = B($"Toys{key}Taken");
+            // the remote row is newer, and only ever done to you
+            var missing = !slappy.HasSetting($"Toys{key}Taken");
+            using var greyed = ImRaii.Disabled(missing);
+            var taken = !missing && B($"Toys{key}Taken");
             if (Check("##taken", ref taken)) Write($"Toys{key}Taken", taken);
-            Tip(Words.ToMeTip);
-            ImGui.SameLine(x0 + Col + meW);
-            var given = B($"Toys{key}Given");
-            if (Check("##given", ref given)) Write($"Toys{key}Given", given);
-            Tip(Words.ByMeTip);
+            Tip(missing ? Words.MissingSetting : Words.ToMeTip);
+            var given = false;
+            if (!Words.ToyTakenOnly(key))
+            {
+                ImGui.SameLine(x0 + Col + meW);
+                given = B($"Toys{key}Given");
+                if (Check("##given", ref given)) Write($"Toys{key}Given", given);
+                Tip(Words.ByMeTip);
+            }
             ImGui.SameLine(x0 + strengthX);
             var strength = (slappy.GetSetting($"Toys{key}Strength", true) as float? ?? 1f) * 100f;
             using (ImRaii.Disabled(!taken && !given))
             {
                 if (Bar("##strength", "", ref strength, 0, 100, "%.0f%%", width - strengthX)) Write($"Toys{key}Strength", Math.Clamp(strength, 0, 100) / 100f);
             }
-            Tip(!taken && !given ? Words.TurnOnFirst(Words.ToMe) : tip);
+            Tip(missing ? Words.MissingSetting : !taken && !given ? Words.TurnOnFirst(Words.ToMe) : tip);
         }
         ImGui.Dummy(new Vector2(1, Gap));
         ImGui.PushTextWrapPos(x0 + width);
         Gui.TxtDim(Words.ToysNote);
         ImGui.PopTextWrapPos();
+    }
+
+    /// <summary>under a toy: which rows it buzzes with, lit ones on, several at once</summary>
+    private void ToyRoute(Toy toy, bool used, float x, float width)
+    {
+        if (slappy.ToyRouteOf(toy.Name) is not { } route) return;
+        // a stroker that a level can't drive, or set to follow the depth, has nothing else to buzz (Toys.cs:229)
+        var onlyStrokes = toy.Strokes && (route.Strokes || !toy.LevelMotors) && !toy.OtherMotors;
+        if (toy.Strokes && toy.LevelMotors)
+        {
+            ImGui.SetCursorPosX(x);
+            var strokes = route.Strokes;
+            using (ImRaii.Disabled(!used))
+                if (Check(Words.StrokesFollowDepth, ref strokes)) slappy.SetToyRoute(toy.Name, route with { Strokes = strokes });
+            Tip(!used ? Words.TurnToyOnFirst : Words.StrokesFollowDepthTip);
+        }
+        var each = MathF.Floor((width - Gap * 3) / 4);
+        var lit = new[] { route.Impacts, route.Depth, route.Slaps, route.Remote };
+        for (var i = 0; i < 4; i++)
+        {
+            var (name, tip) = Words.ToyRouteNames[i];
+            if (i == 0) ImGui.SetCursorPosX(x);
+            else ImGui.SameLine(x + i * (each + Gap));
+            var enabled = used && !onlyStrokes;
+            if (Button("##route" + i, null, name, new Vector2(each, H), lit: lit[i] && enabled, enabled: enabled, accent: T.Settings))
+            {
+                lit[i] = !lit[i];
+                slappy.SetToyRoute(toy.Name, route with { Impacts = lit[0], Depth = lit[1], Slaps = lit[2], Remote = lit[3] });
+            }
+            Tip(!used ? Words.TurnToyOnFirst : onlyStrokes ? Words.ToyOnlyStrokes : tip);
+        }
     }
 
     private (float MeW, float ByW, float StrengthX) ToyColumns(float width)
@@ -1062,7 +1106,15 @@ public sealed partial class SettingsTab
         Fit.CheckWidth("Find toys + Buzz once + Stop all toys",
             ButtonWidth(null, Words.FindToys) + ButtonWidth(null, Words.BuzzOnce) + ButtonWidth(FontAwesomeIcon.Ban, Words.StopAllToys) + Gap * 3, width);
         Fit.CheckWrapped(Words.NoToysYet, width, 2);
-        Fit.CheckWidth("toy: name + 12 motors", SettingsDrawer.BoxWidth + Fit.Width(Fit.ShortestName) + Fit.Width(Words.Motors(12)) + Gap * 3, width);
+        Fit.CheckWidth("toy: name + 12 motors", SettingsDrawer.BoxWidth + Fit.Width(Fit.ShortestName) + Fit.Width(Words.Motors(12, true)) + Gap * 3, width);
+        var routeW = width - SettingsDrawer.BoxWidth;
+        foreach (var (name, tip) in Words.ToyRouteNames)
+        {
+            Fit.Check(name, MathF.Floor((routeW - Gap * 3) / 4) - 8 * S);
+            Fit.CheckWrapped(tip, 320 * S, 2);
+        }
+        Fit.Check(Words.StrokesFollowDepth, routeW - SettingsDrawer.BoxWidth);
+        foreach (var t in new[] { Words.StrokesFollowDepthTip, Words.ToyOnlyStrokes, Words.TurnToyOnFirst, Words.MissingSetting }) Fit.CheckWrapped(t, 320 * S, 2);
         Fit.Check(Words.MaxStrength, Col - Gap);
         var (_, _, strengthX) = ToyColumns(width);
         Fit.Check(Words.Strength, width - strengthX);

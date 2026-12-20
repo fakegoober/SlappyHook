@@ -10,8 +10,22 @@ namespace SlappyHook.Ui;
 /// <summary>the carry and hold styles. the row, the window and the right click menu all use these</summary>
 public static class Styles
 {
+    /// <summary>slappy's 18+ style (CarryData.cs:50), hidden with 18+ off</summary>
+    public const int UpsideDown = 14;
+
     public static IReadOnlyList<(int Style, string Name)> Carry(ISlappy s) =>
-        s.CarryStyleOrder().Select(i => (i, Words.CarryStyle(i, s.CarryStyleName(i)))).ToList();
+        s.CarryStyleOrder().Where(i => i != UpsideDown || Windows.MainWindow.AdultOn).Select(i => (i, Words.CarryStyle(i, s.CarryStyleName(i)))).ToList();
+
+    /// <summary>a style these two can't be posed in, the 18+ one with a lalafell (Carry.cs:317)</summary>
+    private static bool Off(ISlappy s, int style, CarryPlace p) => style == UpsideDown && !s.CarryStyleOk(style, p.Who.Actor);
+
+    private static void StyleItem(ISlappy s, CarryPlace p, int style, string name, bool dry)
+    {
+        var off = Off(s, style, p);
+        using (ImRaii.Disabled(off))
+            if (ImGui.Selectable(name, style == p.Style) && style != p.Style && !off && !dry) s.SetCarryStyle(p, style);
+        if (off) Tip(Words.NotWithLalafell);
+    }
 
     public static string CarryName(ISlappy s, int style) => Words.CarryStyle(style, s.CarryStyleName(style));
 
@@ -29,15 +43,13 @@ public static class Styles
         using var combo = Gui.Combo(id, CarryName(s, p.Style));
         Theme.PopPanel(pill);
         if (!combo) return;
-        foreach (var (style, name) in list)
-            if (ImGui.Selectable(name, style == p.Style) && style != p.Style && !dry) s.SetCarryStyle(p, style);
+        foreach (var (style, name) in list) StyleItem(s, p, style, name, dry);
     }
 
     public static void CarryMenu(ISlappy s, CarryPlace p, bool dry = false)
     {
         Gui.TxtDim(Words.StyleHeading);
-        foreach (var (style, name) in Carry(s))
-            if (ImGui.Selectable(name, style == p.Style) && style != p.Style && !dry) s.SetCarryStyle(p, style);
+        foreach (var (style, name) in Carry(s)) StyleItem(s, p, style, name, dry);
     }
 
     public static string HoldName(ISlappy s, bool facing, int index) => Words.HoldStyle(facing, index, s.HoldStyleName(facing, index));

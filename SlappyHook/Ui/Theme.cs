@@ -1,3 +1,4 @@
+using Dalamud.Interface.Utility.Raii;
 using System;
 using System.Linq;
 using System.Numerics;
@@ -207,6 +208,12 @@ public abstract class Theme
     public Vector4 LitFill(Accent? a) => a is { } x && ColouredHeadings ? x.Lit : ButtonLit;
 
     /// <summary>this colour, as see-through as the other one</summary>
+    /// <summary>slappy's own cage dots (Cages.cs:208)</summary>
+    public const uint CageHole = 0xFFB469FF, CageDrip = 0xFFFFC040;
+
+    /// <summary>text greyed, for a row that's switched off but still clickable</summary>
+    public static IDisposable Dimmed(bool dim) => ImRaii.PushColor(ImGuiCol.Text, ImGui.GetColorU32(ImGuiCol.TextDisabled), dim);
+
     public static uint SameAlpha(Vector4 colour, uint like) => (U32(colour) & 0x00FFFFFF) | (like & 0xFF000000);
 
     /// <summary>a bit darker and never see-through, so overlaps don't show</summary>

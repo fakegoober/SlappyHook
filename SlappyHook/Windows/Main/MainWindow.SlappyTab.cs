@@ -622,7 +622,15 @@ public sealed partial class MainWindow
             var room = w - RowIconWidth - tools * H - tools * Gap - (kind == NowKind.Carry ? 100 * S + Gap : 0);
             var (before, after) = Words.Row(row);
             var named = kind is not (NowKind.KissMode or NowKind.LeashInHand or NowKind.Fight or NowKind.Phone or NowKind.Dangle or NowKind.TestToy);
+            // the remote on your own toys has no name in it
+            if (kind == NowKind.RemoteToy) Fit.Phrase("Buzzing your test copy's toys", "", "", room, out _);
             Fit.Phrase(before, named ? "Alexandrine" : "", after, room, out _);
+        }
+        // a hand tapping a soft penis, yours and theirs
+        foreach (var giving in new[] { true, false })
+        {
+            var (before, after) = Words.DpsRow(new DpsRun(DpsLetter.R, giving, false, false, false, false, true));
+            Fit.Phrase(before, "Alexandrine", after, w - RowIconWidth - Buttons(NowKind.Dps) * (H + Gap), out _);
         }
         foreach (var row in Ui.Layout.Spread(ShownActions, 3))
             foreach (var a in row)

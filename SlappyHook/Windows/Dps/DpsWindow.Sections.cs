@@ -239,6 +239,7 @@ public sealed partial class DpsWindow
             grab.Measure(w);
             gpose.Measure(w);
             holes.Measure(w);
+            cages.Measure(w);
         }
         Fit.Check(Words.SearchDps, SearchRoom(AreaW - CardPad * 2 - 2 * (H + Gap)));
         DpsRow.MeasureMenu();

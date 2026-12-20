@@ -216,11 +216,15 @@ public sealed partial class DpsRow
     /// <summary>drawn in the main window, so the action tutorial can point at it</summary>
     private bool marking;
 
+    /// <summary>the toy remote's icon, only in the main window. true: open at its keys</summary>
+    public Action<bool>? Remote { get; set; }
+
     private void ToolRow(float left, float width, bool off, IReadOnlyList<NowRow> rows, EndButton end, bool original, bool receive, Person? target)
     {
+        var remote = Remote != null && marking && slappy.RemoteToyHere;
         if (!original)
         {
-            var pill = width - 5 * (H + Gap);
+            var pill = width - (remote ? 6 : 5) * (H + Gap);
             Fit.CheckWidth("Give | Receive", 2 * (MathF.Max(Fit.Width(Words.Give), Fit.Width(Words.Receive)) + Pad), pill);
             if (Pill(receive, !off, pill / 2))
             {
@@ -243,6 +247,14 @@ public sealed partial class DpsRow
         var near = slappy.AnyDpsNear;
         if (Icon("##restart", FontAwesomeIcon.Sync, near ? Words.SyncAnimations + "\n" + Words.RestartAnimationsTip : Words.RestartNeedsDps, !off && near) && !DryRun)
             slappy.RestartAnimations();
+        if (remote)
+        {
+            // the remote asks first and turns dps on, so it sits with the dps (RemoteToy.cs:160)
+            ImGui.SameLine(0, Gap);
+            var who = slappy.RemoteToyTarget() is { Self: false } t ? t.Who.First : null;
+            if (Icon("##remote", FontAwesomeIcon.Gamepad, Words.RemoteIconTip(who) + "\n" + Words.RightClickKeys, !off, accent: T.Dps) && !DryRun) Remote!(false);
+            if (!off && ImGui.IsItemClicked(ImGuiMouseButton.Right)) Remote!(true);
+        }
         if (!original)
         {
             ImGui.SameLine(0, Gap);

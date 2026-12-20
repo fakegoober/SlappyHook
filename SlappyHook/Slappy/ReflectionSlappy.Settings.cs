@@ -143,7 +143,8 @@ public sealed partial class ReflectionSlappy
         var toys = new List<Toy>();
         if (Field(link, "ToyLink.Devices") is IEnumerable devices)
             foreach (var d in devices.Cast<object?>())
-                toys.Add(new Toy(PropOf(d, "Name") as string ?? "", PropOf(d, "Shown") as string ?? "", PropOf(d, "Motors") as int? ?? 0));
+                toys.Add(new Toy(PropOf(d, "Name") as string ?? "", PropOf(d, "Shown") as string ?? "", PropOf(d, "Motors") as int? ?? 0,
+                    PropOf(d, "Strokes") is true, PropOf(d, "LevelMotors") is true, PropOf(d, "OtherMotors") is true));
         return new ToyState(true, connected, Field(link, "ToyLink.Status") as string ?? "", toys);
     }
 
@@ -160,7 +161,12 @@ public sealed partial class ReflectionSlappy
 
     public void BuzzOnce()
     {
-        if (ToyLinkNow is { } l) CallOn(l, "ToyLink.Pulse", new object?[] { 1f, 0.5, 0.5 });
+        if (ToyLinkNow is not { } l) return;
+        // 0.1.1610 put a channel first (ToyLink.cs:90), slappy's own Test button uses its Test
+        var args = Member("ToyLink.Pulse") is System.Reflection.MethodInfo m && m.GetParameters() is { Length: > 0 } ps && ps[0].ParameterType.IsEnum
+            ? new object?[] { Enum.Parse(ps[0].ParameterType, "Test"), 1f, 0.5, 0.5 }
+            : new object?[] { 1f, 0.5, 0.5 };
+        CallOn(l, "ToyLink.Pulse", args);
     }
 
     public void StopAllToys() => Call("Plugin.ToysPanic", "the Stop button");
@@ -171,6 +177,38 @@ public sealed partial class ReflectionSlappy
         if (on) off.Remove(name); else off.Add(name);
         Call("Plugin.Save");
         if (ToyLinkNow is { } l) CallOn(l, "ToyLink.SetDevicesOff", new object?[] { off });
+    }
+
+    public bool ToyRoutesHere => Has("Settings.ToysRoutes") && Has("ToyRoute.Impacts") && Has("ToyRoute.Remote") && Has("ToyRoute.Strokes") && Has("ToyLink.SetRoutes");
+
+    public ToyRoutes? ToyRouteOf(string name)
+    {
+        if (!ToyRoutesHere || ConfigValue("Settings.ToysRoutes") is not IDictionary all) return null;
+        // none kept: all of it (ToyLink.cs:340)
+        if (!all.Contains(name) || all[name] is not { } r) return new ToyRoutes(true, true, true, true, true);
+        return new ToyRoutes(Field(r, "ToyRoute.Impacts") is true, Field(r, "ToyRoute.Depth") is true, Field(r, "ToyRoute.Slaps") is true,
+            Field(r, "ToyRoute.Remote") is true, Field(r, "ToyRoute.Strokes") is true);
+    }
+
+    public void SetToyRoute(string name, ToyRoutes route)
+    {
+        if (!ToyRoutesHere || ConfigValue("Settings.ToysRoutes") is not IDictionary all || OwnerType("ToyRoute") is not { } type) return;
+        try
+        {
+            var r = all.Contains(name) && all[name] is { } kept ? kept : Activator.CreateInstance(type)!;
+            SetField(r, "ToyRoute.Impacts", route.Impacts);
+            SetField(r, "ToyRoute.Depth", route.Depth);
+            SetField(r, "ToyRoute.Slaps", route.Slaps);
+            SetField(r, "ToyRoute.Remote", route.Remote);
+            SetField(r, "ToyRoute.Strokes", route.Strokes);
+            all[name] = r;
+            if (ToyLinkNow is { } l) CallOn(l, "ToyLink.SetRoutes", new object?[] { all });
+            Call("Plugin.Save");
+        }
+        catch (Exception e)
+        {
+            Fail("Settings.ToysRoutes", e);
+        }
     }
 
     public string DefaultToysUrl => Get("Plugin.DefaultToysUrl") as string ?? "ws://127.0.0.1:12345";
