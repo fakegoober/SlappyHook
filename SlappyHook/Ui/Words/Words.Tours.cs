@@ -60,7 +60,7 @@ public static partial class Words
     public const string TourDpsOneTitle = "DPS (18+)";
     public const string TourDpsOneText = "Give uses your body, Receive the clone's. Click a spot to start or stop. Right-click it for more. Drag Speed while it runs.";
     public const string TutorialActionsNowTitle = "Actions and Right now";
-    public const string TutorialActionsNowText = "Target someone and click an action. It then shows under Right now. Click its x to end it, or STOP ALL to end everything. Right-click an action for its window and key.";
+    public const string TutorialActionsNowText = "Target someone and click an action. It then shows under Right now. Click its x to end it, or Stop All to end everything. Right-click an action for its window and key.";
     public const string DpsTourDockTitle = "DPS settings";
     public const string DpsTourDockText = "The sliders icon in Slappy opens these settings. The link icon docks them beside Slappy, or lets them float. Its switches explain themselves in their tooltips.";
     public const string DpsTourFindTitle = "Finding a setting";

@@ -47,7 +47,7 @@ public static partial class Words
     public const string OneRowSwitch = "Toggle";
     public const string TwoRows = "Split";
     public const string GiveReceiveTip = "Toggle: the DPS buttons once, with a Give | Receive switch.\nSplit: a row of buttons for each, as Slappy's own window.";
-    public const string StopAllLabel = "STOP ALL";
+    public const string StopAllLabel = "Stop All";
     public const string SmallWord = "Small";
     public const string BigWord = "Big";
     public const string StopAllSizeTip = "Small: at the end of the RIGHT NOW line.\nBig: a big button beside what is going on, as Slappy's own window (the small window keeps it small).";
@@ -61,7 +61,7 @@ public static partial class Words
     public const string PresetDefault = "Default";
     public const string PresetOriginal = "Original";
     public const string PresetCustom = "Custom";
-    public const string PresetTip = "Sets the four below at once.\nDefault: Together and Fun combined as bars, a Give | Receive toggle, a small STOP ALL, Right now under DPS.\nOriginal: as Slappy's own window: split as boxes, split, a big STOP ALL, Right now at the top.\nCustom: your own mix.";
+    public const string PresetTip = "Sets the four below at once.\nDefault: Together and Fun combined as bars, a Give | Receive toggle, a small Stop All, Right now under DPS.\nOriginal: as Slappy's own window: split as boxes, split, a big Stop All, Right now at the top.\nCustom: your own mix.";
     public const string DragToOrder = "Drag a part up or down to change where it shows in the main window.";
     public const string GroupWindowLook = "Look";
     public const string GroupMainWindow = "Main window";

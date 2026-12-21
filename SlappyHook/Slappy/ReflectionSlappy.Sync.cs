@@ -95,15 +95,18 @@ public sealed partial class ReflectionSlappy
         var uidOf = new Dictionary<string, string>();
         foreach (var uid in AutoUids?.ToArray() ?? Array.Empty<string>())
             if (Field(Peer(uid), "PeerInfo.Ident") is string ident && ident.Length > 0) uidOf[ident] = uid;
-        foreach (var row in Items(Call("Plugin.AutoRows")))
+        // 0.1.1660: no AutoRows any more, slappy fills its Visible and Configured lists (PairRow records) for its window
+        Call("Plugin.CollectPairRows", "");
+        var configured = Items(Get("Plugin.configuredPairs")).Select(r => RowProp(r, "Ident") as string).Where(s => s != null).ToHashSet();
+        var seen = new HashSet<string>();
+        foreach (var row in Items(Get("Plugin.visiblePairs")).Concat(Items(Get("Plugin.configuredPairs"))))
         {
-            if (Field(row, "Tuple.Item1") is not string ident) continue;
-            var name = Field(row, "Tuple.Item2") as string ?? "";
-            var at = Field(row, "Tuple.Item3") is nint a ? a : 0;
-            var status = Field(row, "Tuple.Item4") is int s ? s : 2;
-            var own = Field(row, "Tuple.Item5") is true;
+            if (RowProp(row, "Direct") != null || RowProp(row, "Ident") is not string ident || !seen.Add(ident)) continue;
+            var name = RowProp(row, "Name") as string ?? "";
+            var at = RowProp(row, "Address") is nint a ? a : 0;
+            var status = RowProp(row, "Status") is { } s ? Convert.ToInt32(s) : 1;   // PairState: Online, Offline, Paused
             var pref = Call("Plugin.AutoPrefFor", ident);
-            list.Add(new AutoPairRow(ident, name, at, status == 1, status == 0, own, ChoicesOf(pref, "AutoPairPref"), uidOf.GetValueOrDefault(ident)));
+            list.Add(new AutoPairRow(ident, name, at, status == 2, status == 0, configured.Contains(ident), ChoicesOf(pref, "AutoPairPref"), uidOf.GetValueOrDefault(ident)));
         }
         return list;
     }

@@ -14,7 +14,9 @@ public static class KnownSettings
     {
         "PenisBendMost", "PenisCollides",
         // folds and spots slappy keeps for its own window, nothing to set (0.1.1610)
-        "TogetherCollapsed", "FunCollapsed", "DpsCollapsed", "PhoneRemote", "SquirtSpot", "MilkSpot", "GrabTitsSpot", "GrabTitsSpotOff",
+        "TogetherCollapsed", "FunCollapsed", "DpsCollapsed", "PhoneRemote",
+        // slappy's own window layout and settings browser, nothing to set here (0.1.1660)
+        "SectionOrder", "SettingsPage", "HideSettingsOverview", "ClosedSettingsChapters", "FavoriteSettings", "CharacterCollapsed", "PairListRows", "SquirtSpot", "MilkSpot", "GrabTitsSpot", "GrabTitsSpotOff",
     };
 
     public static readonly HashSet<string> Fields = new()
@@ -48,7 +50,7 @@ public static class KnownSettings
         "DripTipSide", "DripTipUp", "EarRadius", "Ears", "ElbowBack", "ElbowDown",
         "ElbowDrop", "ElbowEase", "ElbowFlip", "ElbowOut", "ElbowTurn", "Enabled",
         "FaceAwayAngle", "FaceStrength", "FacesOn", "FightBarAt", "FingerCurl", "FlipBlend",
-        "FlipHeightBreasts", "FlipHeightButt", "FlipPalm", "FollowWhenLed", "FunOpen", "GposeAutoOpen",
+        "FlipHeightBreasts", "FlipHeightButt", "FlipPalm", "FollowWhenLed", "GposeAutoOpen",
         "GposePuppet", "GposeWindowOpens", "GrabApproach", "GrabCrouchOn", "GrabSqueeze", "GrabTwist",
         "GroupKey", "Hair", "HairOff", "HandDebug", "HandDistance", "HandLockKey",
         "HandSlaps", "HandStrokes", "HasPenis", "HeartAt", "HeartHideWithUi", "HeartOpacity",
@@ -111,7 +113,7 @@ public static class KnownSettings
         "SyncServer", "Tail", "TailRadius", "ThighJiggleBones", "Thighs", "ThroatDepthFrom",
         "ThroatDepthTo", "ThroatOn", "ThroatStrength", "ThumbBaseBend", "ThumbCurl", "ThumbHinge",
         "ThumbLift", "ThumbOpen", "ThumbSpread", "ThumbTipBend", "ThumbTwist", "TitsBob",
-        "TitsCrouch", "TitsDepth", "TitsMirror", "TitsMove", "TogetherOpen", "ToysDepthGiven",
+        "TitsCrouch", "TitsDepth", "TitsMirror", "TitsMove", "ToysDepthGiven",
         "ToysDepthStrength", "ToysDepthTaken", "ToysDevicesOff", "ToysMax", "ToysOn", "ToysPlapsGiven",
         "ToysPlapsStrength", "ToysPlapsTaken", "ToysSlapsGiven", "ToysSlapsStrength", "ToysSlapsTaken", "ToysStopKey",
         "ToysUrl", "UnderwearAs", "UnderwearOn", "UnderwearWith", "UndressAs", "UndressKey",
@@ -119,5 +121,7 @@ public static class KnownSettings
         "WindowZooms", "WorldGrabTest", "WrapFingers",
         // slappy 0.1.1610
         "CageSquirt", "CageSquirtStyle", "Cages", "FaceStyle", "FaceTongue", "FaceGiverStyle", "FaceGiverTongue", "FaceDrool", "FaceLipRest", "FaceTongueRest", "ToysRoutes", "ToysRemoteTaken", "ToysRemoteStrength", "RemoteToys", "RemoteToyPhone", "RemoteToyHands", "RemoteToyShake", "RemoteToyShakeStrength", "TailDragKey",
+        // slappy 0.1.1660
+        "ConsentSound", "SoundChainMoving", "SoundLeashVolume", "IdleFace", "IdleFaceStrength", "IdleFaceTongue", "IdleFaceDrool", "IdleFaceTongueLift", "FaceTongueLift", "SignEdits",
     };
 }

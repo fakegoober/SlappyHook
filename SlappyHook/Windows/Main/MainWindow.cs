@@ -22,7 +22,7 @@ public sealed partial class MainWindow : Window
     private static readonly SlappyAction[] TogetherActions =
         { SlappyAction.HoldHands, SlappyAction.Carry, SlappyAction.Kiss, SlappyAction.Hug, SlappyAction.Leash };
     private static readonly SlappyAction[] FunActions =
-        { SlappyAction.Fight, SlappyAction.Phone, SlappyAction.Dangle, SlappyAction.Balloon };
+        { SlappyAction.Fight, SlappyAction.Phone, SlappyAction.Dangle, SlappyAction.Balloon, SlappyAction.Face, SlappyAction.Signs };
 
     private readonly ISlappy slappy;
     private readonly Configuration config;
@@ -241,7 +241,9 @@ public sealed partial class MainWindow : Window
             SlappyAction.Fight => true,
             _ => false,
         };
-        var why = needsTarget ? Words.TargetFirst
+        var missing = a == SlappyAction.Face ? slappy.IdleFaces().Count == 0 : a == SlappyAction.Signs && !slappy.HasSigns;
+        var why = missing ? Words.MissingFeature
+            : needsTarget ? Words.TargetFirst
             : a == SlappyAction.Fight && slappy.PlayerTarget == null ? Words.FightPlayersOnly : null;
         return (lit, why);
     }
@@ -256,6 +258,8 @@ public sealed partial class MainWindow : Window
         SlappyAction.Fight => FontAwesomeIcon.FistRaised,
         SlappyAction.Phone => FontAwesomeIcon.MobileAlt,
         SlappyAction.Dangle => FontAwesomeIcon.Feather,
+        SlappyAction.Face => FontAwesomeIcon.Smile,
+        SlappyAction.Signs => FontAwesomeIcon.HandPaper,
         _ => Glyph.ForBalloon,
     };
 

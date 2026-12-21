@@ -146,6 +146,7 @@ public static partial class DpsSections
     public const string V1385 = "0.1.1385";
     public const string V1514 = "0.1.1514";
     public const string V1519 = "0.1.1519";
+    public const string V1660 = "0.1.1660";
 
     private static bool Any(ISlappy s, DpsLetter l) => s.DpsUsing(l, true) || s.DpsUsing(l, false);
 
@@ -576,6 +577,13 @@ public static partial class DpsSections
             new Ctrl { Kind = CtrlKind.Group, Label = "When it's in you", Id = "facereceiver", Tip = "Something in you or on you: a penis, fingers, a tongue, a toy." },
             FaceStyle("FaceStyle", "FaceTongue"),
             new Ctrl { Kind = CtrlKind.Check, Rank = 3, Label = "Tongue out", Field = "FaceTongue", EnabledBy = "FacesOn", EnabledByLabel = "Reactive faces", Words = new[] { "Tongue" } },
+            new Ctrl
+            {
+                Kind = CtrlKind.Slider, Label = "Tongue up / down", Field = "FaceTongueLift", Min = -30, Max = 30, Format = "%+.0f°", Reset = 0, Since = V1660,
+                EnabledBy = "FacesOn", EnabledByLabel = "Reactive faces", Words = new[] { "Tongue", "Lift" },
+                Tip = "Tips the tongue up or down, in both of your DPS faces.",
+                When = s => s.HasSetting("FaceTongueLift") ? null : Ui.Words.MissingSetting,
+            },
             new Ctrl { Kind = CtrlKind.Group, Label = "Drool", Id = "facedrool" },
             new Ctrl
             {

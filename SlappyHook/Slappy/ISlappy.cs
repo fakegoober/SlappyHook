@@ -12,13 +12,13 @@ public sealed record Person(nint Actor, string FullName)
     public string First => FullName.Split(' ', 2)[0];
 }
 
-public enum SlappyAction { HoldHands, Carry, Kiss, Hug, Leash, Fight, Phone, Dangle, Balloon }
+public enum SlappyAction { HoldHands, Carry, Kiss, Hug, Leash, Fight, Phone, Dangle, Balloon, Face, Signs }
 
 /// <summary>in the order they're drawn</summary>
 public enum DpsLetter { P, A, M, T, L, R }
 
 /// <summary>slappy's windows we can open</summary>
-public enum SlappyWindow { Dps, Carry, HoldHands, Leash, Balloons, Dangle, Settings, Main, ConfigureHoles }
+public enum SlappyWindow { Dps, Carry, HoldHands, Leash, Balloons, Dangle, Settings, Main, ConfigureHoles, Signs }
 
 public enum NowKind
 {

@@ -271,6 +271,13 @@ public static partial class Words
 
     public const string PlaySoundsOf = "Play sounds of";
     public const string LeashesChains = "Leashes and chains";
+    public const string ChainMoving = "Chain clinking while moving";
+    public const string ChainMovingTip = "The chain's clinks while it swings, walking or dancing. Off: only its clicks, pops, rattles and yanks.";
+    public const string LeashVolume = "Leash volume";
+    public const string LeashVolumeTip = "Leash and chain sounds, on top of Volume.";
+    public const string RequestSound = "Request sound";
+    public const string RequestSoundTip = "The game sound played when a permission request comes in.";
+    public static readonly string[] RequestSounds = Enumerable.Range(0, 17).Select(i => i == 0 ? "None" : $"Sound {i}").ToArray();
     public const string Slaps = "Slaps";
     public const string Kisses = "Kisses";
     public const string DpsSounds = "DPS";

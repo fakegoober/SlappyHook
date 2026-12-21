@@ -14,7 +14,7 @@ public static partial class Words
     public const string TurnOn = "Turn on";
 
     public const string RightNow = "RIGHT NOW";
-    public const string StopAll = "STOP ALL";
+    public const string StopAll = "Stop All";
     public const string StopAllTip =
         "Everyone lets go and everything stops: hands, kisses, carrying, DPS, the phone, dangle and fights. " +
         "A leash on someone comes back to your hand; you slip off any leash you're on. " +
@@ -35,6 +35,8 @@ public static partial class Words
         SlappyAction.Fight => "Fight",
         SlappyAction.Phone => "Phone",
         SlappyAction.Dangle => "Dangle",
+        SlappyAction.Face => "Face",
+        SlappyAction.Signs => "Signs",
         _ => "Balloon",
     };
 
@@ -59,6 +61,8 @@ public static partial class Words
             : TargetFirst,
         SlappyAction.Phone => "Take out your phone for selfies. Not finished in Slappy yet.",
         SlappyAction.Dangle => "Choose which of your limbs dangle.",
+        SlappyAction.Face => "Pick a face to wear outside a DPS.",
+        SlappyAction.Signs => "Raise a hand and make a sign.",
         _ => who != null
             ? $"Float {who} above your hand on a string. Click again to bring them down."
             : "Opens the balloon window.",

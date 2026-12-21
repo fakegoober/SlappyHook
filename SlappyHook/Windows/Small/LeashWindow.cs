@@ -99,7 +99,7 @@ public sealed partial class LeashWindow : SmallWindow
     protected override int SideSample => Samples.LeashIndex("GPose");
 
     protected override IEnumerable<string> Labels =>
-        new[] { Words.Holder, Words.Leashed, Words.InHand, Words.ChainLength, Words.ChainScale, Words.KeepsOffBody, Words.SceneBalloon.To };
+        new[] { Words.Holder, Words.Leashed, Words.InHand, Words.ChainLength, Words.ChainScale, Words.KeepsOffBody, Words.LeashVolume, Words.ChainMoving, Words.SceneBalloon.To };
 
     private bool GposeShown => !Balloons && ((slappy.InGpose && !Testing) || (Testing && TestGposeLeash));
     /// <summary>both kinds</summary>
@@ -249,6 +249,7 @@ public sealed partial class LeashWindow : SmallWindow
         2 * MathF.Max(OpenerNeed(Words.Walking), OpenerNeed(Words.ChainAndLook)) + Gap, ChoiceNeed(Words.WalkShort), Fit.Width(Words.ClipHint),
         ColourSlab.RowNeed(Words.HandleColour, Words.LongestColour), ColourSlab.RowNeed(Words.LeatherColour, Words.LongestColour),
         BarNeed(Words.KeepsOffBody, "%.0f cm", 0, 50), BarNeed(Words.HowFarFromYou, "%.0f %%", 40, 100), BarNeed(Words.ChainLength, "%.0f %%", 10, 100),
+        BarNeed(Words.LeashVolume, "%.0f %%", 0, 200),
     }.Max();
 
     protected override void PartClicked(string name)
@@ -428,6 +429,18 @@ public sealed partial class LeashWindow : SmallWindow
         var off = GetF("LeashClearance", 0.19f) * 100;
         if (BarRow("##keepsoff", Words.KeepsOffBody, ref off, 0, 50, "%.0f cm", Words.GapFromBodyTip + "\n" + Words.CtrlClickType, true,
                 DefaultOf("LeashClearance", 100, "%.0f cm"))) SetS("LeashClearance", off / 100);
+
+        if (Testing || slappy.HasSetting("SoundLeashVolume"))
+        {
+            var volume = GetF("SoundLeashVolume", 1) * 100;
+            if (BarRow("##leashvolume", Words.LeashVolume, ref volume, 0, 200, "%.0f %%", Words.LeashVolumeTip + "\n" + Words.CtrlClickType, true,
+                    DefaultOf("SoundLeashVolume", 100, "%.0f %%"))) SetS("SoundLeashVolume", volume / 100);
+        }
+        if (Testing || slappy.HasSetting("SoundChainMoving"))
+        {
+            var clink = Testing || slappy.GetSetting("SoundChainMoving", true) is true;
+            if (ToggleRow("##chainclink", Words.ChainMoving, ref clink, Words.ChainMovingTip)) SetS("SoundChainMoving", clink);
+        }
 
         var whose = sel != null ? Fit.Phrase("", sel.Who.First, Words.WhoseLeash("", sel.Balloon), W - BarPad * 2, out _) : inHand ? Words.LeashInYourHand : Words.NextLeash;
         Over(whose);

@@ -304,6 +304,26 @@ public sealed partial class ReflectionSlappy
             CallOn(window, "SettingsWindow.StopAll", Array.Empty<object?>());
         else
             Command("stop");
+        // slappy's stop all leaves the hand sign and the idle face on
+        LowerSign();
+        StopIdleFace();
+    }
+
+    /// <summary>hands down, the sign's own position put back</summary>
+    public void LowerSign()
+    {
+        if (!HasSigns || Sign() is not { Kind: not 0 } s) return;
+        ResetSignEdit(s.Kind);
+        SetSign(s with { Kind = 0, Height = 0, Width = 0, Reach = 0, Tilt = 0 });
+    }
+
+    /// <summary>no idle face, its settings back to slappy's defaults</summary>
+    public void StopIdleFace()
+    {
+        if (ConfigValue("Settings.IdleFace") is not int face || face == 0) return;
+        SetSetting("IdleFace", 0, main: true);
+        foreach (var field in new[] { "IdleFaceStrength", "IdleFaceTongueLift", "IdleFaceTongue", "IdleFaceDrool" })
+            if (DefaultSetting(field) is { } v) SetSetting(field, v, main: true);
     }
 
     public bool IsLit(SlappyAction action)
@@ -320,6 +340,8 @@ public sealed partial class ReflectionSlappy
             SlappyAction.Phone => Get<bool>("Plugin.phoneUp"),
             SlappyAction.Dangle => ((ConfigValue("Settings.DangleParts") as int? ?? 0) & LooseAll) != 0,
             SlappyAction.Balloon => Items(Get("Plugin.leashLines")).Any(l => Field(l, "LeashLine.Balloon") is true),
+            SlappyAction.Face => ConfigValue("Settings.IdleFace") is int face && face != 0,
+            SlappyAction.Signs => Sign() is { Kind: not 0 },
             _ => false,
         };
     }
@@ -338,6 +360,8 @@ public sealed partial class ReflectionSlappy
             case SlappyAction.Fight: Command("fight"); break;
             case SlappyAction.Phone: Command("phone"); break;
             case SlappyAction.Dangle: Command("dangle"); break;
+            case SlappyAction.Face: Command("face"); break;
+            case SlappyAction.Signs: Command("signs"); break;
             case SlappyAction.Balloon:
                 // with nobody targeted this opens the balloon window, the command doesn't
                 if (Has("Plugin.BalloonButton")) Call("Plugin.BalloonButton");
@@ -410,6 +434,7 @@ public sealed partial class ReflectionSlappy
             SlappyWindow.Leash => "Plugin.leashWindow",
             SlappyWindow.Balloons => "Plugin.balloonWindow",
             SlappyWindow.Dangle => "Plugin.dangleWindow",
+            SlappyWindow.Signs => "Plugin.signsWindow",
             _ => "Plugin.settingsWindow",
         };
         if (Get(key) is Window w) w.IsOpen = true;

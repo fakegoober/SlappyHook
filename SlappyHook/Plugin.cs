@@ -32,6 +32,8 @@ public sealed partial class Plugin : IDalamudPlugin
     private const string SlappyCarryId = "###GrabbySlappyCarry";
     private const string SlappyHoldHandsId = "###GrabbySlappyHoldHands";
     private const string SlappyDangleId = "###GrabbySlappyDangle";
+    private const string SlappyFaceId = "###GrabbySlappyIdleFace";
+    private const string SlappySignsId = "###GrabbySlappySigns";
     private const string SlappyOptionsId = "###GrabbySlappyOptions";
     private const string SlappyIntroId = "###GrabbySlappyIntro";
     private const string SlappyHolesId = "###GrabbySlappyDpsConfig";
@@ -57,6 +59,8 @@ public sealed partial class Plugin : IDalamudPlugin
     private readonly HoldHandsWindow holdWindow;
     private readonly DangleWindow dangleWindow;
     private readonly KissWindow kissWindow;
+    private readonly IdleFaceWindow faceWindow;
+    private readonly SignsWindow signsWindow;
     private readonly RemoteToyWindow remoteWindow;
     private readonly ActionWindow hugWindow, fightWindow, phoneWindow;
     private readonly AdultLock adultLock;
@@ -104,6 +108,8 @@ public sealed partial class Plugin : IDalamudPlugin
         holdWindow = new HoldHandsWindow(Slappy);
         dangleWindow = new DangleWindow(Slappy);
         kissWindow = new KissWindow(Slappy) { ClosedByHand = () => { if (KissModeOn()) Slappy.RunSlappy("kiss"); } };
+        faceWindow = new IdleFaceWindow(Slappy);
+        signsWindow = new SignsWindow(Slappy, OpenSlappySignsWindow);
         remoteWindow = new RemoteToyWindow(Slappy);
         adultLock = new AdultLock(Slappy, Configuration);
         hugWindow = new ActionWindow(Slappy, SlappyAction.Hug, () => Ui.Words.HugAbout, new Ui.KeyBlock.KeyLine[] { new(16, Ui.Words.KeyWord) }, "/slappy hug");
@@ -123,6 +129,8 @@ public sealed partial class Plugin : IDalamudPlugin
             SlappyAction.Hug => hugWindow,
             SlappyAction.Fight => fightWindow,
             SlappyAction.Phone => phoneWindow,
+            SlappyAction.Face => faceWindow,
+            SlappyAction.Signs => signsWindow,
             _ => null,
         };
         mainWindow.DpsOpen = () => dpsWindow.IsOpen;
@@ -157,7 +165,7 @@ public sealed partial class Plugin : IDalamudPlugin
             // /slappy intro asks for our tutorial again
             (SlappyIntroId, () => { tutorial.Reset(); return mainWindow; }),
             (SlappyStatsId, () => { mainWindow.ShowSettings("stats"); return mainWindow; }), (SlappyCarryId, () => Live(carryWindow)),
-            (SlappyHoldHandsId, () => Live(holdWindow)), (SlappyDangleId, () => Live(dangleWindow)), (SlappyOptionsId, SettingsAsked),
+            (SlappyHoldHandsId, () => Live(holdWindow)), (SlappyDangleId, () => Live(dangleWindow)), (SlappyFaceId, () => Live(faceWindow)), (SlappySignsId, () => Live(signsWindow)), (SlappyOptionsId, SettingsAsked),
             (SlappyMainId, () => mainWindow));
 
         statusWindow = new StatusWindow(Slappy, Bridge, Configuration, PluginInterface.Manifest.AssemblyVersion.ToString(), OpenMain);
@@ -174,6 +182,8 @@ public sealed partial class Plugin : IDalamudPlugin
         windowSystem.AddWindow(hugWindow);
         windowSystem.AddWindow(fightWindow);
         windowSystem.AddWindow(phoneWindow);
+        windowSystem.AddWindow(faceWindow);
+        windowSystem.AddWindow(signsWindow);
         windowSystem.AddWindow(remoteWindow);
         // esc cancels picking and key setting, and the game uses it too
         foreach (var w in windowSystem.Windows) w.RespectCloseHotkey = false;
@@ -186,7 +196,7 @@ public sealed partial class Plugin : IDalamudPlugin
             {
                 CatchNow = () => Catcher.Tick(),
                 Dps = dpsWindow,
-                ActionWindows = new SmallWindow[] { kissWindow, hugWindow, fightWindow, phoneWindow, balloonWindow, remoteWindow },
+                ActionWindows = new SmallWindow[] { kissWindow, hugWindow, fightWindow, phoneWindow, balloonWindow, remoteWindow, faceWindow, signsWindow },
                 Remote = remoteWindow,
                 Balloon = balloonWindow,
                 Status = statusWindow,

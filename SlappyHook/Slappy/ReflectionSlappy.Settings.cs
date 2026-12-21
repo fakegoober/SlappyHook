@@ -389,14 +389,12 @@ public sealed partial class ReflectionSlappy
     public void SetPoseLeashLength(PoseLeash leash, float length) =>
         SetField(PoseLine(leash), "LeashLine.Length", Math.Clamp(length, 0.1f, 1f));
 
+    // 0.1.1660: no select flags any more. only ShowKeys sets a page (config.SettingsPage), a plain open leaves it
     public SettingsAsk TakeSettingsAsk()
     {
-        var w = Get("Plugin.optionsWindow");
-        if (w == null) return SettingsAsk.None;
-        var ask = Field(w, "OptionsWindow.selectDps") is true ? SettingsAsk.Dps
-            : Field(w, "OptionsWindow.selectKeys") is true ? SettingsAsk.Keys
-            : Field(w, "OptionsWindow.selectGeneral") is true ? SettingsAsk.General : SettingsAsk.None;
-        foreach (var f in new[] { "OptionsWindow.selectDps", "OptionsWindow.selectKeys", "OptionsWindow.selectGeneral" }) SetField(w, f, false);
-        return ask;
+        if (ConfigValue("Settings.SettingsPage") is not string page) return SettingsAsk.None;
+        if (page != "Keybinds") return SettingsAsk.General;
+        WriteSetting("Settings.SettingsPage", "General");
+        return SettingsAsk.Keys;
     }
 }

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.0.0
+- Face and Signs windows, each with a Stop button
+- Stop All also lowers the hands and takes the face off
+- Works with the new Slappy: tapping, cages, toy remote, pair sounds
+
 ## 0.5.0.0
 - New climax heart and hole settings in SlappyHook's own look
 - GPose: carries, held hands and balloons between two characters

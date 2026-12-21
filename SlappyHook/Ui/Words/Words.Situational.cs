@@ -189,7 +189,7 @@ public static partial class Words
     public const string DangleTitle = "Dangle";
     // slappy's own names
     public const string PermaDangle = "Perma Dangle";
-    public const string PermaDangleTip = "STOP ALL leaves your dangle on. The row's X still stops it.";
+    public const string PermaDangleTip = "Stop All leaves your dangle on. The row's X still stops it.";
     public const string GposeOnlyLine = "GPose only: changes are put back when GPose ends.";
     public const string KeptAfterGpose = "Kept after GPose.";
     public const string PartOnTip = "How loose. " + CtrlClickType;

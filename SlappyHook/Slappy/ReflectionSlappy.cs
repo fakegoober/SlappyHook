@@ -474,9 +474,7 @@ public sealed partial class ReflectionSlappy : ISlappy
         ("Plugin", "DpsSectionIsDefault", 'm', 1), // DpsReset.cs:136
         ("Plugin", "DpsSectionReset", 'm', 1),     // DpsReset.cs:151
         ("Plugin", "optionsWindow", 'f', 0),       // Plugin.cs:507
-        ("OptionsWindow", "selectDps", 'f', 0),    // OptionsWindow.cs:120
-        ("OptionsWindow", "selectKeys", 'f', 0),   // OptionsWindow.cs:153
-        ("OptionsWindow", "selectGeneral", 'f', 0),// OptionsWindow.cs:126
+        ("Settings", "SettingsPage", 'f', 0),      // Plugin.cs:327 (0.1.1660, the options window's page: "Keybinds" when keys was asked)
         ("Plugin", "syncPeers", 'f', 0),           // Sync.cs:73 (Dictionary<string, PeerInfo>)
         ("PeerInfo", "Online", 'f', 0),            // Sync.cs:79 (private nested class)
         ("PeerInfo", "Ident", 'f', 0),             // Sync.cs:80
@@ -486,7 +484,31 @@ public sealed partial class ReflectionSlappy : ISlappy
         ("Plugin", "DropRemote", 'm', 1),          // RemoteHands.cs:578
         ("Plugin", "ValidSyncUid", 'm', 1),        // Sync.cs:254 (static)
         ("Plugin", "handsUnticked", 'f', 0),       // HandConsent.cs:35
-        ("Plugin", "AutoRows", 'm', 0),            // AutoPair.cs:238
+        ("Settings", "IdleFace", 'f', 0),          // Plugin.cs:253 (0.1.1660)
+        ("Plugin", "IdleLooks", 'f', 0),           // IdleExpressions.cs:19 (0.1.1660, static Lazy)
+        ("IdleLook", "Style", 'p', 0),
+        ("IdleLook", "Icon", 'p', 0),
+        ("IdleLook", "Lips", 'p', 0),
+        ("ExprStyle", "Name", 'p', 0),
+        ("Plugin", "GestureNames", 'f', 0),        // CharacterSigns.cs:14 (static)
+        ("Plugin", "characterSign", 'f', 0),       // CharacterSigns.cs:35
+        ("SignChoice", "Kind", 'p', 0),
+        ("SignChoice", "Sides", 'p', 0),
+        ("SignChoice", "Animate", 'p', 0),
+        ("SignChoice", "Height", 'p', 0),
+        ("SignChoice", "Width", 'p', 0),
+        ("SignChoice", "Reach", 'p', 0),
+        ("SignChoice", "Tilt", 'p', 0),
+        ("SignChoice", "Face", 'p', 0),
+        ("SignChoice", "Tongue", 'p', 0),
+        ("Plugin", "signEditOn", 'f', 0),          // SignEdit.cs:23
+        ("Plugin", "SignAllowed", 'm', 2),         // CharacterSigns.cs:21 (static)
+        ("Plugin", "HasSignEdit", 'm', 1),         // SignEdit.cs:67
+        ("Plugin", "ResetSignEdit", 'm', 1),       // SignEdit.cs:62
+        ("Plugin", "signsWindow", 'f', 0),         // CharacterSigns.cs:10
+        ("Plugin", "CollectPairRows", 'm', 1),     // AutoPair.cs:252 (0.1.1660, replaced AutoRows)
+        ("Plugin", "visiblePairs", 'f', 0),        // AutoPair.cs:244 (List<PairRow>, a private record struct)
+        ("Plugin", "configuredPairs", 'f', 0),
         ("Plugin", "AutoOnly", 'm', 1),            // AutoPair.cs:145
         ("Plugin", "AutoPrefMake", 'm', 2),        // AutoPair.cs:217
         ("Plugin", "AutoPrefFor", 'm', 1),         // AutoPair.cs:215
@@ -573,6 +595,9 @@ public sealed partial class ReflectionSlappy : ISlappy
         "RemoteToySide.To", "Plugin.ToySideOf", "Plugin.RemoteToyEndFor", "Plugin.RemoteToyAccepted", "Plugin.MyIdent", "Plugin.testClone", "Plugin.tailDrag",
         "TailDragOne.Real", "TailDragOne.Name", "TailDragOne.Pair", "TailDragOne.WasOn", "Plugin.TailDragStop", "Plugin.kissTimedEnd", "Plugin.CarryKindOk",
         "PairAudioSettings.Overrides", "PairAudioSettings.AutoNames", "PairPermissionsWindow.target", "PairTarget.Uid", "PairTarget.Ident", "PairTarget.Direct",
+        "Settings.IdleFace", "Plugin.IdleLooks", "IdleLook.Style", "IdleLook.Icon", "IdleLook.Lips", "ExprStyle.Name", "Plugin.GestureNames", "Plugin.characterSign",
+        "SignChoice.Kind", "SignChoice.Sides", "SignChoice.Animate", "SignChoice.Height", "SignChoice.Width", "SignChoice.Reach", "SignChoice.Tilt",
+        "SignChoice.Face", "SignChoice.Tongue", "Plugin.signEditOn", "Plugin.SignAllowed", "Plugin.HasSignEdit", "Plugin.ResetSignEdit", "Plugin.signsWindow",
         "Plugin.moanNow", "Plugin.notesMoving", "Plugin.cumGroup", "Plugin.MoanFamilies", "Plugin.MoanTakes", "Plugin.MyMoanVoice", "Plugin.HeadWorld",
         "Plugin.PlaySound", "Plugin.HeardWithin",
         "Plugin.DpsPoseAddHand", "Plugin.DpsPoseAddRim", "Plugin.dpsPoseKinds", "Plugin.sceneCarries", "SceneCarry.Carrier", "SceneCarry.One",
@@ -654,6 +679,7 @@ public sealed partial class ReflectionSlappy : ISlappy
             Ui.Words.SlappyClonesFight = inst != null && Has("Plugin.fightDummyWho");
             clonesLeash = false;
             faceStyleIds = null;
+            idleFaces = null;
         }
     }
 
@@ -824,6 +850,14 @@ public sealed partial class ReflectionSlappy : ISlappy
             Fail(key, e);
             return null;
         }
+    }
+
+    /// <summary>a property of one of slappy's record structs, by name (PairRow)</summary>
+    private object? RowProp(object? o, string name)
+    {
+        if (o == null) return null;
+        try { return o.GetType().GetProperty(name, All)?.GetValue(o); }
+        catch (Exception e) { Fail("RowProp." + name, e); return null; }
     }
 
     private object? MainConfig => Get("Plugin.mainConfig");

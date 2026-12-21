@@ -188,6 +188,14 @@ public sealed partial class SettingsTab
                     SetChoice = (s, i) => s.SetSetting("ConsentNotifications", i, true),
                     When = s => s.HasSetting("ConsentNotifications") ? null : Words.MissingSetting,
                 },
+                new Ctrl
+                {
+                    Kind = CtrlKind.Choice, Dropdown = true, Label = Words.RequestSound, Choices = Words.RequestSounds,
+                    Since = DpsSections.V1660, Tip = Words.RequestSoundTip, Words = new[] { "Sound", "Notification", "Request", "Ping" },
+                    GetChoice = s => s.GetSetting("ConsentSound", true) is int i ? i : 0,
+                    SetChoice = (s, i) => s.SetSetting("ConsentSound", i, true),
+                    When = s => s.HasSetting("ConsentSound") ? null : Words.MissingSetting,
+                },
                 Custom("Consent", ConsentBody, MeasureConsent, Words.ConsentRows.Select(r => r.Label).Concat(new[] { Words.Allow, Words.Ask, Words.Deny, "Whitelist" }).ToArray()),
             }),
 
@@ -244,6 +252,7 @@ public sealed partial class SettingsTab
             {
                 new Ctrl { Kind = CtrlKind.Group, Label = Words.PlaySoundsOf },
                 new Ctrl { Adult = true, When = NeedsDps, Kind = CtrlKind.Check, Label = Words.LeashesChains, Field = "SoundLeash" },
+                new Ctrl { Adult = true, When = s => NeedsDps(s) ?? (s.HasSetting("SoundChainMoving") ? null : Words.MissingSetting), Since = DpsSections.V1660, Kind = CtrlKind.Check, Label = Words.ChainMoving, Field = "SoundChainMoving", Tip = Words.ChainMovingTip, EnabledBy = "SoundLeash", EnabledByLabel = Words.LeashesChains },
                 new Ctrl { Kind = CtrlKind.Check, Label = Words.Slaps, Field = "SoundSlaps" },
                 new Ctrl { Kind = CtrlKind.Check, Label = Words.Kisses, Field = "SoundKiss" },
                 new Ctrl { Adult = true, When = NeedsDps, Kind = CtrlKind.Check, Label = Words.DpsSounds, Field = "SoundDps", Tip = Words.DpsSoundsTip },
@@ -251,6 +260,7 @@ public sealed partial class SettingsTab
                 new Ctrl { Kind = CtrlKind.Check, Label = Words.PairSounds, Field = "PairAudio.All", Tip = Words.PairSoundsAbout, When = s => s.HasSetting("PairAudio.All") ? null : Words.MissingSetting, Words = new[] { "Mute", "Sync" } },
                 new Ctrl { Kind = CtrlKind.Group, Label = Words.GroupVolumeRange },
                 new Ctrl { Kind = CtrlKind.Slider, Label = Words.Volume, Field = "SoundVolume", Min = 0, Max = 200, Scale = 100, Format = "%.0f%%", Tip = Words.VolumeTip },
+                new Ctrl { Adult = true, When = s => NeedsDps(s) ?? (s.HasSetting("SoundLeashVolume") ? null : Words.MissingSetting), Since = DpsSections.V1660, Kind = CtrlKind.Slider, Label = Words.LeashVolume, Field = "SoundLeashVolume", Min = 0, Max = 200, Scale = 100, Format = "%.0f%%", Tip = Words.LeashVolumeTip },
                 new Ctrl { Kind = CtrlKind.Slider, Label = Words.HeardWithin, Field = "SoundDistance", Min = 5, Max = 35, Format = "%.0f m", Tip = Words.HeardWithinTip, Words = new[] { "Distance" } },
                 Custom(true, Words.EachDpsSound, w => EachSound(w, soundDistances), w => MeasureEachSound(w, soundDistances),
                     soundDistances.Select(c => c.Label).Append("Distance").ToArray()),

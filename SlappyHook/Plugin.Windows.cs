@@ -307,8 +307,15 @@ public sealed partial class Plugin
                 : dpsWindow.LastPos + Moved(dpsWindow, dpsWindow.LastPos);
             yield return (dpsWindow, at, size);
         }
-        foreach (var w in new SmallWindow[] { leashWindow, balloonWindow, carryWindow, holdWindow, dangleWindow, kissWindow, hugWindow, fightWindow, phoneWindow })
+        foreach (var w in new SmallWindow[] { leashWindow, balloonWindow, carryWindow, holdWindow, dangleWindow, kissWindow, hugWindow, fightWindow, phoneWindow, faceWindow, signsWindow })
             if (w.IsOpen) yield return (w, w.LastPos + Moved(w, w.LastPos), w.LastSize);
+    }
+
+    /// <summary>slappy's own signs window: the handles that move your hand only show while it's open</summary>
+    private void OpenSlappySignsWindow()
+    {
+        Catcher.Suspend(SlappySignsId);
+        Slappy.Open(SlappyWindow.Signs);
     }
 
     /// <summary>slappy's own leash window, the one that can set leashes in gpose</summary>
