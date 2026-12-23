@@ -6,7 +6,7 @@ everything, slappyhook only swaps its windows.
 ## what it does
 
 - new main window, dps, settings and sync
-- small windows for leash, carry, hold hands and dangle
+- small windows for leash, carry, hold hands, dangle, faces, hand signs, the phone and toys
 - three themes: Default, Dalamud and Catppuccin Mocha
 
 ## install
