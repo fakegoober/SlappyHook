@@ -65,7 +65,7 @@ public static class Samples
         var connected = new SyncInfo(SyncState.Connected, "12,345 online", 1, 0, "Connected");
         var found = new[] { "Lightless" };
         var d = new PairChoices(false, false, false, false, false, false, true);
-        var own = d with { Hands = true, Kiss = true };
+        var own = d with { Hands = true, Kiss = true, Emotes = 2 };
         var few = new List<CodePair>
         {
             new("ALXAN2DR7E", "ALXAN-2DR7E", "", false, true, 1001, "Alexandrine Delacroix", own),

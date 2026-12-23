@@ -140,6 +140,31 @@ internal sealed partial class SelfTest
                 State(w.WindowName.Split("###")[0] + ": keys", () => { w.IsOpen = true; w.ShowPart(Words.KeysPart); w.MeasureCatalogueNext = true; });
                 State(w.WindowName.Split("###")[0] + ": keys closed", () => { w.ShowPart(null); w.IsOpen = false; });
             }
+            foreach (var face in ActionWindows.OfType<IdleFaceWindow>())
+            {
+                State("Face: two mixed, some saved", () => { face.TestMix = true; face.IsOpen = true; });
+                State("Face: mixed closed", () => { face.TestMix = false; face.IsOpen = false; });
+            }
+            foreach (var toys in ActionWindows.OfType<ToyboxWindow>())
+            {
+                State("Toys: open", () => { toys.TestOut = true; toys.IsOpen = true; });
+                State("Toys: closed", () => { toys.TestOut = false; toys.IsOpen = false; });
+            }
+            foreach (var phone in ActionWindows.OfType<PhoneWindow>())
+            {
+                State("Phone: out, groups open", () => { phone.TestOut = true; phone.IsOpen = true; });
+                State("Phone: closed", () => { phone.TestOut = false; phone.IsOpen = false; });
+            }
+            foreach (var signs in ActionWindows.OfType<SignsWindow>())
+            {
+                State("Signs: pointing", () => { signs.TestPoint = true; signs.IsOpen = true; });
+                for (var i = 0; i < SignsWindow.DuoSamples.Length; i++)
+                {
+                    var at = i;
+                    State($"Signs: pair emotes, sample {at + 1}", () => { signs.TestPoint = false; signs.TestDuo = at; signs.IsOpen = true; });
+                }
+                State("Signs: closed", () => { signs.TestPoint = false; signs.TestDuo = null; signs.IsOpen = false; });
+            }
 
             var statusWas = false;
             State("Status window", () => { statusWas = Status!.IsOpen; Status.IsOpen = true; });

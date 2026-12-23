@@ -147,7 +147,8 @@ public sealed partial class SyncView
                 TxtDim(text);
                 Tip(why);
             }
-            var okField = $"Def{kind}Ok";
+            var emotes = kind == Words.EmotesKind;   // one setting with three values
+            var okField = emotes ? "PairEmotes" : $"Def{kind}Ok";
             var denyField = $"AutoDeny{kind}";
             var touch = kind == "Touch";
             if (!slappy.HasSetting(okField))
@@ -156,8 +157,8 @@ public sealed partial class SyncView
                 continue;
             }
             var ok = B(okField);
-            var deny = !touch && slappy.HasSetting(denyField) && B(denyField);
-            var state = touch ? ok ? 0 : 2 : ok && !deny ? 0 : deny && !ok ? 2 : 1;
+            var deny = !touch && !emotes && slappy.HasSetting(denyField) && B(denyField);
+            var state = emotes ? slappy.PairEmotes : touch ? ok ? 0 : 2 : ok && !deny ? 0 : deny && !ok ? 2 : 1;
             for (var i = 0; i < 3; i++)
             {
                 var x = top.X + col + cell * i + cell / 2;
@@ -168,8 +169,9 @@ public sealed partial class SyncView
                 }
                 if (ConsentDot(i, new Vector2(MathF.Round(x), MathF.Round(mid)), state == i))
                 {
-                    Write(okField, i == 0);
-                    if (!touch && slappy.HasSetting(denyField)) Write(denyField, i == 2);
+                    if (!emotes) Write(okField, i == 0);
+                    else if (Test == null) slappy.SetSetting(okField, i, main: true);
+                    if (!touch && !emotes && slappy.HasSetting(denyField)) Write(denyField, i == 2);
                 }
                 Tip(heads[i].Item1 + "\n" + heads[i].Item2);
             }
@@ -205,7 +207,7 @@ public sealed partial class SyncView
         ImGui.SetCursorPosX(x0);
         var top = ImGui.GetCursorScreenPos();
         var row = -1;
-        foreach (var (label, kind, tip) in Words.ConsentRows.Where(r => MainWindow.AdultOn || !Words.AdultConsent(r.Kind)))
+        foreach (var (label, kind, tip) in Words.ConsentRows.Where(r => r.Kind != Words.EmotesKind && (MainWindow.AdultOn || !Words.AdultConsent(r.Kind))))
         {
             row++;
             using var id = ImRaii.PushId(kind);
@@ -222,14 +224,7 @@ public sealed partial class SyncView
             var touch = kind == "Touch";
             var refused = touch || (!usual && Test == null && slappy.HasSetting($"AutoDeny{kind}") && slappy.GetSetting($"AutoDeny{kind}", true) is true);
             var mid = MathF.Round(top.Y + row * rowH + rowH / 2);
-            if (ok != usual)
-            {
-                // in the window's margin, so the labels stay in line
-                var draw = ImGui.GetWindowDrawList();
-                draw.PushClipRectFullScreen();
-                draw.AddRectFilled(new Vector2(top.X - 6 * S, mid - 8 * S), new Vector2(top.X - 3 * S, mid + 8 * S), Theme.U32(T.Heading(T.Sync)), 1 * S);
-                draw.PopClipRect();
-            }
+            if (ok != usual) OwnBar(top.X, mid);
             ImGui.SetCursorScreenPos(new Vector2(top.X, mid - line / 2));
             Txt(label);
             Tip(tip + (ok != usual ? "\n" + Words.DiffersTip : ""));
@@ -243,6 +238,64 @@ public sealed partial class SyncView
             }
         }
         ImGui.SetCursorScreenPos(top + new Vector2(0, (row + 1) * rowH));
+        ImGui.Dummy(new Vector2(width, 0));
+        return next;
+    }
+
+    /// <summary>blue, in the window's margin, so the labels stay in line</summary>
+    private static void OwnBar(float x, float mid)
+    {
+        var draw = ImGui.GetWindowDrawList();
+        draw.PushClipRectFullScreen();
+        draw.AddRectFilled(new Vector2(x - 6 * S, mid - 8 * S), new Vector2(x - 3 * S, mid + 8 * S), Theme.U32(T.Heading(T.Sync)), 1 * S);
+        draw.PopClipRect();
+    }
+
+    /// <summary>
+    /// pair emotes under the other permissions. slappy stores all three here, so ask and deny share the second column.
+    /// following your default has no bar, their own choice the blue one. right click goes back to the default
+    /// </summary>
+    private PairChoices? PairEmotesRow(PairChoices c, float width)
+    {
+        PairChoices? next = null;
+        using var id = ImRaii.PushId("emotes");
+        var cell = (width - PairCol) / 2;
+        var rowH = 24 * S;
+        var line = ImGui.GetTextLineHeight();
+        var top = ImGui.GetCursorScreenPos();
+        var mid = MathF.Round(top.Y + rowH / 2);
+        var has = Test != null || slappy.HasPairEmotes;
+        var own = c.Emotes;
+        if (own != null) OwnBar(top.X, mid);
+        ImGui.SetCursorScreenPos(new Vector2(top.X, mid - line / 2));
+        if (has) Txt(Words.EmotesRow); else TxtDim(Words.EmotesRow);
+        var note = own != null ? Words.EmotesOwn + "\n" + Words.EmotesUseDefaultTip : Words.EmotesFollows;
+        Tip(has ? Words.EmotesTip + "\n" + note : Words.MissingSetting);
+        if (!has)
+        {
+            ImGui.SetCursorScreenPos(new Vector2(top.X + PairCol + (cell - Fit.Width("-")) / 2, mid - line / 2));
+            TxtDim("-");
+            Tip(Words.MissingSetting);
+        }
+        else
+        {
+            var right = own != null && ImGui.IsItemClicked(ImGuiMouseButton.Right);
+            var now = own ?? (Test != null ? 1 : slappy.PairEmotes);
+            var second = top.X + PairCol + cell * 1.5f;
+            var heads = new[] { (Words.Allow, Words.AllowTip), (Words.Ask, Words.AskTip), (Words.Deny, Words.DenyTip) };
+            for (var i = 0; i < 3; i++)
+            {
+                var x = i == 0 ? top.X + PairCol + cell / 2 : second + (i == 1 ? -13 : 13) * S;
+                // the one your default gives can be picked too, so it stays when the default changes
+                if (ConsentDot(i, new Vector2(MathF.Round(x), mid), now == i) || (own == null && now == i && ImGui.IsItemClicked())) next = c with { Emotes = i };
+                Tip(heads[i].Item1 + "\n" + heads[i].Item2 + "\n" + note);
+                right |= own != null && ImGui.IsItemClicked(ImGuiMouseButton.Right);
+            }
+            if (right) ImGui.OpenPopup("##emotesdefault");
+            using var popup = ImRaii.Popup("##emotesdefault");
+            if (popup.Success && ImGui.Selectable(Words.EmotesUseDefault)) next = c with { Emotes = null };
+        }
+        ImGui.SetCursorScreenPos(top + new Vector2(0, rowH));
         ImGui.Dummy(new Vector2(width, 0));
         return next;
     }
@@ -274,13 +327,7 @@ public sealed partial class SyncView
         var mid = MathF.Round(top.Y + rowH / 2);
         var own = Test != null ? null : slappy.PairMuted(r.Key);
         var muted = own ?? (Test == null && slappy.PairListMuted(r.Auto, r.Own));
-        if (own != null)
-        {
-            var draw = ImGui.GetWindowDrawList();
-            draw.PushClipRectFullScreen();
-            draw.AddRectFilled(new Vector2(top.X - 6 * S, mid - 8 * S), new Vector2(top.X - 3 * S, mid + 8 * S), Theme.U32(T.Heading(T.Sync)), 1 * S);
-            draw.PopClipRect();
-        }
+        if (own != null) OwnBar(top.X, mid);
         ImGui.SetCursorScreenPos(new Vector2(top.X, mid - line / 2));
         Txt(Words.PairSoundsRow);
         var tip = Words.PairSoundsRowTip + (own != null ? "\n" + Words.DiffersTip + "\n" + Words.UseListSoundTip : "");

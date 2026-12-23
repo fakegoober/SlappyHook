@@ -18,10 +18,16 @@ slappy, reads and calls it by reflection, and closes slappy's windows when they 
   the status window shows which.
 - a member that only some versions have also goes in `Optional`.
 - new settings show up under "New from Slappy" by themselves. add them to `KnownSettings.cs` once they have a control.
+- it reads whichever `GrabbySlappy` is loaded, a dev build or the released one. both can have the same version number, so
+  look for a feature's setting (like `HideLockNote`), never for a version. controls whose setting is missing are grey, with
+  "This Slappy version doesn't have this setting.".
+- a label that slappy renamed (Up / down mirror became Mirror grab) switches by the same test: `Words.Renamed`.
 
 ## checks
 
 - `scripts/check-colours.sh` fails if a colour is named outside `Ui/Theme.cs`.
+- only run the self test during ui polish or when asked for, not after every change.
+- it goes through the default and dalamud themes. catppuccin lays out like the default, so it's skipped.
 - `scripts/selftest.sh` needs the game running, with slappyhook as a dev plugin that reloads by itself. it draws every
   window in every state and checks that all text fits. your own windows and settings are left alone.
 - debug mode (Settings > Help): ctrl+alt+click a button to open its window with sample data.

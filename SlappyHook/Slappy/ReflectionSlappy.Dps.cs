@@ -260,7 +260,8 @@ public sealed partial class ReflectionSlappy
             FieldInfo? sub = null;
             if (m.Groups[3].Success)
             {
-                var element = f.FieldType.IsArray ? f.FieldType.GetElementType() : null;
+                // an array's element, or a settings object of its own (PhoneSelfie.Look)
+                var element = f.FieldType.IsArray ? f.FieldType.GetElementType() : index < 0 && f.FieldType.IsClass ? f.FieldType : null;
                 sub = element?.GetField(m.Groups[3].Value, BindingFlags.Instance | BindingFlags.Public);
             }
             if (!m.Groups[3].Success || sub != null) r = (f, index, sub);
@@ -350,8 +351,13 @@ public sealed partial class ReflectionSlappy
         {
             EnsureHandStrokes(path, cfg);
             var type = p.Sub?.FieldType ?? (p.Index >= 0 ? p.Field.FieldType.GetElementType()! : p.Field.FieldType);
+            type = Nullable.GetUnderlyingType(type) ?? type;
             var converted = type.IsEnum ? Enum.ToObject(type, value) : Convert.ChangeType(value, type);
-            if (p.Index < 0)
+            if (p.Index < 0 && p.Sub != null)
+            {
+                if (p.Field.GetValue(cfg) is { } own) p.Sub.SetValue(own, converted);
+            }
+            else if (p.Index < 0)
                 p.Field.SetValue(cfg, converted);
             else if (p.Field.GetValue(cfg) is Array a && p.Index < a.Length)
             {

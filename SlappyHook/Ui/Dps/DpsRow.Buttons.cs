@@ -219,12 +219,16 @@ public sealed partial class DpsRow
     /// <summary>the toy remote's icon, only in the main window. true: open at its keys</summary>
     public Action<bool>? Remote { get; set; }
 
+    /// <summary>toys to hold, only in the main window</summary>
+    public Action? Toybox { get; set; }
+
     private void ToolRow(float left, float width, bool off, IReadOnlyList<NowRow> rows, EndButton end, bool original, bool receive, Person? target)
     {
         var remote = Remote != null && marking && slappy.RemoteToyHere;
+        var toys = Toybox != null && marking && slappy.ToyboxHere;
         if (!original)
         {
-            var pill = width - (remote ? 6 : 5) * (H + Gap);
+            var pill = width - (5 + (remote ? 1 : 0) + (toys ? 1 : 0)) * (H + Gap);
             Fit.CheckWidth("Give | Receive", 2 * (MathF.Max(Fit.Width(Words.Give), Fit.Width(Words.Receive)) + Pad), pill);
             if (Pill(receive, !off, pill / 2))
             {
@@ -254,6 +258,11 @@ public sealed partial class DpsRow
             var who = slappy.RemoteToyTarget() is { Self: false } t ? t.Who.First : null;
             if (Icon("##remote", FontAwesomeIcon.Gamepad, Words.RemoteIconTip(who) + "\n" + Words.RightClickKeys, !off, accent: T.Dps) && !DryRun) Remote!(false);
             if (!off && ImGui.IsItemClicked(ImGuiMouseButton.Right)) Remote!(true);
+        }
+        if (toys)
+        {
+            ImGui.SameLine(0, Gap);
+            if (Icon("##toybox", FontAwesomeIcon.Shapes, Words.ToyboxIconTip + "\n" + Words.ToyboxExperimental, !off, accent: T.Dps) && !DryRun) Toybox!();
         }
         if (!original)
         {

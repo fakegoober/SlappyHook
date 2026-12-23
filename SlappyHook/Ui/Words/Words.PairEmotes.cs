@@ -1,0 +1,13 @@
+namespace SlappyHook.Ui;
+
+// the pair emotes permission
+public static partial class Words
+{
+    public const string EmotesRow = "Emotes";
+    public const string EmotesKind = "Emotes";
+    public const string EmotesTip = "Pair Emotes: inviting you to do one together. With Allow you join by yourself when your hands are free.";
+    public const string EmotesFollows = "Follows your default until you pick one.";
+    public const string EmotesOwn = "Set for this pair.";
+    public const string EmotesUseDefault = "Use my default";
+    public const string EmotesUseDefaultTip = "Right-click: use your default.";
+}

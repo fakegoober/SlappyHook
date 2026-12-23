@@ -19,15 +19,16 @@ public static partial class Gui
         : ImGui.GetStyle().FramePadding.X * 2 + Fit.Width(label.Length > 0 ? label + "  " : "") + ReadoutWidth(format, min, max);
 
     /// <summary>a slider with its name and value inside. ctrl+click to type</summary>
-    public static bool Bar(string id, string label, ref float value, float min, float max, string format, float width) =>
-        Bar(id, label, ref value, min, max, format, width, 0);
+    public static bool Bar(string id, string label, ref float value, float min, float max, string format, float width, bool log = false) =>
+        Bar(id, label, ref value, min, max, format, width, 0, log);
 
     /// <summary>the same without an end. min and max are only for measuring</summary>
     public static bool DragBar(string id, string label, ref float value, float speed, float min, float max, string format, float width) =>
         Bar(id, label, ref value, min, max, format, width, speed);
 
-    private static bool Bar(string id, string label, ref float value, float min, float max, string format, float width, float speed)
+    private static bool Bar(string id, string label, ref float value, float min, float max, string format, float width, float speed, bool log = false)
     {
+        var flags = log ? ImGuiSliderFlags.AlwaysClamp | ImGuiSliderFlags.Logarithmic : ImGuiSliderFlags.AlwaysClamp;
         Count(Kind.Slider);
         Fit.CheckWidth("bar " + label + ": name + value " + SettingsDrawer.Show(format, max), BarNeed(label, format, min, max), width);
         if (!T.Cards)
@@ -35,7 +36,7 @@ public static partial class Gui
             ImGui.SetNextItemWidth(width);
             if (speed > 0) return ImGui.DragFloat(id, ref value, speed, 0, 0, label.Replace("%", "%%") + "  " + format);
             return ImGui.SliderFloat(id, ref value, min, max, label.Length > 0 ? label.Replace("%", "%%") + "  " + format : format,
-                ImGuiSliderFlags.AlwaysClamp);
+                flags);
         }
         var uid = ImGui.GetID(id);
         var greyed = Greyed;
@@ -50,7 +51,7 @@ public static partial class Gui
             draw.AddRectFilled(p, p + size, C(hovered ? T.WellHover : T.Well), BarRounding);
             // a faint rim, at 0 % it was hard to see
             draw.AddRect(p, p + size, C(T.Washed(T.Well, 0.10f)), BarRounding, ImDrawFlags.None, MathF.Max(1, MathF.Round(S)));
-            var f = speed > 0 ? 0 : Fraction(value, min, max);
+            var f = speed > 0 ? 0 : log ? Fraction(MathF.Log(MathF.Max(value, min)), MathF.Log(min), MathF.Log(max)) : Fraction(value, min, max);
             if (f > 0)
             {
                 // clipped, so a short fill keeps the round corners
@@ -63,7 +64,7 @@ public static partial class Gui
         ImGui.PushStyleVar(ImGuiStyleVar.GrabMinSize, 1f);
         ImGui.SetNextItemWidth(width);
         var changed = speed > 0 ? ImGui.DragFloat(id, ref value, speed, 0, 0, format)
-            : ImGui.SliderFloat(id, ref value, min, max, format, ImGuiSliderFlags.AlwaysClamp);
+            : ImGui.SliderFloat(id, ref value, min, max, format, flags);
         ImGui.PopStyleVar();
         Theme.PopPanel(push);
         if (ImGui.IsItemActive() && ImGui.GetIO().WantTextInput) typing.Add(uid);

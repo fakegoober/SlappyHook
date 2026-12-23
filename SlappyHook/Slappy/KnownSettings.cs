@@ -17,6 +17,22 @@ public static class KnownSettings
         "TogetherCollapsed", "FunCollapsed", "DpsCollapsed", "PhoneRemote",
         // slappy's own window layout and settings browser, nothing to set here (0.1.1660)
         "SectionOrder", "SettingsPage", "HideSettingsOverview", "ClosedSettingsChapters", "FavoriteSettings", "CharacterCollapsed", "PairListRows", "SquirtSpot", "MilkSpot", "GrabTitsSpot", "GrabTitsSpotOff",
+        // the phone's camera and arm tuning: only in slappy's dev window, or left over from before each camera had its own.
+        // PhoneBarAt is where you dragged slappy's phone bar
+        "PhoneBarAt",
+        // set by dragging on slappy's own handles or the shot, or old values read once (0.1.1775)
+        "ToySizes", "ToyLengths", "ToyWidths", "ToyClears", "ToyColors", "ToyAccents", "ToyEdits", "FacePoseFolder", "PhoneSquare", "AutoPrefsHaveCodes",
+        "PhoneTextAt", "PhoneTextTall", "PhoneCrowdWithin", "PhoneCrowdNpc", "PhoneCrowdPc",
+        "PhoneAcross", "PhoneAlong", "PhoneArmDown", "PhoneArmForward", "PhoneArmSide", "PhoneArmStretch", "PhoneBack",
+        "PhoneBackOut", "PhoneCamHeight", "PhoneCamRace", "PhoneCamSide", "PhoneCamToward", "PhoneCamUp", "PhoneChestShare",
+        "PhoneDistance", "PhoneElbowBack", "PhoneElbowDown", "PhoneElbowOut", "PhoneEyes", "PhoneEyesAimSide", "PhoneEyesAimUp",
+        "PhoneEyesByGame", "PhoneEyesForward", "PhoneEyesMost", "PhoneEyesUp", "PhoneFingerBend", "PhoneFingerOpen", "PhoneFlipCamera",
+        "PhoneFovLeast", "PhoneFovMost", "PhoneFovStart", "PhoneGuideSquare", "PhoneGuideWide", "PhoneHandRoll", "PhoneHandTilt",
+        "PhoneHideHand", "PhoneHideUi", "PhoneHoldForward", "PhoneHoldUp", "PhoneLook", "PhoneLookMost", "PhoneMe",
+        "PhoneMeX", "PhoneMeY", "PhoneMeZ", "PhoneNeckShare", "PhonePalmOut", "PhonePitch", "PhoneReach",
+        "PhoneRoll", "PhoneSeen", "PhoneSelfieDown", "PhoneSelfieLeft", "PhoneSelfieLowFar", "PhoneSelfieRight", "PhoneSelfieUp",
+        "PhoneShoulderMost", "PhoneShoulderShare", "PhoneSitDown", "PhoneSize", "PhoneThumbAcross", "PhoneThumbBend", "PhoneWristBack",
+        "PhoneYaw",
     };
 
     public static readonly HashSet<string> Fields = new()
@@ -82,25 +98,16 @@ public static class KnownSettings
         "PenisCollides", "PenisDefaults", "PenisFit", "PenisGripTilt", "PenisHandDistance", "PenisPermaSoft",
         "PenisPhysicsOn", "PenisRadius", "PenisRests", "PenisSoftAfterCums", "PenisSoftOut", "PenisSoftUp",
         "PenisSoftens", "PenisStaysHard", "PenisSwingDown", "PenisSwingSides", "PenisSwingUp", "PenisTip",
-        "PenisTipF", "PenisTipSet", "PenisTipSetF", "PerfLog", "PermaDangle", "PhoneAcross",
-        "PhoneAimKey", "PhoneAlong", "PhoneArmDown", "PhoneArmForward", "PhoneArmSide", "PhoneArmStretch",
-        "PhoneBack", "PhoneBackOut", "PhoneBarAt", "PhoneCamHeight", "PhoneCamRace", "PhoneCamSide",
-        "PhoneCamToward", "PhoneCamUp", "PhoneCaseColor", "PhoneChestShare", "PhoneDistance", "PhoneElbowBack",
-        "PhoneElbowDown", "PhoneElbowOut", "PhoneEyes", "PhoneEyesAimSide", "PhoneEyesAimUp", "PhoneEyesByGame",
-        "PhoneEyesForward", "PhoneEyesMost", "PhoneEyesUp", "PhoneFingerBend", "PhoneFingerOpen", "PhoneFlipCamera",
-        "PhoneFovLeast", "PhoneFovMost", "PhoneFovStart", "PhoneGrid", "PhoneGuideSquare", "PhoneGuideWide",
-        "PhoneHandRoll", "PhoneHandTilt", "PhoneHideHand", "PhoneHideUi", "PhoneHoldForward", "PhoneHoldUp",
-        "PhoneLight", "PhoneLightBrightness", "PhoneLightColour", "PhoneLightOut", "PhoneLightRange", "PhoneLook",
-        "PhoneLookMost", "PhoneMe", "PhoneMeX", "PhoneMeY", "PhoneMeZ", "PhoneNeckShare",
-        "PhoneNoticeOff", "PhonePalmOut", "PhonePitch", "PhoneReach", "PhoneRightHand", "PhoneRoll",
-        "PhoneSeen", "PhoneSelfie", "PhoneSelfieDown", "PhoneSelfieLeft", "PhoneSelfieLowFar", "PhoneSelfieRight",
-        "PhoneSelfieUp", "PhoneShoulderMost", "PhoneShoulderShare", "PhoneSitDown", "PhoneSize", "PhoneThumbAcross",
-        "PhoneThumbBend", "PhoneWristBack", "PhoneYaw", "PickDistance", "PlapBoost", "PlapFar",
+        "PenisTipF", "PenisTipSet", "PenisTipSetF", "PerfLog", "PermaDangle",
+        "PhoneAimKey", "PhoneCaseColor", "PhoneGrid", "PhoneLight", "PhoneLightBrightness", "PhoneLightColour",
+        "PhoneLightOut", "PhoneLightRange", "PhoneNoticeOff", "PhonePortrait", "PhoneRightHand", "PhoneSelfie",
+        "PhoneStick", "PhoneStickLength",
+        "PickDistance", "PlapBoost", "PlapFar",
         "PlapOn", "PlapSound", "PullLimit", "PussyGapes", "PussyOpens", "PussyStrength",
         "ReachTo8", "ReactOn", "ReactStrength", "RealPairs", "RightHandKey", "RoomEcho",
         "RueBelly", "Self", "ServerInfoBar", "SfxAll", "SfxDamp", "SfxFarCutoff",
         "SfxFarReverb", "SfxMuffle", "SfxPan", "SfxPreDelayMs", "SfxReverb", "SfxRoom",
-        "SfxWidth", "ShoulderHelp", "ShowCircles", "SignFile", "SignPlaces", "SlideKey",
+        "SfxWidth", "ShoulderHelp", "ShowCircles", "ShowHandPreview", "HandPreviewGpu", "HandPreviewColor", "HandPreviewFarColor", "SignFile", "SignPlaces", "SlideKey",
         "SnapToSkin", "SndFingerFar", "SndFingerOn", "SndFingerVolume", "SndHeartOn", "SndHeartVolume",
         "SndSquelchFar", "SndSquelchOn", "SndSquelchVolume", "SndStrokeFar", "SndStrokeOn", "SndStrokeVolume",
         "SndThrobFar", "SndThrobOn", "SndThrobVolume", "SndTitsFar", "SndTitsOn", "SndTitsVolume",
@@ -122,6 +129,10 @@ public static class KnownSettings
         // slappy 0.1.1610
         "CageSquirt", "CageSquirtStyle", "Cages", "FaceStyle", "FaceTongue", "FaceGiverStyle", "FaceGiverTongue", "FaceDrool", "FaceLipRest", "FaceTongueRest", "ToysRoutes", "ToysRemoteTaken", "ToysRemoteStrength", "RemoteToys", "RemoteToyPhone", "RemoteToyHands", "RemoteToyShake", "RemoteToyShakeStrength", "TailDragKey",
         // slappy 0.1.1660
-        "ConsentSound", "SoundChainMoving", "SoundLeashVolume", "IdleFace", "IdleFaceStrength", "IdleFaceTongue", "IdleFaceDrool", "IdleFaceTongueLift", "FaceTongueLift", "SignEdits",
+        "ConsentSound", "SoundChainMoving", "SoundLeashVolume", "IdleFace", "IdleFaceCombine", "IdleFaceMouth", "IdleFaceFavorites", "IdleFaceStrength", "PreserveEmotion", "PreserveSign", "IdleFaceLinked", "IdleMouthStrength", "IdleCheekStrength", "IdleFaceTongueSide", "FaceTongueSide", "IdleFaceInEmotes", "IdleFaceTongue", "IdleFaceDrool", "IdleFaceTongueLift", "FaceTongueLift", "SignEdits",
+        // slappy 0.1.1700
+        "PairEmotes",
+        // slappy 0.1.1775
+        "ToyMotionKey", "ToyMotionToggle", "ToySpeed", "ToyDepth", "ToyDepthMin", "ToyVibe", "ToyFloppy", "ToyPattern", "ToyArch", "PhoneShake", "PhoneShape", "ToysDepthMouth", "ToysDepthTits", "ToysDepthHands", "ToysWandTaken", "ToysWandGiven", "ToysWandStrength",
     };
 }

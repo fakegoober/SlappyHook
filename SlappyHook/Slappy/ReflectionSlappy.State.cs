@@ -304,9 +304,10 @@ public sealed partial class ReflectionSlappy
             CallOn(window, "SettingsWindow.StopAll", Array.Empty<object?>());
         else
             Command("stop");
-        // slappy's stop all leaves the hand sign and the idle face on
-        LowerSign();
-        StopIdleFace();
+        // older slappy leaves the hand sign and the idle face on. newer ones keep them only when set to
+        if (ConfigValue("Settings.PreserveSign") is not true) LowerSign();
+        StopDuo();   // slappy leaves a pair emote on with Keep sign
+        if (ConfigValue("Settings.PreserveEmotion") is not true) StopIdleFace();
     }
 
     /// <summary>hands down, the sign's own position put back</summary>
@@ -320,9 +321,15 @@ public sealed partial class ReflectionSlappy
     /// <summary>no idle face, its settings back to slappy's defaults</summary>
     public void StopIdleFace()
     {
-        if (ConfigValue("Settings.IdleFace") is not int face || face == 0) return;
+        var face = ConfigValue("Settings.IdleFace") as int? ?? 0;
+        var mouth = ConfigValue("Settings.IdleFaceMouth") as int? ?? 0;
+        if (face == 0 && mouth == 0) return;
+        beforeSaved = null;
+        PickDrool(-1);
         SetSetting("IdleFace", 0, main: true);
-        foreach (var field in new[] { "IdleFaceStrength", "IdleFaceTongueLift", "IdleFaceTongue", "IdleFaceDrool" })
+        if (ConfigValue("Settings.PreserveEmotion") is true) SetSetting("PreserveEmotion", false, main: true);
+        if (mouth != 0) SetSetting("IdleFaceMouth", 0, main: true);
+        foreach (var field in new[] { "IdleFaceCombine", "IdleFaceStrength", "IdleFaceLinked", "IdleMouthStrength", "IdleCheekStrength", "IdleFaceTongueLift", "IdleFaceTongueSide", "IdleFaceTongue", "IdleFaceDrool" })
             if (DefaultSetting(field) is { } v) SetSetting(field, v, main: true);
     }
 
@@ -340,8 +347,8 @@ public sealed partial class ReflectionSlappy
             SlappyAction.Phone => Get<bool>("Plugin.phoneUp"),
             SlappyAction.Dangle => ((ConfigValue("Settings.DangleParts") as int? ?? 0) & LooseAll) != 0,
             SlappyAction.Balloon => Items(Get("Plugin.leashLines")).Any(l => Field(l, "LeashLine.Balloon") is true),
-            SlappyAction.Face => ConfigValue("Settings.IdleFace") is int face && face != 0,
-            SlappyAction.Signs => Sign() is { Kind: not 0 },
+            SlappyAction.Face => FaceOn,
+            SlappyAction.Signs => Sign() is { Kind: not 0 } || DuoOn,
             _ => false,
         };
     }

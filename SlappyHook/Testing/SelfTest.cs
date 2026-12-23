@@ -384,10 +384,11 @@ internal sealed partial class SelfTest
         CheckPhrases();
         var fields = main.Settings.Pages.SelectMany(p => p.Controls).SelectMany(c => new[] { c.Field, c.Field2, c.EnabledBy })
             .Where(f => f != null).Select(f => f!)
-            .Concat(Words.ConsentRows.SelectMany(r => r.Kind == "Touch" ? new[] { "DefTouchOk" } : new[] { $"Def{r.Kind}Ok", $"AutoDeny{r.Kind}" }))
+            .Concat(Words.ConsentRows.SelectMany(r => r.Kind == Words.EmotesKind ? new[] { "PairEmotes" } : r.Kind == "Touch" ? new[] { "DefTouchOk" } : new[] { $"Def{r.Kind}Ok", $"AutoDeny{r.Kind}" }))
             .Concat(Words.Keys.SelectMany(k => new[] { k.Field, k.Toggle, k.Note }).Where(f => f != null).Select(f => f!))
             .Concat(Words.ToyRows.SelectMany(r => Words.ToyTakenOnly(r.Key) ? new[] { $"Toys{r.Key}Taken", $"Toys{r.Key}Strength" } : new[] { $"Toys{r.Key}Taken", $"Toys{r.Key}Given", $"Toys{r.Key}Strength" }))
             .Concat(Words.StatRows.SelectMany(r => new[] { r.Field1, r.Field2 }).Where(f => f != null).Select(f => f!))
+            .Concat(Words.DepthFrom.Select(d => d.Field))
             .Concat(new[] { "AutoPair", "ToysOn", "ToysUrl", "ToysMax", "ToysDevicesOff", "KeybindJobs", "KeybindHuds", "KeybindNoWeapon", "SyncPairs" })
             .Distinct();
         foreach (var f in fields)
@@ -868,7 +869,8 @@ internal sealed partial class SelfTest
                 CheckContrast();
                 CheckRoundButtons();
                 CheckControls();
-                if (pass < (int)ThemeChoice.CatppuccinMocha)
+                // catppuccin lays out like the default, only dalamud's moves things
+                if (pass < (int)ThemeChoice.Dalamud)
                 {
                     pass++;
                     (measuredBefore, tooLongBefore) = (Fit.Measured, Fit.TooLong);

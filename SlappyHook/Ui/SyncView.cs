@@ -416,7 +416,8 @@ public sealed partial class SyncView
         var second = r.Auto ? Words.SourceLine(Test != null ? null : Slappy.SyncSources.Of(live.AutoName), found, live.Code) : live.Code ?? "";
         TxtDim(Fit.Phrase("", second, "", inner, out var cut2));
         if (cut2) Tip(second);
-        if (PairGrid(live.Choices, inner) is { } next && Test == null)
+        var picked = PairGrid(live.Choices, inner);
+        if ((PairEmotesRow(live.Choices, inner) ?? picked) is { } next && Test == null)
         {
             if (r.Auto) slappy.SetAutoChoices(r.Key, r.AutoName, next);
             else slappy.SetPairChoices(r.Key, next);

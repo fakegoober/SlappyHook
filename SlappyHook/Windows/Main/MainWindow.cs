@@ -34,6 +34,7 @@ public sealed partial class MainWindow : Window
 
     /// <summary>the toy remote's icon in the dps card, true: at its keys</summary>
     public Action<bool>? OpenRemote { set => dpsRow.Remote = value; }
+    public Action? OpenToybox { set => dpsRow.Toybox = value; }
     public SyncView Sync { get; }
     private int tab;
     private float left;

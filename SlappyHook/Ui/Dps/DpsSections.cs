@@ -73,6 +73,8 @@ public sealed class Ctrl
     /// <summary>greyed unless this field is on</summary>
     public string? EnabledBy { get; init; }
     public string? EnabledByLabel { get; init; }
+    /// <summary>not moved in under what it needs, its group reads as one grid</summary>
+    public bool Flat { get; init; }
     /// <summary>more words to find it by, like slappy's own name for it</summary>
     public string[] Words { get; init; } = Array.Empty<string>();
     public Func<ISlappy, bool>? InUse { get; init; }
@@ -583,6 +585,13 @@ public static partial class DpsSections
                 EnabledBy = "FacesOn", EnabledByLabel = "Reactive faces", Words = new[] { "Tongue", "Lift" },
                 Tip = "Tips the tongue up or down, in both of your DPS faces.",
                 When = s => s.HasSetting("FaceTongueLift") ? null : Ui.Words.MissingSetting,
+            },
+            new Ctrl
+            {
+                Kind = CtrlKind.Slider, Label = "Tongue left / right", Field = "FaceTongueSide", Min = -30, Max = 30, Format = "%+.0f°", Reset = 0, Since = "0.1.1697",
+                EnabledBy = "FacesOn", EnabledByLabel = "Reactive faces", Words = new[] { "Tongue", "Side" },
+                Tip = "Swings the tongue to one side, in both of your DPS faces.",
+                When = s => s.HasSetting("FaceTongueSide") ? null : Ui.Words.MissingSetting,
             },
             new Ctrl { Kind = CtrlKind.Group, Label = "Drool", Id = "facedrool" },
             new Ctrl

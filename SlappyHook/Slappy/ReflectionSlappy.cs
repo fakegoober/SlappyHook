@@ -62,6 +62,22 @@ public sealed partial class ReflectionSlappy : ISlappy
         ("Plugin", "MoanTakes", 'm', 1),           // Moans.cs:70 (static)
         ("Plugin", "MyMoanVoice", 'm', 0),         // Moans.cs:39
         ("Plugin", "HeadWorld", 'm', 1),           // Moans.cs:147
+        // toys to hold and the phone's shot (0.1.1775)
+        ("Plugin", "toyInHand", 'f', 0),
+        ("Plugin", "HoldToy", 'm', 2),
+        ("Plugin", "ToyColor", 'm', 1),
+        ("Plugin", "ToyAccent", 'm', 1),
+        ("Plugin", "SetToyColor", 'm', 3),
+        ("Plugin", "ToyWidth", 'm', 1),
+        ("Plugin", "ToyLength", 'm', 1),
+        ("Plugin", "SetToyScale", 'm', 3),
+        ("Plugin", "ToyMotionOn", 'p', 0),
+        ("Plugin", "ToggleToyMotion", 'm', 0),
+        ("Plugin", "phoneTextOn", 'f', 0),
+        ("Plugin", "phoneTextTyping", 'f', 0),
+        ("Plugin", "TypePhoneText", 'm', 0),
+        ("Plugin", "crowdOpen", 'f', 0),
+        ("Plugin", "TakePhonePhoto", 'm', 0),
         ("Plugin", "PlaySound", 'm', 8),           // Sounds.cs:62
         ("Plugin", "HeardWithin", 'm', 2),         // DpsSounds.cs:65 (static)
         ("Plugin", "dpsPropOn", 'f', 0),           // DpsProp.cs:17
@@ -281,6 +297,7 @@ public sealed partial class ReflectionSlappy : ISlappy
         ("Settings", "Enabled", 'f', 0),           // Plugin.cs:17
         ("Settings", "DangleParts", 'f', 0),       // Plugin.cs:136
         ("Settings", "SyncEnabled", 'f', 0),       // Plugin.cs:423
+        ("Settings", "SyncOwner", 'f', 0),
         ("Plugin", "EditingSettings", 'p', 0),     // GposeProfiles.cs:119 (GPose: the picked character's settings)
         ("Plugin", "HandStrokeOf", 'm', 2),        // HandDps.cs:207 (makes HandStrokes whole)
         ("Plugin", "DpsStopAll", 'm', 0),          // Dps.cs:379 in 0.1.1356
@@ -485,6 +502,25 @@ public sealed partial class ReflectionSlappy : ISlappy
         ("Plugin", "ValidSyncUid", 'm', 1),        // Sync.cs:254 (static)
         ("Plugin", "handsUnticked", 'f', 0),       // HandConsent.cs:35
         ("Settings", "IdleFace", 'f', 0),          // Plugin.cs:253 (0.1.1660)
+        ("Settings", "IdleFaceMouth", 'f', 0),     // Plugin.cs (0.1.1697)
+        ("Settings", "IdleFaceCombine", 'f', 0),
+        ("Settings", "IdleFaceFavorites", 'f', 0), // Plugin.cs:265 (List<IdleFacePreset>)
+        ("IdleFacePreset", "Name", 'f', 0),        // IdleFace.cs:682
+        ("IdleFacePreset", "Face", 'f', 0),
+        ("IdleFacePreset", "Mouth", 'f', 0),
+        ("IdleFacePreset", "Combine", 'f', 0),
+        ("IdleFacePreset", "Linked", 'f', 0),
+        ("IdleFacePreset", "Strength", 'f', 0),
+        ("IdleFacePreset", "MouthStrength", 'f', 0),
+        ("IdleFacePreset", "CheekStrength", 'f', 0),
+        ("IdleFacePreset", "Tongue", 'f', 0),
+        ("IdleFacePreset", "TongueLift", 'f', 0),
+        ("IdleFacePreset", "TongueSide", 'f', 0),
+        ("IdleFacePreset", "Drool", 'f', 0),
+        ("Plugin", "WearIdleFace", 'm', 1),        // PhonePoses.cs:59
+        ("Plugin", "TongueStyleOn", 'm', 1),       // IdleFace.cs:129 (static)
+        ("Settings", "PreserveEmotion", 'f', 0),
+        ("Settings", "PreserveSign", 'f', 0),
         ("Plugin", "IdleLooks", 'f', 0),           // IdleExpressions.cs:19 (0.1.1660, static Lazy)
         ("IdleLook", "Style", 'p', 0),
         ("IdleLook", "Icon", 'p', 0),
@@ -503,9 +539,14 @@ public sealed partial class ReflectionSlappy : ISlappy
         ("SignChoice", "Tongue", 'p', 0),
         ("Plugin", "signEditOn", 'f', 0),          // SignEdit.cs:23
         ("Plugin", "SignAllowed", 'm', 2),         // CharacterSigns.cs:21 (static)
+        ("Plugin", "SignShown", 'm', 1),           // CharacterSigns.cs:59 (0.1.1700)
         ("Plugin", "HasSignEdit", 'm', 1),         // SignEdit.cs:67
         ("Plugin", "ResetSignEdit", 'm', 1),       // SignEdit.cs:62
         ("Plugin", "signsWindow", 'f', 0),         // CharacterSigns.cs:10
+        ("Plugin", "pointMode", 'f', 0),           // SocialSigns.cs:100 (0.1.1700)
+        ("Plugin", "pointSpot", 'f', 0),           // SocialSigns.cs:101 (Vector3?)
+        ("Plugin", "pickPoint", 'f', 0),           // SocialSigns.cs:102
+        ("Plugin", "PointAim", 'm', 0),            // SocialSigns.cs:103
         ("Plugin", "CollectPairRows", 'm', 1),     // AutoPair.cs:252 (0.1.1660, replaced AutoRows)
         ("Plugin", "visiblePairs", 'f', 0),        // AutoPair.cs:244 (List<PairRow>, a private record struct)
         ("Plugin", "configuredPairs", 'f', 0),
@@ -539,6 +580,9 @@ public sealed partial class ReflectionSlappy : ISlappy
         ("AutoPairPref", "UndressOk", 'f', 0),
         ("AutoPairPref", "DpsOk", 'f', 0),
         ("AutoPairPref", "TouchOk", 'f', 0),
+        ("Settings", "PairEmotes", 'f', 0),        // Plugin.cs:44 (0.1.1700, EmotePolicy)
+        ("SyncPair", "PairEmotes", 'f', 0),        // Sync.cs:49 (EmotePolicy?, null is the default)
+        ("AutoPairPref", "PairEmotes", 'f', 0),    // Sync.cs:21
         ("Plugin", "alignDrawerOpen", 'f', 0),
         ("Plugin", "myDps", 'f', 0),
         ("MyDps", "Target", 'f', 0),
@@ -578,6 +622,59 @@ public sealed partial class ReflectionSlappy : ISlappy
         ("ActorOne", "Drawn", 'f', 0),
         ("ActorLook", "FromYou", 'f', 0),
         ("ActorLook", "Stage", 'f', 0),
+        ("Plugin", "phoneCam", 'f', 0),   // Phone.cs:29
+        ("Plugin", "SelfieDistance", 'p', 0),   // SelfieStick.cs:32 (0.1.1700)
+        ("Plugin", "SelfieStickLeast", 'f', 0),   // SelfieStick.cs:18 (const)
+        ("Plugin", "SelfieStickMost", 'f', 0),
+        ("Plugin", "selfieStickDirty", 'f', 0),
+        ("Plugin", "phoneFovNow", 'f', 0),   // Phone.cs:149
+        ("Plugin", "PhoneFovLow", 'p', 0),
+        ("Plugin", "PhoneFovHigh", 'p', 0),
+        ("Plugin", "PhoneZoomFov", 'm', 1),   // PhoneToolbar.cs
+        ("Plugin", "PhoneZoomLeast", 'f', 0),   // PhoneToolbar.cs (const)
+        ("Plugin", "PhoneZoomMost", 'f', 0),
+        ("Plugin", "phoneLightFailed", 'f', 0),   // PhoneLight.cs:19
+        ("Plugin", "PhoneAngles", 'm', 0),   // PhoneFraming.cs
+        ("Plugin", "phoneFrameRequest", 'f', 0),   // PhoneFraming.cs:8 (Vector2?)
+        ("Plugin", "phoneFramePan", 'f', 0),
+        ("Plugin", "phoneLockDistance", 'f', 0),
+        ("Plugin", "ResetPhoneFraming", 'm', 0),
+        ("Plugin", "SelfieMostLeft", 'p', 0),   // Phone.cs:405
+        ("Plugin", "SelfieMostRight", 'p', 0),
+        ("Plugin", "SelfieMostUp", 'p', 0),
+        ("Plugin", "SelfieMostDown", 'p', 0),
+        ("Settings", "PhoneStickLength", 'f', 0),
+        ("Settings", "PhoneFovStart", 'f', 0),
+        ("Settings", "PhoneRightHand", 'f', 0),
+        ("Plugin", "duoState", 'f', 0),   // PairEmotes.cs:27 (0.1.1700)
+        ("Plugin", "DuoNames", 'f', 0),
+        ("Plugin", "DevOnlyDuo", 'm', 1),   // CharacterSigns.cs:33 (static)
+        ("Plugin", "IsDev", 'm', 0),   // DevWindow.cs:43
+        ("Plugin", "duoPeer", 'f', 0),
+        ("Plugin", "duoActor", 'f', 0),
+        ("Plugin", "rpsChoice", 'f', 0),
+        ("Plugin", "duoNote", 'f', 0),
+        ("Plugin", "PickPlay", 'm', 0),
+        ("Plugin", "NearDuo", 'm', 1),
+        ("Plugin", "DuoOffer", 'm', 0),
+        ("Plugin", "PreviewProblem", 'm', 2),
+        ("Plugin", "StartPreview", 'm', 2),
+        ("Plugin", "SameDuo", 'm', 3),
+        ("Plugin", "DuoElapsed", 'm', 2),
+        ("Plugin", "Outcome", 'm', 2),
+        ("Plugin", "WonThumbWar", 'm', 1),
+        ("Plugin", "ThumbPinAt", 'f', 0),   // const
+        ("Plugin", "FightActive", 'p', 0),   // Fight.cs:107
+        ("Plugin", "actorsShown", 'f', 0),   // Actors.cs:78
+        ("Plugin", "ActorOfMine", 'm', 1),   // Actors.cs:97
+        ("DuoState", "Peer", 'p', 0),
+        ("DuoState", "Kind", 'p', 0),
+        ("DuoState", "Stage", 'p', 0),
+        ("DuoState", "Play", 'p', 0),
+        ("DuoState", "Preview", 'p', 0),
+        ("ActorPreview", "Actor", 'p', 0),
+        ("ActorPreview", "Reply", 'p', 0),
+        ("RemotePlayer", "Duo", 'f', 0),   // RemoteHands.cs:188
     };
 
     /// <summary>only some slappy versions have these, so missing them is fine</summary>
@@ -595,11 +692,17 @@ public sealed partial class ReflectionSlappy : ISlappy
         "RemoteToySide.To", "Plugin.ToySideOf", "Plugin.RemoteToyEndFor", "Plugin.RemoteToyAccepted", "Plugin.MyIdent", "Plugin.testClone", "Plugin.tailDrag",
         "TailDragOne.Real", "TailDragOne.Name", "TailDragOne.Pair", "TailDragOne.WasOn", "Plugin.TailDragStop", "Plugin.kissTimedEnd", "Plugin.CarryKindOk",
         "PairAudioSettings.Overrides", "PairAudioSettings.AutoNames", "PairPermissionsWindow.target", "PairTarget.Uid", "PairTarget.Ident", "PairTarget.Direct",
-        "Settings.IdleFace", "Plugin.IdleLooks", "IdleLook.Style", "IdleLook.Icon", "IdleLook.Lips", "ExprStyle.Name", "Plugin.GestureNames", "Plugin.characterSign",
+        "Settings.IdleFace", "Settings.IdleFaceMouth", "Settings.IdleFaceCombine", "Settings.IdleFaceFavorites", "Plugin.WearIdleFace", "Plugin.TongueStyleOn",
+        "IdleFacePreset.Name", "IdleFacePreset.Face", "IdleFacePreset.Mouth", "IdleFacePreset.Combine", "IdleFacePreset.Linked", "IdleFacePreset.Strength",
+        "IdleFacePreset.MouthStrength", "IdleFacePreset.CheekStrength", "IdleFacePreset.Tongue", "IdleFacePreset.TongueLift", "IdleFacePreset.TongueSide", "IdleFacePreset.Drool",
+        "Settings.PreserveEmotion", "Settings.PreserveSign", "Plugin.IdleLooks", "IdleLook.Style", "IdleLook.Icon", "IdleLook.Lips", "ExprStyle.Name", "Plugin.GestureNames", "Plugin.characterSign",
         "SignChoice.Kind", "SignChoice.Sides", "SignChoice.Animate", "SignChoice.Height", "SignChoice.Width", "SignChoice.Reach", "SignChoice.Tilt",
-        "SignChoice.Face", "SignChoice.Tongue", "Plugin.signEditOn", "Plugin.SignAllowed", "Plugin.HasSignEdit", "Plugin.ResetSignEdit", "Plugin.signsWindow",
+        "SignChoice.Face", "SignChoice.Tongue", "Plugin.signEditOn", "Plugin.SignAllowed", "Plugin.SignShown", "Plugin.HasSignEdit", "Plugin.ResetSignEdit", "Plugin.signsWindow",
+        "Plugin.pointMode", "Plugin.pointSpot", "Plugin.pickPoint", "Plugin.PointAim", "Settings.PairEmotes", "SyncPair.PairEmotes", "AutoPairPref.PairEmotes",
         "Plugin.moanNow", "Plugin.notesMoving", "Plugin.cumGroup", "Plugin.MoanFamilies", "Plugin.MoanTakes", "Plugin.MyMoanVoice", "Plugin.HeadWorld",
         "Plugin.PlaySound", "Plugin.HeardWithin",
+        "Plugin.toyInHand", "Plugin.HoldToy", "Plugin.ToyColor", "Plugin.ToyAccent", "Plugin.SetToyColor", "Plugin.ToyWidth", "Plugin.ToyLength", "Plugin.SetToyScale",
+        "Plugin.ToyMotionOn", "Plugin.ToggleToyMotion", "Plugin.phoneTextOn", "Plugin.phoneTextTyping", "Plugin.TypePhoneText", "Plugin.crowdOpen", "Plugin.TakePhonePhoto",
         "Plugin.DpsPoseAddHand", "Plugin.DpsPoseAddRim", "Plugin.dpsPoseKinds", "Plugin.sceneCarries", "SceneCarry.Carrier", "SceneCarry.One",
         "SceneCarry.Nudge", "SceneCarry.Turn", "Plugin.SceneCarryAdd", "Plugin.SceneCarryRemove", "Plugin.GposeHandHold", "Plugin.GposeHandHolds",
         "Plugin.SceneHoldPick", "Plugin.SceneHoldPickSet", "Plugin.GposeLeashAdd", "Plugin.GposeLeashRemove",
@@ -631,6 +734,16 @@ public sealed partial class ReflectionSlappy : ISlappy
         "Plugin.ActorMilkFlowing", "Plugin.ActorMilkStart", "Plugin.CumAimBegin", "Plugin.HeartClimax", "Plugin.HeartButton",
         "Plugin.gposeMineBefore", "Settings.ClimaxUi", "Settings.HeartScale", "Settings.HeartOpacity", "Settings.HeartAt",
         "Settings.HeartHideWithUi", "Settings.LactateOnClimax", "Settings.DpsSpeed",
+        "Plugin.phoneCam", "Plugin.SelfieDistance", "Plugin.SelfieStickLeast", "Plugin.SelfieStickMost", "Plugin.selfieStickDirty",
+        "Plugin.phoneFovNow", "Plugin.PhoneFovLow", "Plugin.PhoneFovHigh", "Plugin.PhoneZoomFov", "Plugin.PhoneZoomLeast",
+        "Plugin.PhoneZoomMost", "Plugin.phoneLightFailed", "Plugin.PhoneAngles", "Plugin.phoneFrameRequest", "Plugin.phoneFramePan",
+        "Plugin.phoneLockDistance", "Plugin.ResetPhoneFraming", "Plugin.SelfieMostLeft", "Plugin.SelfieMostRight", "Plugin.SelfieMostUp",
+        "Plugin.SelfieMostDown", "Settings.PhoneStickLength", "Settings.PhoneFovStart", "Settings.PhoneRightHand",
+        "Plugin.duoState", "Plugin.DuoNames", "Plugin.DevOnlyDuo", "Plugin.IsDev", "Plugin.duoPeer", "Plugin.duoActor",
+        "Plugin.rpsChoice", "Plugin.duoNote", "Plugin.PickPlay", "Plugin.NearDuo", "Plugin.DuoOffer", "Plugin.PreviewProblem",
+        "Plugin.StartPreview", "Plugin.SameDuo", "Plugin.DuoElapsed", "Plugin.Outcome", "Plugin.WonThumbWar", "Plugin.ThumbPinAt",
+        "Plugin.FightActive", "Plugin.actorsShown", "Plugin.ActorOfMine", "DuoState.Peer", "DuoState.Kind", "DuoState.Stage",
+        "DuoState.Play", "DuoState.Preview", "ActorPreview.Actor", "ActorPreview.Reply", "RemotePlayer.Duo",
     };
 
     private readonly SlappyBridge bridge;
@@ -680,6 +793,7 @@ public sealed partial class ReflectionSlappy : ISlappy
             clonesLeash = false;
             faceStyleIds = null;
             idleFaces = null;
+            beforeSaved = null;
         }
     }
 
@@ -696,7 +810,7 @@ public sealed partial class ReflectionSlappy : ISlappy
         {
             "Plugin" => pluginType,
             "ZoneDef" or "Settings" or "DpsPreset" or "HolePreset" or "DpsHole" or "CarryData" or "SyncPair" or "PairAudioSettings" or "ToyLink" or "AutoPairPref"
-                or "CageSetup" or "ToyRoute" => pluginType.Assembly.GetType("GrabbySlappy." + owner),
+                or "CageSetup" or "ToyRoute" or "IdleFacePreset" => pluginType.Assembly.GetType("GrabbySlappy." + owner),
             _ => pluginType.GetNestedType(owner, All),
         };
     }

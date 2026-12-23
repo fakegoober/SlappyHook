@@ -7,7 +7,7 @@ using static SlappyHook.Ui.Gui;
 
 namespace SlappyHook.Windows;
 
-/// <summary>hug, fight and phone: what it does, a button for it, and its keys and command</summary>
+/// <summary>hug and fight: what it does, a button for it, and its keys and command</summary>
 public sealed class ActionWindow : SmallWindow
 {
     private readonly SlappyAction action;

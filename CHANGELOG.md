@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.1.0
+- New Phone and Toys windows, pair emotes and Point aim in Signs
+- Face window: mix two faces, saved faces and keep expression
+- Works with Slappy 0.1.1775, Stop All respects keep settings
+
 ## 0.6.0.0
 - Face and Signs windows, each with a Stop button
 - Stop All also lowers the hands and takes the face off

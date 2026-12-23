@@ -54,7 +54,7 @@ public sealed partial class ReflectionSlappy
     {
         if (o == null) return DefaultChoices;
         bool F(string f) => Field(o, owner + "." + f) is true;
-        return new PairChoices(F("HandsOk"), F("LeashOk"), F("CarryOk"), F("KissOk"), F("UndressOk"), F("DpsOk"), F("TouchOk"));
+        return new PairChoices(F("HandsOk"), F("LeashOk"), F("CarryOk"), F("KissOk"), F("UndressOk"), F("DpsOk"), F("TouchOk"), EmotesOf(o, owner));
     }
 
     public PairChoices DefaultChoices
@@ -148,6 +148,7 @@ public sealed partial class ReflectionSlappy
     {
         var values = new[] { c.Hands, c.Leash, c.Carry, c.Kiss, c.Undress, c.Dps, c.Touch };
         for (var i = 0; i < ChoiceFields.Length; i++) SetField(o, owner + "." + ChoiceFields[i], values[i]);
+        SetEmotes(o, owner, c.Emotes);
     }
 
     public void SetPairPaused(string uid, bool paused)

@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using System.Numerics;
 using Dalamud.Interface;
 
 namespace SlappyHook.Slappy;
@@ -34,6 +35,9 @@ public sealed partial class ReflectionSlappy
     public string[] SignNames => Get("Plugin.GestureNames") as string[] ?? Array.Empty<string>();
 
     private Type? GestureType => OwnerType("Gesture");
+
+    public bool SignShown(int kind) =>
+        !Has("Plugin.SignShown") || GestureType is not { } g || Call("Plugin.SignShown", Enum.ToObject(g, kind)) is not false;
 
     public SignPose? Sign()
     {
@@ -69,4 +73,26 @@ public sealed partial class ReflectionSlappy
     {
         if (GestureType is { } g) Call("Plugin.ResetSignEdit", Enum.ToObject(g, kind));
     }
+
+    public bool HasPointAim => Has("Plugin.pointMode") && Has("Plugin.pointSpot") && Has("Plugin.pickPoint") && Has("Plugin.PointAim");
+
+    public int PointMode => Get<int>("Plugin.pointMode");
+
+    public void SetPointMode(int mode)
+    {
+        Set("Plugin.pointMode", mode);
+        SetPointPicking(false);
+    }
+
+    public bool PointPicking => Get<bool>("Plugin.pickPoint");
+
+    public void SetPointPicking(bool on) => Set("Plugin.pickPoint", on);
+
+    public void PointAt(Vector3 spot)
+    {
+        Set("Plugin.pointSpot", spot);
+        SetPointMode(2);
+    }
+
+    public bool PointAimed => Call("Plugin.PointAim") != null;
 }

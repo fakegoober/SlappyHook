@@ -41,6 +41,7 @@ public sealed partial class Plugin : IDalamudPlugin
     private const string SlappyStatsId = "###GrabbySlappyStats";
     private const string SlappyCagesId = "###GrabbySlappyCages";
     private const string SlappyRemoteId = "###GrabbySlappyRemoteToy";
+    private const string SlappyToyboxId = "###GrabbySlappyToybox";
     private const string SlappyPairId = "###SlappyPairPermissions";
 
     public Configuration Configuration { get; }
@@ -62,7 +63,9 @@ public sealed partial class Plugin : IDalamudPlugin
     private readonly IdleFaceWindow faceWindow;
     private readonly SignsWindow signsWindow;
     private readonly RemoteToyWindow remoteWindow;
-    private readonly ActionWindow hugWindow, fightWindow, phoneWindow;
+    private readonly ToyboxWindow toyboxWindow;
+    private readonly ActionWindow hugWindow, fightWindow;
+    private readonly PhoneWindow phoneWindow;
     private readonly AdultLock adultLock;
     private bool kissWas;
     public WindowCatcher Catcher { get; }
@@ -111,10 +114,11 @@ public sealed partial class Plugin : IDalamudPlugin
         faceWindow = new IdleFaceWindow(Slappy);
         signsWindow = new SignsWindow(Slappy, OpenSlappySignsWindow);
         remoteWindow = new RemoteToyWindow(Slappy);
+        toyboxWindow = new ToyboxWindow(Slappy);
         adultLock = new AdultLock(Slappy, Configuration);
         hugWindow = new ActionWindow(Slappy, SlappyAction.Hug, () => Ui.Words.HugAbout, new Ui.KeyBlock.KeyLine[] { new(16, Ui.Words.KeyWord) }, "/slappy hug");
         fightWindow = new ActionWindow(Slappy, SlappyAction.Fight, () => Ui.Words.FightAbout, System.Array.Empty<Ui.KeyBlock.KeyLine>(), "/slappy fight");
-        phoneWindow = new ActionWindow(Slappy, SlappyAction.Phone, () => Ui.Words.PhoneAbout, new Ui.KeyBlock.KeyLine[] { new(18, Ui.Words.SelfieAim) }, "/slappy phone");
+        phoneWindow = new PhoneWindow(Slappy);
         dpsWindow.Dangle = dangleWindow;
         SyncMemory = new SyncMemory(Slappy, Configuration,
             () => Objects.LocalPlayer is { } me ? $"{me.Name.TextValue}@{me.HomeWorld.RowId}" : null);
@@ -135,6 +139,7 @@ public sealed partial class Plugin : IDalamudPlugin
         };
         mainWindow.DpsOpen = () => dpsWindow.IsOpen;
         mainWindow.OpenRemote = keys => { Beside(remoteWindow); remoteWindow.Open(keys); };
+        mainWindow.OpenToybox = () => { Beside(toyboxWindow); toyboxWindow.IsOpen = !toyboxWindow.IsOpen; };
         mainWindow.DpsButtonsElsewhere = () => dpsWindow.ShowsButtons;
         mainWindow.ToggleDps = () =>
         {
@@ -158,9 +163,11 @@ public sealed partial class Plugin : IDalamudPlugin
         };
         leashWindow.Covered = (at, size) => places.Covered(leashWindow, at, size);
         balloonWindow.Covered = (at, size) => places.Covered(balloonWindow, at, size);
+        phoneWindow.Covered = (at, size) => places.Covered(phoneWindow, at, size);
+        toyboxWindow.Covered = (at, size) => places.Covered(toyboxWindow, at, size);
         // ids match by ending, so longer ones first
         Catcher = new WindowCatcher(Bridge,
-            (SlappyDpsId, () => DpsAsked(null)), (SlappyHolesId, () => DpsAsked("holecfg")), (SlappyCagesId, () => DpsAsked("cages")), (SlappyRemoteId, () => AdultAsked(remoteWindow)), (SlappyPairId, PairWindowAsked), (SlappyGposeId, GposeAsked),
+            (SlappyDpsId, () => DpsAsked(null)), (SlappyHolesId, () => DpsAsked("holecfg")), (SlappyCagesId, () => DpsAsked("cages")), (SlappyRemoteId, () => AdultAsked(remoteWindow)), (SlappyToyboxId, () => AdultAsked(toyboxWindow)), (SlappyPairId, PairWindowAsked), (SlappyGposeId, GposeAsked),
             (SlappyLeashesId, () => AdultAsked(leashWindow)), (SlappyBalloonsId, () => Live(balloonWindow)), (SlappyLeashPickId, () => AdultAsked(leashWindow)),
             // /slappy intro asks for our tutorial again
             (SlappyIntroId, () => { tutorial.Reset(); return mainWindow; }),
@@ -185,6 +192,7 @@ public sealed partial class Plugin : IDalamudPlugin
         windowSystem.AddWindow(faceWindow);
         windowSystem.AddWindow(signsWindow);
         windowSystem.AddWindow(remoteWindow);
+        windowSystem.AddWindow(toyboxWindow);
         // esc cancels picking and key setting, and the game uses it too
         foreach (var w in windowSystem.Windows) w.RespectCloseHotkey = false;
 #if SELFTEST
@@ -196,7 +204,7 @@ public sealed partial class Plugin : IDalamudPlugin
             {
                 CatchNow = () => Catcher.Tick(),
                 Dps = dpsWindow,
-                ActionWindows = new SmallWindow[] { kissWindow, hugWindow, fightWindow, phoneWindow, balloonWindow, remoteWindow, faceWindow, signsWindow },
+                ActionWindows = new SmallWindow[] { kissWindow, hugWindow, fightWindow, phoneWindow, balloonWindow, remoteWindow, faceWindow, signsWindow, toyboxWindow },
                 Remote = remoteWindow,
                 Balloon = balloonWindow,
                 Status = statusWindow,
@@ -290,8 +298,37 @@ public sealed partial class Plugin : IDalamudPlugin
 
     private void OpenSettings() => mainWindow.ShowSettings("general");
 
+#if DEBUG
+    /// <summary>for ui-sweep: "debug pages" writes every page and its window to the log, "debug page name" opens one, "debug page none" closes them</summary>
+    private bool DebugPage(string args)
+    {
+        var shown = mainWindow.Settings.Pages.Where(p => !p.Adult || AdultGuard.Allowed).ToList();
+        if (args == "debug pages")
+        {
+            var pages = new Dictionary<string, string> { ["Slappy"] = "SlappyHookMain" };
+            foreach (var p in shown) pages[p.Name] = "SlappyHookMain";
+            // not the dps window: it saves its height when it's resized
+            Log.Information("ui-pages " + System.Text.Json.JsonSerializer.Serialize(pages));
+            return true;
+        }
+        if (!args.StartsWith("debug page ", System.StringComparison.Ordinal)) return false;
+        var name = args["debug page ".Length..];
+        if (name == "none") mainWindow.IsOpen = false;
+        else if (name == "Slappy")
+        {
+            mainWindow.SelectTab(0);
+            mainWindow.IsOpen = true;
+        }
+        else if (shown.Find(p => p.Name == name) is { } page) mainWindow.ShowSettings(page.Id);
+        return true;
+    }
+#endif
+
     private void OnCommand(string command, string args)
     {
+#if DEBUG
+        if (DebugPage(args.Trim())) return;
+#endif
         if (args.Trim().Equals("debug", System.StringComparison.OrdinalIgnoreCase))
         {
             Configuration.DebugMode = !Configuration.DebugMode;

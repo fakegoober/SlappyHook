@@ -16,6 +16,15 @@ public static partial class Words
     public const string PageDps = "DPS";
     public const string PageHelp = "Help";
     public const string GroupSlappy = "Slappy";
+    public const string GrabWithHands = "Grab with hands";
+    public const string ShowHandPreview = "Show hand preview";
+    public const string ShowHandPreviewTip = "Show hand outlines while aiming a grab or slap.";
+    public const string GroupPreview = "Preview";
+    public const string PreviewColour = "Preview colour";
+    public const string PreviewFarColour = "Out of reach colour";
+    public const string PreviewFarColourTip = "The preview pulses in this colour.";
+    public const string PreviewGpu = "Draw preview on GPU";
+    public const string PreviewGpuTip = "Draws the hand in the game world instead of as an overlay. Experimental, it may not show properly until you grab or slap once.";
     public const string GroupGrab = "Grab";
     public const string GroupWalking = "Walking";
     public const string GroupWhileUndressing = "While undressing";
@@ -76,8 +85,6 @@ public static partial class Words
     public const string ChatMessages = "Slappy chat messages";
     public const string ChatMessagesTip = "The lines Slappy puts in chat: what a command did, who is asking. The list of commands always shows.";
     public const string InfoBar = "Show in server info bar";
-    public const string PhoneWarning = "Show phone warning";
-    public const string PhoneWarningTip = "The note that the phone isn't finished yet, when you take it out.";
 
     public const string SyncWithPlayers = "Sync with other players";
     public const string SyncWithPlayersTip = "Sync with other Slappy players: they see what you do with them, and you see theirs.\nOff: only you see it.";
@@ -115,6 +122,7 @@ public static partial class Words
         ("Undress", "Undress", "With a hand on you, their undress key takes that piece off. /slappy redress puts it back."),
         ("DPS", "Dps", "Starting a DPS with you. Also a pair's toy remote on your toys."),
         ("Touch", "Touch", "Their grabs and slaps on you. There is no prompt for this: on or off."),
+        (EmotesRow, EmotesKind, EmotesTip),
     };
 
     public const string WhenKeysWork = "When keys work";
@@ -142,7 +150,6 @@ public static partial class Words
     public const string SelfieAim = "Aim";
     public const string HugAbout = "Your arms round your target. Click again, or press the key, to let go.";
     public static string FightAbout => SlappyClonesFight ? "Starts a fight with your target. A pair gets an invite first." : "Invites your target to a fight. Only your pairs can join.";
-    public const string PhoneAbout = "Your phone out for selfies. Hold the Aim key to turn only the phone's view.";
     public static string CopyCommand(string command) => "Copy " + command;
     public const string CopyCommandTip = "Copies the command, for a macro or the hotbar.";
     public const string NoKeyMacro = "No key for this. Use the command in a macro.";
@@ -206,7 +213,7 @@ public static partial class Words
     public const string ResetNotesTip = "Both notes back to the top middle of the screen.";
 
     /// <summary>keys that are 18+, not shown with 18+ off</summary>
-    public static bool AdultKey(int which) => which is 7 or 14 or 17 or (>= 19 and <= 22);
+    public static bool AdultKey(int which) => which is 7 or 14 or 17 or (>= 19 and <= 22) or 24;
 
     public static bool AdultConsent(string kind) => kind is "Leash" or "Dps" or "Undress";
 
@@ -238,6 +245,7 @@ public static partial class Words
         ("DPS", 20, "Cum", "CumKey", true, null, null, "Just you."),
         ("DPS", 21, "Aimed cum", "CumAimKey", true, null, null, "Then click where it lands."),
         ("DPS", 22, "Milk", "MilkKey", true, null, null, "Hold it with a hand on a breast, yours or someone's: it is squeezed and milked."),
+        ("DPS", 24, "Toy motion", "ToyMotionKey", true, null, null, "The toy in your hand goes in and out of the nearest spot."),
         ("Other", 18, "Aim the selfie", "PhoneAimKey", true, null, null, "Hold it and turn the camera: the phone stays and only its view turns. A tap: back on your face."),
         ("Other", 17, "Stop all toys", "ToysStopKey", true, null, null, "Every toy stops and toys turn off. Works on any job, layout or weapon, but not while typing."),
     };
@@ -322,7 +330,11 @@ public static partial class Words
         ("Depth", "Depth", "In a DPS, stronger the deeper it is, all the while. Not the mouth."),
         ("Slaps", "Slaps", "A buzz on each slap."),
         ("Remote", "Remote", "A pair's toy remote on your worn toys. Your real toys buzz along."),
+        ("Wand", "Wand", "The wand from the Toys window, while it's on you or yours is on someone."),
     };
+    public const string DepthAlso = "Depth from";
+    public const string DepthAlsoTip = "Strokes that count as depth, besides a penis.";
+    public static readonly (string Label, string Field)[] DepthFrom = { ("Mouth", "ToysDepthMouth"), ("Breasts", "ToysDepthTits"), ("Hands", "ToysDepthHands") };
     /// <summary>rows that are only ever done to you, no By me</summary>
     public static bool ToyTakenOnly(string key) => key == "Remote";
 

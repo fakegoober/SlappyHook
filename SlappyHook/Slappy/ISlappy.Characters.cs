@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Numerics;
 using Dalamud.Interface;
 
 namespace SlappyHook.Slappy;
@@ -16,6 +17,8 @@ public partial interface ISlappy
     IReadOnlyList<IdleFaceLook> IdleFaces();
 
     bool HasSigns { get; }
+    /// <summary>false for signs slappy hasn't finished and only shows its developer</summary>
+    bool SignShown(int kind);
     /// <summary>by id, empty for ones slappy retired</summary>
     string[] SignNames { get; }
     SignPose? Sign();
@@ -26,6 +29,18 @@ public partial interface ISlappy
     void ResetSignEdit(int kind);
     /// <summary>hands down and the sign's position reset</summary>
     void LowerSign();
+    /// <summary>the Point sign can be aimed (0.1.1700)</summary>
+    bool HasPointAim { get; }
+    /// <summary>0 ahead, 1 your target, 2 the picked spot</summary>
+    int PointMode { get; }
+    /// <summary>also ends the picking</summary>
+    void SetPointMode(int mode);
+    /// <summary>waiting for a click on the ground. slappy's own window shares it</summary>
+    bool PointPicking { get; }
+    void SetPointPicking(bool on);
+    void PointAt(Vector3 spot);
+    /// <summary>there's something to point at right now</summary>
+    bool PointAimed { get; }
     /// <summary>no idle face, its settings back to default</summary>
     void StopIdleFace();
 }

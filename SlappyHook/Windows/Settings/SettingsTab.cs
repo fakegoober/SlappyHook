@@ -164,7 +164,6 @@ public sealed partial class SettingsTab
                     GetBool = s => s.GetSetting("ChatMuted", true) is false, SetBool = (s, on) => s.SetChatMuted(!on),
                 },
                 new Ctrl { Kind = CtrlKind.Check, Label = Words.InfoBar, Field = "ServerInfoBar", Words = new[] { "DTR", "Server info bar" } },
-                new Ctrl { Kind = CtrlKind.Check, Label = Words.PhoneWarning, Field = "PhoneNoticeOff", Invert = true, Tip = Words.PhoneWarningTip, Words = new[] { "Phone" } },
             }, NeedsSlappyOn: false),
 
             new Page("sync", "Sync", Words.GroupConnection, new[]
@@ -196,7 +195,7 @@ public sealed partial class SettingsTab
                     SetChoice = (s, i) => s.SetSetting("ConsentSound", i, true),
                     When = s => s.HasSetting("ConsentSound") ? null : Words.MissingSetting,
                 },
-                Custom("Consent", ConsentBody, MeasureConsent, Words.ConsentRows.Select(r => r.Label).Concat(new[] { Words.Allow, Words.Ask, Words.Deny, "Whitelist" }).ToArray()),
+                Custom("Consent", ConsentBody, MeasureConsent, Words.ConsentRows.Select(r => r.Label).Concat(new[] { Words.Allow, Words.Ask, Words.Deny, "Whitelist", "Pair Emotes" }).ToArray()),
             }),
 
             new Page("keys", "Keybinds", Words.GroupGameplay, new[]
@@ -212,6 +211,19 @@ public sealed partial class SettingsTab
                 new Ctrl { Kind = CtrlKind.Check, Label = Words.WalkOver, Field = "GrabApproach", Tip = Words.WalkOverTip, Words = new[] { "Approach" } },
                 new Ctrl { Kind = CtrlKind.Check, Label = Words.TurnToward, Field = "GrabTwist", Words = new[] { "Twist" } },
                 new Ctrl { Kind = CtrlKind.Check, Label = Words.GrabHair, Field = "HairOff", Invert = true, Tip = Words.GrabHairTip, Words = new[] { "Hair" } },
+                new Ctrl { Kind = CtrlKind.Group, Label = Words.GroupPreview },
+                new Ctrl
+                {
+                    Flat = true, Kind = CtrlKind.Check, Label = Words.ShowHandPreview, Field = "ShowHandPreview", Tip = Words.ShowHandPreviewTip,
+                    Words = new[] { "Ghost", "Hover", "Grab", "Slap" }, EnabledBy = "UseHands", EnabledByLabel = Words.GrabWithHands,
+                },
+                new Ctrl
+                {
+                    Flat = true, Kind = CtrlKind.Check, Label = Words.PreviewGpu, Field = "HandPreviewGpu", Tip = Words.PreviewGpuTip,
+                    Words = new[] { "Ghost", "Graphics card", "Renderer", "Hand preview" }, EnabledBy = "ShowHandPreview", EnabledByLabel = Words.ShowHandPreview,
+                },
+                new Ctrl { Flat = true, Kind = CtrlKind.Colour, Label = Words.PreviewColour, Field = "HandPreviewColor", Words = new[] { "Hand preview", "Color", "Ghost", "Blue" }, EnabledBy = "ShowHandPreview", EnabledByLabel = Words.ShowHandPreview },
+                new Ctrl { Flat = true, Kind = CtrlKind.Colour, Label = Words.PreviewFarColour, Field = "HandPreviewFarColor", Tip = Words.PreviewFarColourTip, Words = new[] { "Hand preview", "Color", "Ghost", "Red" }, EnabledBy = "ShowHandPreview", EnabledByLabel = Words.ShowHandPreview },
                 new Ctrl { Kind = CtrlKind.Group, Label = Words.Kiss },
                 new Ctrl { Kind = CtrlKind.Choice, Label = Words.KissSound, Field = "KissSounds", Choices = Words.KissSounds, Words = new[] { "Sound" } },
                 new Ctrl
@@ -1061,6 +1073,17 @@ public sealed partial class SettingsTab
                 if (Bar("##strength", "", ref strength, 0, 100, "%.0f%%", width - strengthX)) Write($"Toys{key}Strength", Math.Clamp(strength, 0, 100) / 100f);
             }
             Tip(missing ? Words.MissingSetting : !taken && !given ? Words.TurnOnFirst(Words.ToMe) : tip);
+            if (key != "Depth" || !slappy.HasSetting(Words.DepthFrom[0].Field)) continue;
+            ImGui.SetCursorPosX(x0);
+            LabelCell(Words.DepthAlso, Words.DepthAlsoTip);
+            foreach (var (from, field) in Words.DepthFrom)
+            {
+                // one under the other: side by side they don't fit
+                ImGui.SameLine(x0 + Col);
+                var counts = B(field);
+                if (Check(from, ref counts)) Write(field, counts);
+                if (field != Words.DepthFrom[^1].Field) ImGui.Dummy(Vector2.Zero);
+            }
         }
         ImGui.Dummy(new Vector2(1, Gap));
         ImGui.PushTextWrapPos(x0 + width);
@@ -1130,6 +1153,8 @@ public sealed partial class SettingsTab
         Fit.Check(Words.Strength, width - strengthX);
         Fit.Check("100%", width - strengthX - FramePadX * 2);
         foreach (var (label, _, _) in Words.ToyRows) Fit.Check(label, Col - Gap);
+        Fit.Check(Words.DepthAlso, Col - Gap);
+        foreach (var (from, _) in Words.DepthFrom) Fit.Check(from, width - Col - SettingsDrawer.BoxWidth);
         Fit.CheckWrapped(Words.ToysNote, width, 2);
         Fit.CheckWidth("address + Default", 120 * S + Gap + ButtonWidth(null, Words.Default), width);
     }

@@ -224,7 +224,7 @@ public sealed class SettingsDrawer
     /// <summary>settings that need another one move in under it</summary>
     public bool IndentDependants { get; set; }
 
-    private bool Indented(Ctrl c) => IndentDependants && c.EnabledBy != null;
+    private bool Indented(Ctrl c) => IndentDependants && c.EnabledBy != null && !c.Flat;
 
     public void Draw(IReadOnlyList<Ctrl> source, float width, Func<Ctrl, bool>? isNew = null)
     {
@@ -272,6 +272,13 @@ public sealed class SettingsDrawer
                 i--;
                 Choices(run, w, isNew);
             }
+            else if (c.Kind == CtrlKind.Colour && i + 1 < list.Count && list[i + 1].Kind == CtrlKind.Colour && Indented(list[i + 1]) == ind)
+            {
+                var run = new List<Ctrl>();
+                for (; i < list.Count && list[i].Kind == CtrlKind.Colour && Indented(list[i]) == ind; i++) run.Add(list[i]);
+                i--;
+                Swatches(run, w, isNew);
+            }
             else
             {
                 using var id = ImRaii.PushId(c.Key + "#" + c.Kind);
@@ -314,6 +321,31 @@ public sealed class SettingsDrawer
             using var disabled = ImRaii.Disabled(why != null);
             ImGui.SetNextItemWidth(half - labelCol);
             Choice(c, half - labelCol, tip);
+        }
+    }
+
+    /// <summary>colours side by side like the checkboxes, the name after the swatch</summary>
+    private void Swatches(List<Ctrl> run, float width, Func<Ctrl, bool>? isNew)
+    {
+        var x0 = ImGui.GetCursorPosX();
+        var half = (width - Gap * 4) / 2;
+        var two = run.All(c => BoxWidth + Fit.Width(c.Label) + Gap * 3 <= half);
+        for (var k = 0; k < run.Count; k++)
+        {
+            var c = run[k];
+            using var id = ImRaii.PushId(c.Key + "#" + c.Kind);
+            if (two && k % 2 == 1) ImGui.SameLine(x0 + half + Gap * 4);
+            else ImGui.SetCursorPosX(x0);
+            var why = Why(c);
+            var tip = Tip(c, why, isNew);
+            using var disabled = ImRaii.Disabled(why != null);
+            Colour(c, tip);
+            ImGui.SameLine(0, ImGui.GetStyle().ItemInnerSpacing.X);
+            Fit.Check(c.Label, (two ? half : width) - BoxWidth);
+            ImGui.AlignTextToFramePadding();
+            if (why != null) Gui.TxtDim(c.Label);
+            else Gui.Txt(c.Label);
+            Gui.Tip(tip);
         }
     }
 
@@ -730,14 +762,29 @@ public sealed class SettingsDrawer
         ResetItem(c, null, names);
     }
 
+    /// <summary>a swatch the size of a checkbox. click to pick, right click for the default</summary>
     private void Colour(Ctrl c, string tip)
     {
         var key = P(c.Field!);
         var colour = colourEdits.TryGetValue(key, out var e) ? e : slappy.GetSetting(key, M(c)) as Vector3? ?? Vector3.One;
-        if (ImGui.ColorEdit3("##colour", ref colour, ImGuiColorEditFlags.NoInputs)) colourEdits[key] = colour;
-        Gui.Tip(tip);
+        var def = slappy.DefaultSetting(key) as Vector3?;
+        var side = Gui.BoxSide;
+        var height = MathF.Max(ImGui.GetFrameHeight(), side);
+        var p = ImGui.GetCursorScreenPos();
+        if (ImGui.InvisibleButton("##colour", new Vector2(side, height))) ImGui.OpenPopup("##pick");
+        if (def != null && ImGui.IsItemClicked(ImGuiMouseButton.Right) && !DryRun)
+        {
+            colourEdits.Remove(key);
+            colour = def.Value;
+            Set(c.Field!, colour, M(c));
+        }
+        var box = new Vector2(p.X, p.Y + MathF.Round((height - side) / 2));
+        ImGui.GetWindowDrawList().AddRectFilled(box, box + new Vector2(side), Theme.U32(Theme.Dye(colour)), 4 * S);
+        Gui.Tip(def == null ? tip : tip.Length == 0 ? Words.RightClickReset : tip + "\n" + Words.RightClickReset);
+        using (var popup = ImRaii.Popup("##pick"))
+            if (popup.Success && ImGui.ColorPicker3("##picker", ref colour, ImGuiColorEditFlags.NoSidePreview)) colourEdits[key] = colour;
         // written once you let go, every new colour is a new model
-        if (colourEdits.TryGetValue(key, out var picked) && !ImGui.IsItemActive() && !ImGui.IsPopupOpen("", ImGuiPopupFlags.AnyPopupId))
+        if (colourEdits.TryGetValue(key, out var picked) && !ImGui.IsPopupOpen("##pick"))
         {
             Set(c.Field!, picked, M(c));
             colourEdits.Remove(key);

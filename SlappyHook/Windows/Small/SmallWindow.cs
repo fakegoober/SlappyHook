@@ -500,9 +500,9 @@ public abstract partial class SmallWindow : Window
     /// <summary>for two next to each other</summary>
     protected static float PillsNeed(float trail, params string[] labels) => labels.Max(Fit.Width) * labels.Length + labels.Length * 12 * S + (labels.Length - 1) * Gap + trail;
 
-    /// <summary>with its tooltip and right click reset</summary>
+    /// <summary>with its tooltip and right click reset. log: finer at the low end</summary>
     protected bool BarRow(string id, string label, ref float value, float min, float max, string format, string? tip, bool enabled = true,
-        ResetTo? reset = null, float width = 0)
+        ResetTo? reset = null, float width = 0, bool log = false)
     {
         if (width <= 0)
         {
@@ -510,7 +510,7 @@ public abstract partial class SmallWindow : Window
             width = W;
         }
         bool changed;
-        using (ImRaii.Disabled(!enabled)) changed = Bar(id, label, ref value, min, max, format, width);
+        using (ImRaii.Disabled(!enabled)) changed = Bar(id, label, ref value, min, max, format, width, log);
         Tip(reset != null && enabled ? (tip != null ? tip + "\n" : "") + Words.RightClickReset : tip);
         EditDone = ImGui.IsItemDeactivatedAfterEdit();
         if (enabled && reset is { } r && ResetMenu.Draw(id, SettingsDrawer.Show(format, value), r))
