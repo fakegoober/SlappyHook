@@ -86,6 +86,9 @@ public sealed partial class Plugin
             NowKind.Dangle => (SmallWindow)dangleWindow,
             NowKind.KissMode => kissWindow,
             NowKind.RemoteToy => remoteWindow,
+            NowKind.Props => propsWindow,
+            NowKind.NameStatus => nameStatusWindow,
+            NowKind.HeldToy => toyboxWindow,
             _ => null,
         };
         if (target != null) Beside(target);
@@ -99,6 +102,9 @@ public sealed partial class Plugin
             case NowKind.Dangle: dangleWindow.Open(); break;
             case NowKind.KissMode: kissWindow.Open(); break;
             case NowKind.RemoteToy: remoteWindow.Open(false); break;
+            case NowKind.Props: propsWindow.IsOpen = true; break;
+            case NowKind.NameStatus: nameStatusWindow.IsOpen = true; break;
+            case NowKind.HeldToy: toyboxWindow.IsOpen = true; break;
         }
     }
 
@@ -307,7 +313,7 @@ public sealed partial class Plugin
                 : dpsWindow.LastPos + Moved(dpsWindow, dpsWindow.LastPos);
             yield return (dpsWindow, at, size);
         }
-        foreach (var w in new SmallWindow[] { leashWindow, balloonWindow, carryWindow, holdWindow, dangleWindow, kissWindow, hugWindow, fightWindow, phoneWindow, faceWindow, signsWindow })
+        foreach (var w in new SmallWindow[] { leashWindow, balloonWindow, carryWindow, holdWindow, dangleWindow, kissWindow, hugWindow, fightWindow, phoneWindow, faceWindow, signsWindow, propsWindow, nameStatusWindow })
             if (w.IsOpen) yield return (w, w.LastPos + Moved(w, w.LastPos), w.LastSize);
     }
 
@@ -316,6 +322,13 @@ public sealed partial class Plugin
     {
         Catcher.Suspend(SlappySignsId);
         Slappy.Open(SlappyWindow.Signs);
+    }
+
+    /// <summary>slappy's own props window, for the same reason</summary>
+    private void OpenSlappyPropsWindow()
+    {
+        Catcher.Suspend(SlappyPropsId);
+        Slappy.Open(SlappyWindow.Props);
     }
 
     /// <summary>slappy's own leash window, the one that can set leashes in gpose</summary>

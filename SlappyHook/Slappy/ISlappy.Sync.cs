@@ -4,8 +4,8 @@ namespace SlappyHook.Slappy;
 
 // the sync pairs' part
 
-/// <summary>what a pair may do without asking. Emotes: 0 allow, 1 ask, 2 deny, null for your default</summary>
-public sealed record PairChoices(bool Hands, bool Leash, bool Carry, bool Kiss, bool Undress, bool Dps, bool Touch, int? Emotes = null);
+/// <summary>what a pair may do without asking. Emotes and Anim: 0 allow, 1 ask, 2 deny, null for your default</summary>
+public sealed record PairChoices(bool Hands, bool Leash, bool Carry, bool Kiss, bool Undress, bool Dps, bool Touch, int? Emotes = null, int? Anim = null);
 
 /// <summary>Near is their character, 0 if not around. Code is Uid as "ABCDE-FGHJK"</summary>
 public sealed record CodePair(string Uid, string Code, string Note, bool Paused, bool Online, nint Near, string? NearName, PairChoices Choices);

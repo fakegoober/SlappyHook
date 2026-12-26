@@ -155,6 +155,21 @@ internal sealed partial class SelfTest
                 State("Phone: out, groups open", () => { phone.TestOut = true; phone.IsOpen = true; });
                 State("Phone: closed", () => { phone.TestOut = false; phone.IsOpen = false; });
             }
+            foreach (var props in ActionWindows.OfType<PropsWindow>())
+            {
+                State("Props: a drink", () => { props.TestHeld = 0; props.IsOpen = true; });
+                State("Props: a smoke", () => { props.TestHeld = 1; });
+                State("Props: a painted one", () => { props.TestHeld = 3; });
+                State("Props: empty hand", () => { props.TestHeld = 2; });
+                State("Props: drunk and high", () => { props.ShowPart(Words.PropFeelsPart); });
+                State("Props: with pairs", () => { props.ShowPart(Words.PropPairsPart); });
+                State("Props: closed", () => { props.ShowPart(null); props.TestHeld = null; props.IsOpen = false; });
+            }
+            foreach (var status in ActionWindows.OfType<NameStatusWindow>())
+            {
+                State("Status: one on", () => { status.TestOn = true; status.IsOpen = true; });
+                State("Status: closed", () => { status.TestOn = false; status.IsOpen = false; });
+            }
             foreach (var signs in ActionWindows.OfType<SignsWindow>())
             {
                 State("Signs: pointing", () => { signs.TestPoint = true; signs.IsOpen = true; });
@@ -170,6 +185,8 @@ internal sealed partial class SelfTest
             State("Status window", () => { statusWas = Status!.IsOpen; Status.IsOpen = true; });
             State("Status window closed", () => Status!.IsOpen = statusWas);
             DebugWindow(dangle);
+            State("Quick bar", () => { if (Bar != null) Bar.Testing = true; });
+            State("Quick bar closed", () => { if (Bar != null) Bar.Testing = false; });
             HeartSteps();
             DebugSteps(main);
             if (!replacing || !SelfTest.WindowChecks)
@@ -227,6 +244,7 @@ internal sealed partial class SelfTest
         public LeashWindow? Balloon { get; set; }
         public StatusWindow? Status { get; set; }
         public HeartOverlay? Heart { get; set; }
+        public QuickBarOverlay? Bar { get; set; }
         public int DebugFaults;
 
         /// <summary>our climax heart: its samples, then holding slappy's off and giving it back</summary>

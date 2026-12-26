@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.2.0
+- Props window: drinks, snacks, smokes, bags, and what pairs may do
+- Status over your name, stats as your Honorific title, a quick bar
+- Works with Slappy 0.1.1933: signs, animation sync, grab walls
+
 ## 0.6.1.0
 - New Phone and Toys windows, pair emotes and Point aim in Signs
 - Face window: mix two faces, saved faces and keep expression

@@ -17,8 +17,15 @@ public static partial class Words
     public const string PageHelp = "Help";
     public const string GroupSlappy = "Slappy";
     public const string GrabWithHands = "Grab with hands";
-    public const string ShowHandPreview = "Show hand preview";
-    public const string ShowHandPreviewTip = "Show hand outlines while aiming a grab or slap.";
+    public const string ShowHandPreview = "Hand preview for grabs";
+    public const string ShowHandPreviewTip = "Shows where your hand would land while you aim a grab or slap. Costs some performance.";
+    public const string ShowPosePreview = "Hand preview for posing";
+    public const string ShowPosePreviewTip = "Lights up a sign or toy hand under your mouse, so you can drag it. Off: a circle instead.";
+    public const string GrabObjects = "Grab walls and tables";
+    public const string GrabObjectsTip = "Your hands also hold on to things around you. Crouch key and mouse wheel there: bend over it. Hover your feet or knees to pose your legs.";
+    public const string GroupBodyFit = "Body fit";
+    public const string MeasuredSpots = "Fit to each body";
+    public const string MeasuredSpotsTip = "Clamps, toys, cum and DPS follow the shape of the body someone wears, mods included. DPS spots you moved yourself stay where you put them.";
     public const string GroupPreview = "Preview";
     public const string PreviewColour = "Preview colour";
     public const string PreviewFarColour = "Out of reach colour";
@@ -123,6 +130,7 @@ public static partial class Words
         ("DPS", "Dps", "Starting a DPS with you. Also a pair's toy remote on your toys."),
         ("Touch", "Touch", "Their grabs and slaps on you. There is no prompt for this: on or off."),
         (EmotesRow, EmotesKind, EmotesTip),
+        (AnimRow, AnimKind, AnimTip),
     };
 
     public const string WhenKeysWork = "When keys work";
@@ -196,9 +204,14 @@ public static partial class Words
     public const string NoteEnableFirst = "Enable the note first.";
     public const string NoteOnScreenFirst = "Only for a note on the screen.";
 
-    public static bool SlappyHasStatusNotes { get; set; }
-    /// <summary>your clones can be fought</summary>
+    public static bool SlappyHasStatusNotes { get => hasStatusNotes; set { if (hasStatusNotes != value) keysNow = null; hasStatusNotes = value; } }
+    private static bool hasStatusNotes;
+    /// <summary>the other hand's button moves the elbow of a holding hand (0.1.1885)</summary>
+    public static bool SlappyDragsElbow { get => dragsElbow; set { if (dragsElbow != value) keysNow = null; dragsElbow = value; } }
+    private static bool dragsElbow;
     public static bool SlappyClonesFight { get; set; }
+    /// <summary>also snacks, games and bags (0.1.1933)</summary>
+    public static bool SlappyMoreProps { get; set; }
 
     public static string Renamed(string text) => SlappyHasStatusNotes ? text.Replace(OldMirrorName, MirrorGrabName) : text;
     private const string OldMirrorName = "Up / down mirror";
@@ -218,8 +231,13 @@ public static partial class Words
     public static bool AdultConsent(string kind) => kind is "Leash" or "Dps" or "Undress";
 
     public static (string Group, int Which, string Label, string Field, bool Clearable, string? Toggle, string? Note, string Tip)[] Keys =>
-        SlappyHasStatusNotes ? keysRenamed ??= KeysAsWritten.Select(k => k with { Label = Renamed(k.Label), Tip = k.Which == 4 ? MirrorGrabTip : k.Tip }).ToArray() : KeysAsWritten;
-    private static (string Group, int Which, string Label, string Field, bool Clearable, string? Toggle, string? Note, string Tip)[]? keysRenamed;
+        keysNow ??= KeysAsWritten.Select(k => k with
+        {
+            Label = Renamed(k.Label),
+            Tip = k.Which == 4 && SlappyHasStatusNotes ? MirrorGrabTip : k.Which == 1 && SlappyDragsElbow ? k.Tip + ElbowTip : k.Tip,
+        }).ToArray();
+    private static (string Group, int Which, string Label, string Field, bool Clearable, string? Toggle, string? Note, string Tip)[]? keysNow;
+    private const string ElbowTip = "\nWhile it holds: drag with the other hand's button to move your elbow.";
     private const string MirrorGrabTip = "Press: group grabs move one side up, the other down. Press again: both sides move the same way.";
 
     private static readonly (string Group, int Which, string Label, string Field, bool Clearable, string? Toggle, string? Note, string Tip)[] KeysAsWritten =

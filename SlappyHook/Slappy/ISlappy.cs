@@ -12,13 +12,13 @@ public sealed record Person(nint Actor, string FullName)
     public string First => FullName.Split(' ', 2)[0];
 }
 
-public enum SlappyAction { HoldHands, Carry, Kiss, Hug, Leash, Fight, Phone, Dangle, Balloon, Face, Signs }
+public enum SlappyAction { HoldHands, Carry, Kiss, Hug, Leash, Fight, Phone, Dangle, Balloon, Face, Signs, Props, Status }
 
 /// <summary>in the order they're drawn</summary>
 public enum DpsLetter { P, A, M, T, L, R }
 
 /// <summary>slappy's windows we can open</summary>
-public enum SlappyWindow { Dps, Carry, HoldHands, Leash, Balloons, Dangle, Settings, Main, ConfigureHoles, Signs }
+public enum SlappyWindow { Dps, Carry, HoldHands, Leash, Balloons, Dangle, Settings, Main, ConfigureHoles, Signs, Props }
 
 public enum NowKind
 {
@@ -29,6 +29,12 @@ public enum NowKind
     /// <summary>a pair's toy remote on your toys</summary>
     RemoteToyOnMe,
     TailDrag,
+    /// <summary>props in your hands or put down, toys in your hands</summary>
+    Props, HeldToy,
+    /// <summary>the line over your name</summary>
+    NameStatus,
+    /// <summary>a partner animation from the plappy plugin, and someone asking for one</summary>
+    Anim, AnimAsk,
 }
 
 /// <summary>who the toy remote would go on now</summary>
@@ -60,6 +66,10 @@ public sealed class NowRow
     public bool Asking { get; init; }
     /// <summary>body part for grabs, what dangles, or the toy's place</summary>
     public string? Part { get; init; }
+    /// <summary>words from slappy, cut like a name when they don't fit</summary>
+    public string? Text { get; init; }
+    /// <summary>what can be cut in this row</summary>
+    public string Name => Text ?? Who?.First ?? "";
     public DpsRun? Dps { get; init; }
     /// <summary>what's needed to end this row, not for the windows</summary>
     internal object? Handle { get; init; }

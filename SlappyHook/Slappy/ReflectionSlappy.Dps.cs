@@ -209,6 +209,11 @@ public sealed partial class ReflectionSlappy
     public void SavePreset(string name)
     {
         name = name.Trim();
+        if (name.Length > 0 && Has("Plugin.DpsPresetSaveAs"))
+        {
+            WithRealClimaxUi(() => Call("Plugin.DpsPresetSaveAs", name));
+            return;
+        }
         if (name.Length == 0 || PresetList() is not { } list || WithRealClimaxUi(() => Call("Plugin.DpsPresetSave")) is not string values) return;
         var type = list.GetType().GetGenericArguments().FirstOrDefault();
         if (type == null) return;
@@ -284,6 +289,7 @@ public sealed partial class ReflectionSlappy
     public object? GetSetting(string path, bool main = false)
     {
         if (PairAudioField(path) is { } audio) return Field(AudioPrefs, audio) is bool muted ? !muted : null;
+        if (TipShown(path, main) is { } tip) return tip;
         var cfg = SettingsObject(main);
         if (cfg == null || ResolvePath(path) is not { } p) return null;
         try
@@ -350,6 +356,7 @@ public sealed partial class ReflectionSlappy
         try
         {
             EnsureHandStrokes(path, cfg);
+            PinTip(path, value, main);
             var type = p.Sub?.FieldType ?? (p.Index >= 0 ? p.Field.FieldType.GetElementType()! : p.Field.FieldType);
             type = Nullable.GetUnderlyingType(type) ?? type;
             var converted = type.IsEnum ? Enum.ToObject(type, value) : Convert.ChangeType(value, type);
@@ -373,7 +380,12 @@ public sealed partial class ReflectionSlappy
         }
     }
 
-    public string[]? Names(string member) => Get("Plugin." + member) as string[];
+    public string[]? Names(string member) => member switch
+    {
+        "TitleGradients" => TitleGradients,
+        "TitleMotions" => TitleMotions,
+        _ => Get("Plugin." + member) as string[],
+    };
 
     public (string[] Names, bool Male)? MoanVoices()
     {

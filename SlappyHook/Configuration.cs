@@ -118,6 +118,19 @@ public class Configuration : IPluginConfiguration
     public bool ScaleFun { get; set; } = true;
     public bool ScaleDps { get; set; } = true;
 
+    /// <summary>our own small bar of buttons</summary>
+    public bool QuickBar { get; set; }
+    public bool QuickBarColumn { get; set; }
+    public bool QuickBarLocked { get; set; }
+    public bool QuickBarHideInCombat { get; set; } = true;
+    /// <summary>0 small, 1 medium, 2 large</summary>
+    public int QuickBarSize { get; set; }
+    /// <summary>where, as a part of the room the screen leaves</summary>
+    public float QuickBarX { get; set; } = 0.5f;
+    public float QuickBarY { get; set; } = 0.8f;
+    /// <summary>an array: reading a list would add the saved ones after these</summary>
+    public string[] QuickBarButtons { get; set; } = { "HoldHands", "Hug", "Kiss", "Phone", "Props", QuickBarItems.Stop };
+
     public bool GreyNoTarget { get; set; } = true;
     public bool DockOutlines { get; set; } = true;
 

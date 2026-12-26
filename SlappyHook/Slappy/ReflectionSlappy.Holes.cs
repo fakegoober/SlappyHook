@@ -88,7 +88,44 @@ public sealed partial class ReflectionSlappy
         return def;
     }
 
-    public float HoleValue(int place, string part, int axis) => Part(Field(Spot(place, false), "DpsHole." + part), axis);
+    private (int Place, int Frame, Vector3 Mid, Vector3 Inside) innerSeen = (-1, -1, default, default);
+
+    /// <summary>
+    /// the middle and the end as they are on the body now. on a measured one a spot left alone follows its shape, so the
+    /// stored numbers aren't where it is (HoleInner, 0.1.1885). null on an older slappy
+    /// </summary>
+    private (Vector3 Mid, Vector3 Inside)? Inner(int place, object? spot, bool fresh)
+    {
+        if (spot == null || !Has("Plugin.HoleInner")) return null;
+        var frame = Dalamud.Bindings.ImGui.ImGui.GetFrameCount();
+        if (!fresh && innerSeen.Place == place && innerSeen.Frame == frame) return (innerSeen.Mid, innerSeen.Inside);
+        var both = Call("Plugin.HoleInner", HoleActor, place, spot);
+        if (Field(both, "Tuple.Item1") is not Vector3 mid || Field(both, "Tuple.Item2") is not Vector3 inside) return null;
+        innerSeen = (place, frame, mid, inside);
+        return (mid, inside);
+    }
+
+    public float HoleValue(int place, string part, int axis)
+    {
+        var spot = Spot(place, false);
+        if (part is "Mid" or "Inside" && Inner(place, spot, false) is { } now) return Part(part == "Mid" ? now.Mid : now.Inside, axis);
+        return Part(Field(spot, "DpsHole." + part), axis);
+    }
+
+    /// <summary>as slappy's SpotSlider and KeepSpot: what the slider doesn't move stays where it is on the body</summary>
+    private void KeepHole(int place, object spot, string part)
+    {
+        if (Inner(place, spot, true) is not { } now) return;
+        if (part is "InOut" or "StartBy")
+        {
+            // the face says where the mouth is, wherever its start is
+            if (place == 2) return;
+            if (Call("Plugin.HoleAt", HoleActor, place, spot) is Vector3 at) SetField(spot, "DpsHole.At", at);
+            SetField(spot, "DpsHole.Mid", now.Mid);
+        }
+        else if (part is "Mid" or "MidAlong") SetField(spot, "DpsHole.Mid", now.Mid);
+        else if (part == "Inside") SetField(spot, "DpsHole.Inside", now.Inside);
+    }
 
     public float? HoleDefault(int place, string part, int axis) =>
         Field(HoleDefaultObject(place), "DpsHole." + part) is { } v ? Part(v, axis) : null;
@@ -105,6 +142,8 @@ public sealed partial class ReflectionSlappy
         if (Spot(place, true) is not { } spot || Member("DpsHole." + part) is not FieldInfo f) return;
         try
         {
+            KeepHole(place, spot, part);
+            innerSeen.Place = -1;
             if (f.FieldType == typeof(float)) f.SetValue(spot, value);
             else if (f.GetValue(spot) is Vector3 v)
             {

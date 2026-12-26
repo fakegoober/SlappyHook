@@ -11,6 +11,7 @@ namespace SlappyHook;
 internal sealed class AdultLock
 {
     private static readonly string[] Kinds = { "Leash", "Dps", "Undress" };
+    private const string TitleKey = "title.";
     private readonly ISlappy slappy;
     private readonly Configuration config;
     private int frame;
@@ -39,8 +40,9 @@ internal sealed class AdultLock
         // ending a grouped row runs /slappy group, which toggles your target. clear the group instead, it's silent when empty
         slappy.ClearClimaxGroup();
         foreach (var row in slappy.Now().Where(r => r.Kind is NowKind.Leash or NowKind.LeashInHand or NowKind.OnLeash or NowKind.Dps
-                     or NowKind.GrabTits or NowKind.TestToy or NowKind.RemoteToy or NowKind.RemoteToyOnMe).ToList())
+                     or NowKind.GrabTits or NowKind.TestToy or NowKind.RemoteToy or NowKind.RemoteToyOnMe or NowKind.HeldToy).ToList())
             slappy.End(row);
+        if (slappy.NameStatusOn is not 0 and var status && slappy.NameStatuses.Any(s => s.Id == status && s.Adult)) slappy.SetNameStatus(0);
     }
 
     private void Park()
@@ -64,6 +66,12 @@ internal sealed class AdultLock
             config.ParkedSwitches["ToysOn"] = toys;
             if (toys) slappy.SetToysOn(false);
         }
+        // titles go to everyone synced with you
+        foreach (var s in slappy.TitleStats.Where(s => s.Adult && s.On))
+        {
+            config.ParkedSwitches[TitleKey + s.Key] = true;
+            slappy.SetTitleStat(s, false);
+        }
         config.AdultParked = true;
         config.Save();
     }
@@ -76,6 +84,10 @@ internal sealed class AdultLock
         foreach (var (field, on) in config.ParkedSwitches)
         {
             if (field == "ToysOn") { if (on) slappy.SetToysOn(true); }
+            else if (field.StartsWith(TitleKey))
+            {
+                if (slappy.TitleStats.FirstOrDefault(s => TitleKey + s.Key == field) is { } title) slappy.SetTitleStat(title, true, show: false);
+            }
             else slappy.SetSetting(field, on, main: true);
         }
         config.ParkedKeys.Clear();

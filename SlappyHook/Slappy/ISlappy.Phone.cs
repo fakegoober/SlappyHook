@@ -35,6 +35,8 @@ public partial interface ISlappy
     PhoneAngle? PhoneAngle();
     void SetPhoneAngle(float yaw, float pitch);
 
+    void SetPhoneRightHand(bool right);
+
     /// <summary>right and up in metres, null if missing</summary>
     Vector2? PhoneShift { get; }
     void SetPhoneShift(Vector2 shift);

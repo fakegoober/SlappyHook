@@ -54,7 +54,7 @@ public sealed partial class ReflectionSlappy
     {
         if (o == null) return DefaultChoices;
         bool F(string f) => Field(o, owner + "." + f) is true;
-        return new PairChoices(F("HandsOk"), F("LeashOk"), F("CarryOk"), F("KissOk"), F("UndressOk"), F("DpsOk"), F("TouchOk"), EmotesOf(o, owner));
+        return new PairChoices(F("HandsOk"), F("LeashOk"), F("CarryOk"), F("KissOk"), F("UndressOk"), F("DpsOk"), F("TouchOk"), PolicyOf(o, owner, "PairEmotes"), PolicyOf(o, owner, "AnimSync"));
     }
 
     public PairChoices DefaultChoices
@@ -133,6 +133,8 @@ public sealed partial class ReflectionSlappy
             SetChoices(pair, "SyncPair", d);
             if (AutoUids is { } auto && auto.Remove(uid)) Call("Plugin.ForgetPeer", uid);
             list.Add(pair);
+            // what you picked for them as an auto pair (0.1.1933)
+            if (Has("Plugin.TakeAutoChoices")) Call("Plugin.TakeAutoChoices", pair);
             Call("Plugin.SendPairs");
             Call("Plugin.Save");
             return AddResult.Added;
@@ -148,13 +150,15 @@ public sealed partial class ReflectionSlappy
     {
         var values = new[] { c.Hands, c.Leash, c.Carry, c.Kiss, c.Undress, c.Dps, c.Touch };
         for (var i = 0; i < ChoiceFields.Length; i++) SetField(o, owner + "." + ChoiceFields[i], values[i]);
-        SetEmotes(o, owner, c.Emotes);
+        SetPolicy(o, owner, "PairEmotes", c.Emotes);
+        SetPolicy(o, owner, "AnimSync", c.Anim);
     }
 
     public void SetPairPaused(string uid, bool paused)
     {
         if (!CanEditPairs || PairOf(uid) is not { } pair) return;
         SetField(pair, "SyncPair.Paused", paused);
+        ForgetOnce(uid);
         if (paused)
         {
             AutoUids?.Remove(uid);
@@ -169,9 +173,19 @@ public sealed partial class ReflectionSlappy
     public void RemovePair(string uid)
     {
         if (!CanEditPairs || PairOf(uid) is not { } pair || PairList is not { } list) return;
+        // what you said no to stays, for when they're an auto pair next (0.1.1933)
+        if (Has("Plugin.LeaveRefusals")) Call("Plugin.LeaveRefusals", pair);
         list.Remove(pair);
+        ForgetOnce(uid);
         AutoUids?.Remove(uid);
         Call("Plugin.ForgetPeer", uid);
+        // still an auto pair: back right away
+        if (ConfigValue("Settings.AutoPair") is true && Has("Plugin.autoPairSaid") && Get("Plugin.autoPairSaid") is HashSet<string> said && said.Contains(uid))
+        {
+            AutoUids?.Add(uid);
+            Set("Plugin.hereAt", default(DateTime));
+            Set("Plugin.hereSentAt", default(DateTime));
+        }
         Call("Plugin.SendPairs");
         Call("Plugin.Save");
     }
@@ -190,7 +204,20 @@ public sealed partial class ReflectionSlappy
         if (Field(pair, "SyncPair.HandsOk") is true && !choices.Hands && Get("Plugin.handsUnticked") is IDictionary unticked)
             unticked[uid] = DateTime.UtcNow;
         SetChoices(pair, "SyncPair", choices);
+        NoLeashOrCarry(pair, "SyncPair", choices);
         Call("Plugin.Save");
+    }
+
+    /// <summary>a yes that only counted for now</summary>
+    private void ForgetOnce(string uid)
+    {
+        if (Has("Plugin.onceKept") && Get("Plugin.onceKept") is IDictionary kept) kept.Remove(uid);
+    }
+
+    /// <summary>their yes to the 18+ ways goes with both</summary>
+    private void NoLeashOrCarry(object o, string owner, PairChoices c)
+    {
+        if (!c.Leash && !c.Carry && Has(owner + ".LewdOk")) SetField(o, owner + ".LewdOk", false);
     }
 
     public void SetAutoPaused(string ident, string name, bool paused)
@@ -207,7 +234,14 @@ public sealed partial class ReflectionSlappy
     public void SetAutoChoices(string ident, string name, PairChoices choices)
     {
         if (!CanEditPairs || Call("Plugin.AutoPrefMake", ident, name) is not { } pref) return;
+        // the ones you changed are yours, the rest follow your defaults (0.1.1933, ConsentRules.cs)
+        var own = Has("AutoPairPref.Own") ? Math.Max(Field(pref, "AutoPairPref.Own") as int? ?? 0, 0) : 0;
+        var before = ChoiceFields.Select(f => Field(pref, "AutoPairPref." + f) is true).ToArray();
         SetChoices(pref, "AutoPairPref", choices);
+        for (var i = 0; i < ChoiceFields.Length; i++)
+            if (Field(pref, "AutoPairPref." + ChoiceFields[i]) is true != before[i]) own |= 1 << i;
+        if (Has("AutoPairPref.Own")) SetField(pref, "AutoPairPref.Own", own);
+        NoLeashOrCarry(pref, "AutoPairPref", choices);
         Call("Plugin.Save");
     }
 

@@ -356,8 +356,13 @@ public sealed partial class MainWindow
         ImGui.SetCursorScreenPos(new Vector2(top.X, bottom));
     }
 
+    /// <summary>the same button on the quick bar. quiet: a click does nothing</summary>
+    public void QuickTile(SlappyAction a, Vector2 at, Vector2 size, bool off, IReadOnlyList<NowRow> rows, float iconScale, bool quiet) =>
+        ActionTile(a, at, size, true, off, rows, false, iconScale, onBar: true, quiet);
+
     /// <summary>click does it, right click opens its window</summary>
-    private void ActionTile(SlappyAction a, Vector2 at, Vector2 size, bool small, bool off, IReadOnlyList<NowRow> rows, bool box, float iconScale = 0)
+    private void ActionTile(SlappyAction a, Vector2 at, Vector2 size, bool small, bool off, IReadOnlyList<NowRow> rows, bool box, float iconScale = 0,
+        bool onBar = false, bool quiet = false)
     {
         var target = slappy.Target;
         ImGui.SetCursorPos(at);
@@ -371,10 +376,11 @@ public sealed partial class MainWindow
         var clicked = FlatTile($"##act{a}", ActionIcon(a), small ? null : Words.Label(a), size, lit, !off && NoTarget.Ready(why),
             FunActions.Contains(a) ? T.Fun : T.Together, iconScale > 0 ? iconScale : ScaleOf(a), box: box);
         // for the action tutorial
-        Tutorial.Mark("act" + a, ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
-        if (window != null && !off && ImGui.IsItemHovered() && ImGui.IsMouseClicked(ImGuiMouseButton.Right)) ToggleWindow(window);
+        if (!onBar) Tutorial.Mark("act" + a, ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        if (window != null && !off && !quiet && ImGui.IsItemHovered() && ImGui.IsMouseClicked(ImGuiMouseButton.Right)) ToggleWindow(window);
         var tip = held ? Words.DebugClickTip : posed ? Words.GposeOpensWindow : (why ?? Words.ActionTip(a, target?.First, lit)) + (window != null ? "\n" + Words.RightClickWindow : "");
         Tip(small ? Words.Label(a) + "\n" + tip : tip);
+        if (quiet) return;
         if (kind is { } d && DebugMode.Clicked()) openDebug(d);
         else if (clicked && posed && !held && !window!.IsOpen) ToggleWindow(window);
         else if (clicked && why == null && !held) slappy.Run(a);
@@ -508,14 +514,14 @@ public sealed partial class MainWindow
         IconText(RowIcon(row.Kind), RowIconWidth, colour: T.Tint(T.Now));
         ImGui.SameLine(0, 0);
         var (before, after) = Words.Row(row);
-        var name = row.Who?.First ?? "";
+        var name = row.Name;
         var room = w - RowIconWidth - toolsW - Gap;
         // the style takes what it needs, the name gets the rest
         var styleW = (swaps is { Count: > 0 } || modeName != "") && carried == null ? MathF.Max(SlimNeed(styleName), modes is { Count: > 0 } ? modes.Max(m => SlimNeed(m)) : 0)
             : carried != null ? Math.Clamp(SlimNeed(styleName), 100 * S, MathF.Min(172 * S, room - Fit.Width(before + Fit.ShortestName + after) - Gap * 2)) : 0;
         RowText(Fit.Phrase(before, name, after, room - (styleW > 0 ? styleW + Gap : 0), out var cut));
         var tip = Words.RowTip(row);
-        if (cut && row.Who != null) tip = tip == null ? row.Who.FullName : row.Who.FullName + "\n" + tip;
+        if (cut && (row.Text ?? row.Who?.FullName) is { } whole) tip = tip == null ? whole : whole + "\n" + tip;
         // how deep, where slappy knows it (its depth bar, SettingsWindow.cs:1589)
         if (row.Kind == NowKind.Dps && !dpsRow.DryRun && slappy.DepthCm(row) is { } deep) tip = (tip == null ? "" : tip + "\n") + Words.DepthNow(deep);
         Tip(tip);
@@ -621,7 +627,7 @@ public sealed partial class MainWindow
             var tools = Buttons(kind);
             var room = w - RowIconWidth - tools * H - tools * Gap - (kind == NowKind.Carry ? 100 * S + Gap : 0);
             var (before, after) = Words.Row(row);
-            var named = kind is not (NowKind.KissMode or NowKind.LeashInHand or NowKind.Fight or NowKind.Phone or NowKind.Dangle or NowKind.TestToy);
+            var named = kind is not (NowKind.KissMode or NowKind.LeashInHand or NowKind.Fight or NowKind.Phone or NowKind.Dangle or NowKind.TestToy or NowKind.Props or NowKind.HeldToy or NowKind.NameStatus or NowKind.Anim or NowKind.AnimAsk);
             // the remote on your own toys has no name in it
             if (kind == NowKind.RemoteToy) Fit.Phrase("Buzzing your test copy's toys", "", "", room, out _);
             Fit.Phrase(before, named ? "Alexandrine" : "", after, room, out _);

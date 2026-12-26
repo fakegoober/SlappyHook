@@ -20,7 +20,7 @@ public sealed partial class SettingsTab
     public sealed record Page(string Id, string Name, string? Group, Ctrl[] Controls, bool NeedsSlappyOn = true, bool Adult = false);
 
     /// <summary>no 18+ pages with 18+ off</summary>
-    private IEnumerable<Page> Shown => Pages.Where(p => !p.Adult || MainWindow.AdultOn);
+    private IEnumerable<Page> Shown => Pages.Where(p => (!p.Adult || MainWindow.AdultOn) && p.Controls.Any(drawer.Visible));
 
     private readonly ISlappy slappy;
     private readonly Configuration config;
@@ -120,6 +120,12 @@ public sealed partial class SettingsTab
         }
     }
 
+    /// <summary>slappy uses the preview colours for both previews</summary>
+    private static string? NeedsPreview(ISlappy s) =>
+        s.GetSetting("ShowHandPreview", true) is true || s.GetSetting("ShowPosePreview", true) is true ? null : Words.TurnOnFirst(Words.ShowHandPreview);
+
+    private string? NeedsBar(ISlappy s) => config.QuickBar ? null : Words.QuickBarOffFirst;
+
     private static string? NeedsOn(ISlappy s) => s.Enabled ? null : Words.TurnSlappyOnFirst;
     /// <summary>dps and leash settings need 18+</summary>
     private static string? NeedsDps(ISlappy s) => !AdultGuard.Allowed ? AdultGuard.Why : s.GetSetting("DpsOn", true) is false ? Words.TurnDpsOnFirst : null;
@@ -195,7 +201,17 @@ public sealed partial class SettingsTab
                     SetChoice = (s, i) => s.SetSetting("ConsentSound", i, true),
                     When = s => s.HasSetting("ConsentSound") ? null : Words.MissingSetting,
                 },
-                Custom("Consent", ConsentBody, MeasureConsent, Words.ConsentRows.Select(r => r.Label).Concat(new[] { Words.Allow, Words.Ask, Words.Deny, "Whitelist", "Pair Emotes" }).ToArray()),
+                // slappy 0.1.1933. also in the props window
+                new Ctrl { Kind = CtrlKind.Group, Label = Words.PropsTitle, Since = DpsSections.V1933 },
+                new Ctrl { Kind = CtrlKind.Check, Label = Words.PropShare, Field = "RpShare", Since = DpsSections.V1933, Words = new[] { "Props" } },
+                new Ctrl { Kind = CtrlKind.Check, Label = Words.PropLetIn, Field = "RpLetIn", Since = DpsSections.V1933, Tip = Words.PropLetInTip, Words = new[] { "Props", "Drink", "Smoke", "Lighter" } },
+                new Ctrl { Kind = CtrlKind.Check, Label = Words.PropCatch, Field = "RpCatch", Since = DpsSections.V1933, Tip = Words.PropCatchTip, Words = new[] { "Props", "Ball" } },
+                new Ctrl
+                {
+                    Kind = CtrlKind.Choice, Dropdown = true, Label = Words.PropFedShort, Field = "RpFed", Choices = Words.PropFedWays, Since = DpsSections.V1933, Tip = Words.PropFedTip,
+                    Words = new[] { "Props", "Drink", "Smoke", "Feed" },
+                },
+                Custom("Consent", ConsentBody, MeasureConsent, Words.ConsentRows.Select(r => r.Label).Concat(new[] { Words.Allow, Words.Ask, Words.Deny, "Whitelist", "Pair Emotes", "Animation Sync", "Plappy" }).ToArray()),
             }),
 
             new Page("keys", "Keybinds", Words.GroupGameplay, new[]
@@ -208,6 +224,7 @@ public sealed partial class SettingsTab
                 new Ctrl { Kind = CtrlKind.Group, Label = Words.GroupGrab },
                 new Ctrl { Kind = CtrlKind.Check, Label = Words.CrouchReach, Field = "GrabCrouchOn", Tip = Words.CrouchReachTip, Words = new[] { "Crouch" } },
                 new Ctrl { Kind = CtrlKind.Check, Label = Words.KissCrouch, Field = "KissCrouch", Tip = Words.KissCrouchTip, Words = new[] { "Crouch" } },
+                new Ctrl { Kind = CtrlKind.Check, Label = Words.GrabObjects, Field = "GrabObjects", Since = DpsSections.V1885, Tip = Words.GrabObjectsTip, Words = new[] { "Wall", "Table", "Furniture", "Surface", "Bend over", "Legs" } },
                 new Ctrl { Kind = CtrlKind.Check, Label = Words.WalkOver, Field = "GrabApproach", Tip = Words.WalkOverTip, Words = new[] { "Approach" } },
                 new Ctrl { Kind = CtrlKind.Check, Label = Words.TurnToward, Field = "GrabTwist", Words = new[] { "Twist" } },
                 new Ctrl { Kind = CtrlKind.Check, Label = Words.GrabHair, Field = "HairOff", Invert = true, Tip = Words.GrabHairTip, Words = new[] { "Hair" } },
@@ -219,11 +236,19 @@ public sealed partial class SettingsTab
                 },
                 new Ctrl
                 {
-                    Flat = true, Kind = CtrlKind.Check, Label = Words.PreviewGpu, Field = "HandPreviewGpu", Tip = Words.PreviewGpuTip,
+                    Flat = true, Kind = CtrlKind.Check, Label = Words.ShowPosePreview, Field = "ShowPosePreview", Since = DpsSections.V1885, Tip = Words.ShowPosePreviewTip,
+                    Words = new[] { "Ghost", "Hover", "Sign", "Toy", "Handle", "Circle" },
+                },
+                new Ctrl
+                {
+                    // gone in slappy 0.1.1885, which always draws it that way
+                    Gone = true, Flat = true, Kind = CtrlKind.Check, Label = Words.PreviewGpu, Field = "HandPreviewGpu", Tip = Words.PreviewGpuTip,
                     Words = new[] { "Ghost", "Graphics card", "Renderer", "Hand preview" }, EnabledBy = "ShowHandPreview", EnabledByLabel = Words.ShowHandPreview,
                 },
-                new Ctrl { Flat = true, Kind = CtrlKind.Colour, Label = Words.PreviewColour, Field = "HandPreviewColor", Words = new[] { "Hand preview", "Color", "Ghost", "Blue" }, EnabledBy = "ShowHandPreview", EnabledByLabel = Words.ShowHandPreview },
-                new Ctrl { Flat = true, Kind = CtrlKind.Colour, Label = Words.PreviewFarColour, Field = "HandPreviewFarColor", Tip = Words.PreviewFarColourTip, Words = new[] { "Hand preview", "Color", "Ghost", "Red" }, EnabledBy = "ShowHandPreview", EnabledByLabel = Words.ShowHandPreview },
+                new Ctrl { Flat = true, Kind = CtrlKind.Colour, Label = Words.PreviewColour, Field = "HandPreviewColor", Words = new[] { "Hand preview", "Color", "Ghost", "Blue" }, When = NeedsPreview },
+                new Ctrl { Flat = true, Kind = CtrlKind.Colour, Label = Words.PreviewFarColour, Field = "HandPreviewFarColor", Tip = Words.PreviewFarColourTip, Words = new[] { "Hand preview", "Color", "Ghost", "Red" }, When = NeedsPreview },
+                new Ctrl { Kind = CtrlKind.Group, Label = Words.GroupBodyFit, Since = DpsSections.V1885 },
+                new Ctrl { Kind = CtrlKind.Check, Label = Words.MeasuredSpots, Field = "MeasuredSpots", Since = DpsSections.V1885, Tip = Words.MeasuredSpotsTip, Words = new[] { "Measured", "Body mod", "Clamps", "DPS", "Lips" } },
                 new Ctrl { Kind = CtrlKind.Group, Label = Words.Kiss },
                 new Ctrl { Kind = CtrlKind.Choice, Label = Words.KissSound, Field = "KissSounds", Choices = Words.KissSounds, Words = new[] { "Sound" } },
                 new Ctrl
@@ -266,6 +291,7 @@ public sealed partial class SettingsTab
                 new Ctrl { Adult = true, When = NeedsDps, Kind = CtrlKind.Check, Label = Words.LeashesChains, Field = "SoundLeash" },
                 new Ctrl { Adult = true, When = s => NeedsDps(s) ?? (s.HasSetting("SoundChainMoving") ? null : Words.MissingSetting), Since = DpsSections.V1660, Kind = CtrlKind.Check, Label = Words.ChainMoving, Field = "SoundChainMoving", Tip = Words.ChainMovingTip, EnabledBy = "SoundLeash", EnabledByLabel = Words.LeashesChains },
                 new Ctrl { Kind = CtrlKind.Check, Label = Words.Slaps, Field = "SoundSlaps" },
+                new Ctrl { Kind = CtrlKind.Check, Label = Words.PropsTitle, Field = "RpSounds", Since = DpsSections.V1885, Tip = Words.PropSoundsTip, Words = new[] { "Lighter", "Smoke", "Props" } },
                 new Ctrl { Kind = CtrlKind.Check, Label = Words.Kisses, Field = "SoundKiss" },
                 new Ctrl { Adult = true, When = NeedsDps, Kind = CtrlKind.Check, Label = Words.DpsSounds, Field = "SoundDps", Tip = Words.DpsSoundsTip },
                 new Ctrl { Adult = true, When = NeedsDps, Kind = CtrlKind.Check, Label = Words.OthersDps, Field = "SoundDpsOthers", Tip = Words.OthersDpsTip, EnabledBy = "SoundDps", EnabledByLabel = Words.DpsSounds },
@@ -401,6 +427,47 @@ public sealed partial class SettingsTab
                     Kind = CtrlKind.Check, Label = Words.GreyNoTarget, Tip = Words.GreyNoTargetTip, Words = new[] { "Gray", "Grey", "Disabled", "Target" },
                     GetBool = _ => config.GreyNoTarget, SetBool = (_, on) => { config.GreyNoTarget = on; config.Save(); },
                 },
+                new Ctrl { Kind = CtrlKind.Group, Label = Words.QuickBar },
+                new Ctrl
+                {
+                    Kind = CtrlKind.Check, Label = Words.QuickBarShow, Tip = Words.QuickBarShowTip, Words = new[] { "Hotbar", "Toolbar", "Shortcut", "Favorite", "Floating" },
+                    GetBool = _ => config.QuickBar, SetBool = (_, on) => { config.QuickBar = on; config.Save(); },
+                },
+                new Ctrl
+                {
+                    Kind = CtrlKind.Check, Label = Words.QuickBarLock, Tip = Words.QuickBarLockTip, When = NeedsBar, Words = new[] { Words.QuickBar, "Move" },
+                    GetBool = _ => config.QuickBarLocked, SetBool = (_, on) => { config.QuickBarLocked = on; config.Save(); },
+                },
+                new Ctrl
+                {
+                    Kind = CtrlKind.Check, Label = Words.QuickBarCombat, When = NeedsBar, Words = new[] { Words.QuickBar, "Fight" },
+                    GetBool = _ => config.QuickBarHideInCombat, SetBool = (_, on) => { config.QuickBarHideInCombat = on; config.Save(); },
+                },
+                new Ctrl
+                {
+                    Kind = CtrlKind.Choice, Label = Words.QuickBarWay, Choices = Words.QuickBarWays, When = NeedsBar, Words = new[] { Words.QuickBar, "Vertical", "Horizontal" },
+                    GetChoice = _ => config.QuickBarColumn ? 1 : 0, SetChoice = (_, i) => { config.QuickBarColumn = i == 1; config.Save(); },
+                },
+                new Ctrl
+                {
+                    Kind = CtrlKind.Choice, Label = Words.QuickBarSize, Choices = Words.QuickBarSizes, When = NeedsBar, Words = new[] { Words.QuickBar, "Big", "Scale" },
+                    GetChoice = _ => Math.Clamp(config.QuickBarSize, 0, 2), SetChoice = (_, i) => { config.QuickBarSize = i; config.Save(); },
+                },
+                Custom(Words.QuickBarButtons, QuickBarBody, MeasureQuickBar, Words.QuickBar, "Hotbar", "Favorite"),
+                // slappy 0.1.1885
+                new Ctrl { Kind = CtrlKind.Group, Label = Words.PropsTitle, Since = DpsSections.V1885 },
+                new Ctrl { Kind = CtrlKind.Check, Label = Words.PropBubble, Field = "RpBubble", Main = true, Since = DpsSections.V1885, Tip = Words.PropBubbleTip, Words = new[] { "Props", "Bubble", "Floating" } },
+                new Ctrl { Kind = CtrlKind.Check, Label = Words.PropLight, Field = "RpLoose", Main = true, Since = DpsSections.V1885, Tip = Words.PropLightTip, Words = new[] { "Props", "Models", "Toys", "Leash" } },
+                new Ctrl
+                {
+                    Kind = CtrlKind.Slider, Label = Words.PropBubbleSize, Field = "RpBubbleScale", Main = true, Since = DpsSections.V1885, Min = 0.4f, Max = 2.5f, Format = "%.2fx",
+                    EnabledBy = "RpBubble", EnabledByLabel = Words.PropBubble, Words = new[] { "Props", "Scale" },
+                },
+                new Ctrl
+                {
+                    Kind = CtrlKind.Slider, Label = Words.PropBubbleOpacity, Field = "RpBubbleOpacity", Main = true, Since = DpsSections.V1885, Min = 10, Max = 100, Scale = 100, Format = "%.0f%%",
+                    EnabledBy = "RpBubble", EnabledByLabel = Words.PropBubble, Words = new[] { "Props", "See-through" },
+                },
                 new Ctrl { Kind = CtrlKind.Group, Label = Words.GroupButtonSize },
                 new Ctrl
                 {
@@ -430,6 +497,8 @@ public sealed partial class SettingsTab
                     Words = new[] { "Tutorial", "Help", "Tour", "Guide", "Clone", "Actor", "Try" }, Click = _ => ShowActionTutorial?.Invoke(),
                     When = s => s.Enabled ? null : Words.SlappyIsOff,
                 },
+                new Ctrl { Kind = CtrlKind.Group, Label = Words.GroupPlugins },
+                Custom("Plugins", PluginsBody, MeasurePlugins, Words.LinkedPlugins.Select(p => p.Name).Concat(new[] { "Dependencies", "Installer" }).ToArray()),
                 new Ctrl { Kind = CtrlKind.Group, Label = Words.GroupSlappysOwn },
                 new Ctrl { Kind = CtrlKind.Button, Label = Words.OpenOwnWindow, Text = Words.OpenOwnWindow, Tip = Words.OpenOwnWindowTip, Click = _ => openSlappyOwn() },
                 new Ctrl { Kind = CtrlKind.Button, Label = Words.OpenSlappySettings, Text = Words.OpenSlappySettings, Tip = Words.OpenSlappySettingsTip, Click = _ => openSlappySettings() },
@@ -444,9 +513,11 @@ public sealed partial class SettingsTab
             new Page("stats", "Stats", Words.GroupPlugin, new[]
             {
                 new Ctrl { MainSwitch = true, Kind = CtrlKind.Check, Label = Words.CountStats, Field = "StatsOn", Tip = Words.CountStatsTip },
-                new Ctrl { Kind = CtrlKind.Note, Label = Words.StatsKept },
+                Custom(Words.CountStats, StatsNote, w => { Fit.CheckWrapped(Words.StatsKept, w, 2); Fit.CheckWrapped(Words.StatsKeptTitle, w, 3); }),
                 Custom("Stats", StatsBody, MeasureStats, Words.StatRows.Select(r => r.Label).Append(Words.ResetStats).ToArray()),
             }, NeedsSlappyOn: false),
+
+            TitlePage(),
         };
     }
 
@@ -460,7 +531,7 @@ public sealed partial class SettingsTab
         return MathF.Min(width >= 400 * S ? MathF.Max(need, 140 * S) : need, width * 0.6f);
     }
 
-    private static bool OwnColumn(Page p) => p.Id is "stats" or "toys";
+    private static bool OwnColumn(Page p) => p.Id is "stats" or "title" or "toys";
 
     private float ColumnFor(float width, Page? only = null)
     {
@@ -473,6 +544,7 @@ public sealed partial class SettingsTab
                 "consent" => Words.ConsentRows.Select(r => Fit.Width(r.Label)),
                 "toys" => Words.ToyRows.Select(r => Fit.Width(r.Label)).Append(Fit.Width(Words.MaxStrength)),
                 "stats" => Words.StatRows.Select(r => Fit.Width(r.Label)),
+                "title" => TitleNames.Select(n => Fit.Width(n) + SettingsDrawer.BoxWidth),
                 "sync" => new[] { Fit.Width(Words.YourCode), Fit.Width(Words.Status) },
                 _ => Array.Empty<float>(),
             }).DefaultIfEmpty(0).Max();
@@ -1162,6 +1234,58 @@ public sealed partial class SettingsTab
     private static string StatText(int n1, string w1, int? n2, string? w2) =>
         n2 is { } b && w2 != null ? $"{n1} {w1} · {b} {w2}" : $"{n1} {w1}";
 
+    private static (string Word, Vector4 Colour) PluginWord(PluginLinks.State state) => state switch
+    {
+        PluginLinks.State.Running => (Words.PluginRunning, Theme.Current.Good),
+        PluginLinks.State.Outdated => (Words.PluginOutdated, Theme.Current.Bad),
+        PluginLinks.State.Off => (Words.PluginOff, Theme.Current.Bad),
+        _ => (Words.PluginMissing, Theme.Current.TextDim),
+    };
+
+    private static float PluginButton => new[] { Words.PluginOpen, Words.PluginFind, Words.PluginManage }.Max(w => ButtonWidth(null, w));
+
+    /// <summary>is each one here and running, and a button to open or find it</summary>
+    private void PluginsBody(float width)
+    {
+        var x0 = ImGui.GetCursorPosX();
+        foreach (var (id, name, what) in Words.LinkedPlugins)
+        {
+            using var push = ImRaii.PushId(id);
+            var (state, version, opens) = PluginLinks.Here(id);
+            var (word, colour) = PluginWord(state);
+            ImGui.SetCursorPosX(x0);
+            RowText(name);
+            Tip(version.Length > 0 ? what + "\n" + version : what);
+            ImGui.SameLine(x0 + Col);
+            RowText(word, colour: colour);
+            // running, with nothing to open: no button
+            if (state == PluginLinks.State.Running && !opens) continue;
+            ImGui.SameLine(x0 + width - PluginButton);
+            var (label, tip) = state switch
+            {
+                PluginLinks.State.Running => (Words.PluginOpen, (string?)null),
+                PluginLinks.State.Missing => (Words.PluginFind, Words.PluginFindTip),
+                _ => (Words.PluginManage, Words.PluginManageTip),
+            };
+            if (Button("##plugin", null, label, new Vector2(PluginButton, H)))
+            {
+                if (state == PluginLinks.State.Running) PluginLinks.Open(id);
+                else PluginLinks.InInstaller(id, name);
+            }
+            Tip(tip);
+        }
+    }
+
+    private void MeasurePlugins(float width)
+    {
+        foreach (var (_, name, what) in Words.LinkedPlugins)
+        {
+            Fit.Check(name, Col - Gap);
+            Fit.CheckWrapped(what, 320 * S, 2);
+        }
+        Fit.Check(Words.PluginMissing, width - Col - PluginButton - Gap);
+    }
+
     private void StatsBody(float width)
     {
         var x0 = ImGui.GetCursorPosX();
@@ -1242,6 +1366,29 @@ public sealed partial class SettingsTab
             moved = true;
         }
     }
+
+    /// <summary>every button there is, lit when it's on the bar</summary>
+    private void QuickBarBody(float width)
+    {
+        var x0 = ImGui.GetCursorPosX();
+        ImGui.PushTextWrapPos(x0 + width);
+        TxtDim(Words.QuickBarOrder);
+        ImGui.PopTextWrapPos();
+        var each = H + Gap;
+        var across = Math.Max(1, (int)((width + Gap) / each));
+        var i = 0;
+        foreach (var item in QuickBarItems.Shown)
+        {
+            if (i % across == 0) ImGui.SetCursorPosX(x0);
+            else ImGui.SameLine(x0 + i % across * each);
+            i++;
+            var on = config.QuickBarButtons.Contains(item);
+            var tip = Words.QuickName(item) + "\n" + (!config.QuickBar ? Words.QuickBarOffFirst : on ? Words.QuickBarRemove : Words.QuickBarAdd);
+            if (Icon("##quick" + item, QuickBarOverlay.IconFor(item), tip, config.QuickBar, lit: on)) QuickBarItems.Toggle(config, item);
+        }
+    }
+
+    private void MeasureQuickBar(float width) => Fit.CheckWrapped(Words.QuickBarOrder, width, 2);
 
     private void MeasureOrder(float width)
     {

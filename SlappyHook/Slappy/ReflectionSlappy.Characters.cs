@@ -30,7 +30,7 @@ public sealed partial class ReflectionSlappy
         return idleFaces = list;
     }
 
-    public bool HasSigns => Has("Plugin.characterSign") && Has("Plugin.GestureNames") && Has("SignChoice.Kind") && Has("Plugin.signEditOn");
+    public bool HasSigns => Has("Plugin.characterSign") && Has("Plugin.GestureNames") && Has("SignChoice.Kind");
 
     public string[] SignNames => Get("Plugin.GestureNames") as string[] ?? Array.Empty<string>();
 

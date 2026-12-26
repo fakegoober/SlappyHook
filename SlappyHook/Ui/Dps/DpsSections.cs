@@ -68,6 +68,8 @@ public sealed class Ctrl
     public bool Main { get; init; }
     /// <summary>needs this slappy version</summary>
     public string? Since { get; init; }
+    /// <summary>slappy took this setting out: hidden without it, not greyed</summary>
+    public bool Gone { get; init; }
     /// <summary>a version that widened the range</summary>
     public (string Since, float Min, float Max)? Wider { get; init; }
     /// <summary>greyed unless this field is on</summary>
@@ -149,6 +151,8 @@ public static partial class DpsSections
     public const string V1514 = "0.1.1514";
     public const string V1519 = "0.1.1519";
     public const string V1660 = "0.1.1660";
+    public const string V1885 = "0.1.1885";
+    public const string V1933 = "0.1.1933";
 
     private static bool Any(ISlappy s, DpsLetter l) => s.DpsUsing(l, true) || s.DpsUsing(l, false);
 

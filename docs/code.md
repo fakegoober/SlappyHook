@@ -14,6 +14,8 @@ slappy, reads and calls it by reflection, and closes slappy's windows when they 
 
 ## when slappy updates
 
+caught up with slappy 0.1.1933.
+
 - every slappy member we use is in the list in `ReflectionSlappy.cs`. one that's gone only turns off what needs it, and
   the status window shows which.
 - a member that only some versions have also goes in `Optional`.

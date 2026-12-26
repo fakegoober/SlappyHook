@@ -22,7 +22,7 @@ public sealed partial class MainWindow : Window
     private static readonly SlappyAction[] TogetherActions =
         { SlappyAction.HoldHands, SlappyAction.Carry, SlappyAction.Kiss, SlappyAction.Hug, SlappyAction.Leash };
     private static readonly SlappyAction[] FunActions =
-        { SlappyAction.Fight, SlappyAction.Phone, SlappyAction.Dangle, SlappyAction.Balloon, SlappyAction.Face, SlappyAction.Signs };
+        { SlappyAction.Fight, SlappyAction.Phone, SlappyAction.Dangle, SlappyAction.Balloon, SlappyAction.Face, SlappyAction.Signs, SlappyAction.Props, SlappyAction.Status };
 
     private readonly ISlappy slappy;
     private readonly Configuration config;
@@ -35,6 +35,7 @@ public sealed partial class MainWindow : Window
     /// <summary>the toy remote's icon in the dps card, true: at its keys</summary>
     public Action<bool>? OpenRemote { set => dpsRow.Remote = value; }
     public Action? OpenToybox { set => dpsRow.Toybox = value; }
+    public Action? OpenPlappy { set => dpsRow.Plappy = value; }
     public SyncView Sync { get; }
     private int tab;
     private float left;
@@ -203,6 +204,11 @@ public sealed partial class MainWindow : Window
         NowKind.Grouped => FontAwesomeIcon.Users,
         NowKind.RemoteToy or NowKind.RemoteToyOnMe => FontAwesomeIcon.Gamepad,
         NowKind.TailDrag => FontAwesomeIcon.HandRock,
+        NowKind.Props => FontAwesomeIcon.GlassMartiniAlt,
+        NowKind.NameStatus => FontAwesomeIcon.CommentDots,
+        NowKind.HeldToy => FontAwesomeIcon.Shapes,
+        NowKind.Anim => FontAwesomeIcon.Film,
+        NowKind.AnimAsk => FontAwesomeIcon.QuestionCircle,
         _ => FontAwesomeIcon.Fire,
     };
 
@@ -215,6 +221,9 @@ public sealed partial class MainWindow : Window
         NowKind.Dangle => Words.CogDangle,
         NowKind.KissMode => Words.CogKiss,
         NowKind.RemoteToy => Words.CogRemote,
+        NowKind.Props => Words.CogProps,
+        NowKind.NameStatus => Words.CogNameStatus,
+        NowKind.HeldToy => Words.CogToys,
         _ => null,
     };
 
@@ -242,14 +251,21 @@ public sealed partial class MainWindow : Window
             SlappyAction.Fight => true,
             _ => false,
         };
-        var missing = a == SlappyAction.Face ? slappy.IdleFaces().Count == 0 : a == SlappyAction.Signs && !slappy.HasSigns;
+        var missing = a switch
+        {
+            SlappyAction.Face => slappy.IdleFaces().Count == 0,
+            SlappyAction.Signs => !slappy.HasSigns,
+            SlappyAction.Props => !slappy.HasProps,
+            SlappyAction.Status => !slappy.HasNameStatus,
+            _ => false,
+        };
         var why = missing ? Words.MissingFeature
             : needsTarget ? Words.TargetFirst
             : a == SlappyAction.Fight && slappy.PlayerTarget == null ? Words.FightPlayersOnly : null;
         return (lit, why);
     }
 
-    private static FontAwesomeIcon ActionIcon(SlappyAction a) => a switch
+    public static FontAwesomeIcon ActionIcon(SlappyAction a) => a switch
     {
         SlappyAction.HoldHands => FontAwesomeIcon.HandHoldingHeart,
         SlappyAction.Carry => FontAwesomeIcon.PeopleCarry,
@@ -261,6 +277,8 @@ public sealed partial class MainWindow : Window
         SlappyAction.Dangle => FontAwesomeIcon.Feather,
         SlappyAction.Face => FontAwesomeIcon.Smile,
         SlappyAction.Signs => FontAwesomeIcon.HandPaper,
+        SlappyAction.Props => FontAwesomeIcon.GlassMartiniAlt,
+        SlappyAction.Status => FontAwesomeIcon.CommentDots,
         _ => Glyph.ForBalloon,
     };
 

@@ -55,8 +55,8 @@ public sealed partial class SyncView
         if (clicked && Test == null) slappy.SetSetting(field, !heard, main: true);
     }
 
-    private static float PermissionsW => 212 * S;
-    private static float PermissionsCol => 80 * S;
+    private static float PermissionsW => 236 * S;
+    private static float PermissionsCol => 94 * S;
 
     private void Permissions()
     {
@@ -147,8 +147,8 @@ public sealed partial class SyncView
                 TxtDim(text);
                 Tip(why);
             }
-            var emotes = kind == Words.EmotesKind;   // one setting with three values
-            var okField = emotes ? "PairEmotes" : $"Def{kind}Ok";
+            var emotes = kind == Words.EmotesKind || kind == Words.AnimKind;   // one setting with three values
+            var okField = emotes ? kind == Words.AnimKind ? "AnimSync" : "PairEmotes" : $"Def{kind}Ok";
             var denyField = $"AutoDeny{kind}";
             var touch = kind == "Touch";
             if (!slappy.HasSetting(okField))
@@ -158,7 +158,7 @@ public sealed partial class SyncView
             }
             var ok = B(okField);
             var deny = !touch && !emotes && slappy.HasSetting(denyField) && B(denyField);
-            var state = emotes ? slappy.PairEmotes : touch ? ok ? 0 : 2 : ok && !deny ? 0 : deny && !ok ? 2 : 1;
+            var state = emotes ? kind == Words.AnimKind ? slappy.AnimSync : slappy.PairEmotes : touch ? ok ? 0 : 2 : ok && !deny ? 0 : deny && !ok ? 2 : 1;
             for (var i = 0; i < 3; i++)
             {
                 var x = top.X + col + cell * i + cell / 2;
@@ -182,7 +182,7 @@ public sealed partial class SyncView
 
     private PairChoices Defaults => Test != null ? new PairChoices(false, false, false, false, false, false, true) : slappy.DefaultChoices;
 
-    private static float PairCol => 64 * S;
+    private static float PairCol => 90 * S;
 
     /// <summary>
     /// slappy only stores allowed or not for a pair. not allowed is refused where your own default is deny, else you're
@@ -207,7 +207,7 @@ public sealed partial class SyncView
         ImGui.SetCursorPosX(x0);
         var top = ImGui.GetCursorScreenPos();
         var row = -1;
-        foreach (var (label, kind, tip) in Words.ConsentRows.Where(r => r.Kind != Words.EmotesKind && (MainWindow.AdultOn || !Words.AdultConsent(r.Kind))))
+        foreach (var (label, kind, tip) in Words.ConsentRows.Where(r => r.Kind != Words.EmotesKind && r.Kind != Words.AnimKind && (MainWindow.AdultOn || !Words.AdultConsent(r.Kind))))
         {
             row++;
             using var id = ImRaii.PushId(kind);
@@ -252,25 +252,29 @@ public sealed partial class SyncView
     }
 
     /// <summary>
-    /// pair emotes under the other permissions. slappy stores all three here, so ask and deny share the second column.
+    /// pair emotes and partner animations under the other permissions. slappy stores all three here, so ask and deny share the second column.
     /// following your default has no bar, their own choice the blue one. right click goes back to the default
     /// </summary>
-    private PairChoices? PairEmotesRow(PairChoices c, float width)
+    private PairChoices? PolicyRow(Row r, bool anim, float width)
     {
+        var c = r.Choices;
+        PairChoices With(int? policy) => anim ? c with { Anim = policy } : c with { Emotes = policy };
+        var (word, about) = anim ? (Words.AnimRow, Words.AnimTip) : (Words.EmotesRow, Words.EmotesTip);
+        if (anim && Test == null && slappy.HasPlappy(r.Key) is { } there) about += "\n" + (there ? Words.AnimTheyHave : Words.AnimTheyLack);
         PairChoices? next = null;
-        using var id = ImRaii.PushId("emotes");
+        using var id = ImRaii.PushId(anim ? "anim" : "emotes");
         var cell = (width - PairCol) / 2;
         var rowH = 24 * S;
         var line = ImGui.GetTextLineHeight();
         var top = ImGui.GetCursorScreenPos();
         var mid = MathF.Round(top.Y + rowH / 2);
-        var has = Test != null || slappy.HasPairEmotes;
-        var own = c.Emotes;
+        var has = Test != null || (anim ? slappy.HasAnimSync : slappy.HasPairEmotes);
+        var own = anim ? c.Anim : c.Emotes;
         if (own != null) OwnBar(top.X, mid);
         ImGui.SetCursorScreenPos(new Vector2(top.X, mid - line / 2));
-        if (has) Txt(Words.EmotesRow); else TxtDim(Words.EmotesRow);
+        if (has) Txt(word); else TxtDim(word);
         var note = own != null ? Words.EmotesOwn + "\n" + Words.EmotesUseDefaultTip : Words.EmotesFollows;
-        Tip(has ? Words.EmotesTip + "\n" + note : Words.MissingSetting);
+        Tip(has ? about + "\n" + note : Words.MissingSetting);
         if (!has)
         {
             ImGui.SetCursorScreenPos(new Vector2(top.X + PairCol + (cell - Fit.Width("-")) / 2, mid - line / 2));
@@ -280,20 +284,20 @@ public sealed partial class SyncView
         else
         {
             var right = own != null && ImGui.IsItemClicked(ImGuiMouseButton.Right);
-            var now = own ?? (Test != null ? 1 : slappy.PairEmotes);
+            var now = own ?? (Test != null ? 1 : anim ? slappy.AnimSync : slappy.PairEmotes);
             var second = top.X + PairCol + cell * 1.5f;
             var heads = new[] { (Words.Allow, Words.AllowTip), (Words.Ask, Words.AskTip), (Words.Deny, Words.DenyTip) };
             for (var i = 0; i < 3; i++)
             {
                 var x = i == 0 ? top.X + PairCol + cell / 2 : second + (i == 1 ? -13 : 13) * S;
                 // the one your default gives can be picked too, so it stays when the default changes
-                if (ConsentDot(i, new Vector2(MathF.Round(x), mid), now == i) || (own == null && now == i && ImGui.IsItemClicked())) next = c with { Emotes = i };
+                if (ConsentDot(i, new Vector2(MathF.Round(x), mid), now == i) || (own == null && now == i && ImGui.IsItemClicked())) next = With(i);
                 Tip(heads[i].Item1 + "\n" + heads[i].Item2 + "\n" + note);
                 right |= own != null && ImGui.IsItemClicked(ImGuiMouseButton.Right);
             }
             if (right) ImGui.OpenPopup("##emotesdefault");
             using var popup = ImRaii.Popup("##emotesdefault");
-            if (popup.Success && ImGui.Selectable(Words.EmotesUseDefault)) next = c with { Emotes = null };
+            if (popup.Success && ImGui.Selectable(Words.EmotesUseDefault)) next = With(null);
         }
         ImGui.SetCursorScreenPos(top + new Vector2(0, rowH));
         ImGui.Dummy(new Vector2(width, 0));

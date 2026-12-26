@@ -96,7 +96,8 @@ public sealed class ToyboxWindow : SmallWindow
                 if (combo)
                     for (var i = 0; i < Words.ToyPatterns.Length; i++)
                         if (ImGui.Selectable(Words.ToyPatterns[i], i == pattern) && Live) slappy.SetSetting("ToyPattern", i, main: true);
-            SettingBar("ToyArch", Words.ToyArch, 0, 100, 100, "%.0f %%", Words.ToyArchTip, null);
+            // gone in slappy 0.1.1885, where the toy bends by itself
+            if (!Live || slappy.HasSetting("ToyArch")) SettingBar("ToyArch", Words.ToyArch, 0, 100, 100, "%.0f %%", Words.ToyArchTip, null);
             SettingBar("ToySpeed", Words.ToyStrokeSpeed, 5, 150, 1, "%.0f / min", null, null);
             SettingBar("ToyDepthMin", Words.ToyShallow, 0, 100, 100, "%.0f %%", null, null);
             SettingBar("ToyDepth", Words.ToyDeep, 5, 100, 100, "%.0f %%", null, null);

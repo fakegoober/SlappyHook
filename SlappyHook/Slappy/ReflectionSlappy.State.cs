@@ -53,6 +53,9 @@ public sealed partial class ReflectionSlappy
             AddOnLeash(rows, me);
             if (Get<bool>("Plugin.fightOn")) rows.Add(new NowRow { Kind = NowKind.Fight });
             if (Get<bool>("Plugin.phoneUp")) rows.Add(new NowRow { Kind = NowKind.Phone });
+            AddProps(rows);
+            AddNameStatus(rows);
+            AddAnimation(rows);
             AddTailDrag(rows);
             AddRemoteToy(rows);
             var dangle = ConfigValue("Settings.DangleParts") as int? ?? 0;
@@ -232,6 +235,9 @@ public sealed partial class ReflectionSlappy
         why = null;
         switch (row.Kind)
         {
+            case NowKind.Anim when row.Handle is not true:
+                why = Ui.Words.AnimOthersPart;
+                return false;
             case NowKind.HeldBy:
                 why = $"Only {row.Who?.First ?? "they"} can let go.";
                 return false;
@@ -253,7 +259,7 @@ public sealed partial class ReflectionSlappy
 
     public void End(NowRow row)
     {
-        if (!CanEnd(row, out _)) return;
+        if (!CanEnd(row, out _) || EndProps(row)) return;
         switch (row.Kind)
         {
             case NowKind.Hold:
@@ -283,6 +289,7 @@ public sealed partial class ReflectionSlappy
                 break;
             case NowKind.Fight: Command("fight leave"); break;
             case NowKind.Phone: Call("Plugin.PutPhoneAway"); break;
+            case NowKind.NameStatus: SetNameStatus(0); break;
             case NowKind.Dangle: WriteSetting("Settings.DangleParts", 0); break;
             case NowKind.Grouped: Command("group"); break;
             case NowKind.Dps:
@@ -308,6 +315,7 @@ public sealed partial class ReflectionSlappy
         if (ConfigValue("Settings.PreserveSign") is not true) LowerSign();
         StopDuo();   // slappy leaves a pair emote on with Keep sign
         if (ConfigValue("Settings.PreserveEmotion") is not true) StopIdleFace();
+        SetNameStatus(0);   // slappy leaves it on
     }
 
     /// <summary>hands down, the sign's own position put back</summary>
@@ -348,6 +356,8 @@ public sealed partial class ReflectionSlappy
             SlappyAction.Dangle => ((ConfigValue("Settings.DangleParts") as int? ?? 0) & LooseAll) != 0,
             SlappyAction.Balloon => Items(Get("Plugin.leashLines")).Any(l => Field(l, "LeashLine.Balloon") is true),
             SlappyAction.Face => FaceOn,
+            SlappyAction.Props => AnyProp,
+            SlappyAction.Status => NameStatusOn != 0,
             SlappyAction.Signs => Sign() is { Kind: not 0 } || DuoOn,
             _ => false,
         };
@@ -369,6 +379,8 @@ public sealed partial class ReflectionSlappy
             case SlappyAction.Dangle: Command("dangle"); break;
             case SlappyAction.Face: Command("face"); break;
             case SlappyAction.Signs: Command("signs"); break;
+            case SlappyAction.Props: Command("props"); break;
+            case SlappyAction.Status: Command("status"); break;
             case SlappyAction.Balloon:
                 // with nobody targeted this opens the balloon window, the command doesn't
                 if (Has("Plugin.BalloonButton")) Call("Plugin.BalloonButton");
@@ -442,6 +454,7 @@ public sealed partial class ReflectionSlappy
             SlappyWindow.Balloons => "Plugin.balloonWindow",
             SlappyWindow.Dangle => "Plugin.dangleWindow",
             SlappyWindow.Signs => "Plugin.signsWindow",
+            SlappyWindow.Props => "Plugin.rpWindow",
             _ => "Plugin.settingsWindow",
         };
         if (Get(key) is Window w) w.IsOpen = true;

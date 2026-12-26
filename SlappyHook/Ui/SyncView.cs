@@ -417,7 +417,10 @@ public sealed partial class SyncView
         TxtDim(Fit.Phrase("", second, "", inner, out var cut2));
         if (cut2) Tip(second);
         var picked = PairGrid(live.Choices, inner);
-        if ((PairEmotesRow(live.Choices, inner) ?? picked) is { } next && Test == null)
+        picked = PolicyRow(live, false, inner) ?? picked;
+        // only where there is one: most people don't have plappy
+        if (Test != null || slappy.HasAnimSync) picked = PolicyRow(live, true, inner) ?? picked;
+        if (picked is { } next && Test == null)
         {
             if (r.Auto) slappy.SetAutoChoices(r.Key, r.AutoName, next);
             else slappy.SetPairChoices(r.Key, next);

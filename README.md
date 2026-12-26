@@ -6,7 +6,7 @@ everything, slappyhook only swaps its windows.
 ## what it does
 
 - new main window, dps, settings and sync
-- small windows for leash, carry, hold hands, dangle, faces, hand signs, the phone and toys
+- small windows for leash, carry, hold hands, dangle, faces, hand signs, props, your status, the phone and toys
 - three themes: Default, Dalamud and Catppuccin Mocha
 
 ## install
@@ -28,6 +28,7 @@ you need Slappy & Grabby.
 - nothing in the game or in slappy gets patched.
 - `/slappyhook` shows if slappy was found. "Copy report" there gives you something to paste in a bug report, without
   names or codes.
+- `/slappyhook bar` shows a small bar with your favorite buttons. pick them in Settings > Interface.
 - Settings > Interface > "Replace Slappy's windows" turns slappyhook's windows off.
 
 build with `dotnet build -c Release` in `SlappyHook/`. `docs/code.md` says where everything is.

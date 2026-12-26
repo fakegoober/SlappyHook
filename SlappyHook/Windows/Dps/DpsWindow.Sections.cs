@@ -50,7 +50,7 @@ public sealed partial class DpsWindow
             Ui.Tutorial.Mark("dpsbuttons", buttonsFrom, new Vector2(buttonsFrom.X + w + CardPad * 2, ImGui.GetCursorScreenPos().Y - CardGap));
             BeginCard(T.Now, w);
             MainWindow.NowHeading(all.Count == 0 ? Words.NothingGoingOn : Words.GoingOn(all.Count),
-                all.Count == 0 ? Words.NothingHint : string.Join("\n", all.Select(r => Words.Row(r) is var (b, a) ? b + (r.Who?.First ?? "") + a : "")), off, left, w, slappy, Debugging);
+                all.Count == 0 ? Words.NothingHint : string.Join("\n", all.Select(r => Words.Row(r) is var (b, a) ? b + r.Name + a : "")), off, left, w, slappy, Debugging);
             EndCard();
         }
         else

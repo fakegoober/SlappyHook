@@ -269,7 +269,7 @@ public sealed partial class MainWindow
     {
         float Scale(SlappyAction a) => scaled ? ScaleOf(a) : 1;
         var box = !small && BoxOn;
-        var most = small ? Math.Min(11, ShownActions.Length) : box ? 5 : 3;
+        var most = small ? Math.Min(12, ShownActions.Length) : box ? 5 : 3;
         for (var n = most; ; n--)
         {
             // even rows: 9, then 5 + 4, then 3 + 3 + 3

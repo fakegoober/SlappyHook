@@ -537,7 +537,6 @@ public sealed partial class ReflectionSlappy : ISlappy
         ("SignChoice", "Tilt", 'p', 0),
         ("SignChoice", "Face", 'p', 0),
         ("SignChoice", "Tongue", 'p', 0),
-        ("Plugin", "signEditOn", 'f', 0),          // SignEdit.cs:23
         ("Plugin", "SignAllowed", 'm', 2),         // CharacterSigns.cs:21 (static)
         ("Plugin", "SignShown", 'm', 1),           // CharacterSigns.cs:59 (0.1.1700)
         ("Plugin", "HasSignEdit", 'm', 1),         // SignEdit.cs:67
@@ -583,6 +582,115 @@ public sealed partial class ReflectionSlappy : ISlappy
         ("Settings", "PairEmotes", 'f', 0),        // Plugin.cs:44 (0.1.1700, EmotePolicy)
         ("SyncPair", "PairEmotes", 'f', 0),        // Sync.cs:49 (EmotePolicy?, null is the default)
         ("AutoPairPref", "PairEmotes", 'f', 0),    // Sync.cs:21
+        ("Settings", "AnimSync", 'f', 0),          // Plugin.cs:48 (0.1.1885, EmotePolicy)
+        ("SyncPair", "AnimSync", 'f', 0),          // Sync.cs:50
+        ("AutoPairPref", "AnimSync", 'f', 0),      // Sync.cs:21
+        ("Plugin", "AnimReadyFor", 'm', 1),       // AnimSync.cs:315
+        ("Plugin", "HoleAt", 'm', 3),             // MeasuredBody.cs:657
+        ("Plugin", "HoleInner", 'm', 3),          // MeasuredBody.cs:679
+        ("Plugin", "MeasuredTipAsSet", 'm', 2),   // MeasuredBody.cs:787
+        // props to hold and plappy's animations (RpWindow.cs, RpProps.cs, RpScene.cs, AnimSync.cs, 0.1.1885)
+        ("Plugin", "rpWindow", 'f', 0),
+        ("Plugin", "RpReady", 'm', 0),
+        ("Plugin", "RpEquip", 'm', 5),
+        ("Plugin", "RpHas", 'm', 2),
+        ("Plugin", "RpGroups", 'f', 0),
+        ("RpItem", "P", 'f', 0),
+        ("Plugin", "rpProblem", 'f', 0),
+        ("Plugin", "RpTabs", 'f', 0),
+        ("Plugin", "rpRigs", 'f', 0),
+        ("Plugin", "RpDevOnly", 'm', 1),
+        ("PropScene", "Open", 'm', 1),
+        ("Plugin", "RpInMouth", 'm', 1),
+        ("Plugin", "RpName", 'm', 1),
+        ("Prop", "Rig", 'p', 0),
+        ("Prop", "Id", 'p', 0),
+        ("Prop", "Type", 'p', 0),
+        ("PropRig", "Kind", 'p', 0),
+        ("Prop", "Mouth", 'p', 0),
+        ("PropRig", "Can", 'p', 0),
+        ("PropScene", "PoursOut", 'm', 1),
+        ("Prop", "Pack", 'p', 0),
+        ("PropScene", "Actions", 'm', 1),
+        ("Plugin", "RpUse", 'm', 1),
+        ("GlassTops", "Can", 'm', 1),
+        ("Plugin", "RpTopsOn", 'm', 1),
+        ("Plugin", "RpTopNames", 'f', 0),
+        ("Plugin", "rpMaking", 'f', 0),
+        ("RpMaking", "Glass", 'f', 0),
+        ("Plugin", "RpLighterReady", 'm', 1),
+        ("Plugin", "RpUnlit", 'm', 1),
+        ("PropScene", "Doing", 'm', 1),
+        ("Prop", "Lit", 'p', 0),
+        ("RpItem", "Auto", 'f', 0),
+        ("Prop", "Pose", 'p', 0),
+        ("Prop", "Lips", 'p', 0),
+        ("Prop", "Fill", 'p', 0),
+        ("Prop", "Capacity", 'p', 0),
+        ("Prop", "Strength", 'p', 0),
+        ("Prop", "Liquid", 'p', 0),
+        ("Plugin", "RpShown", 'm', 1),
+        ("Prop", "Fizzy", 'p', 0),
+        ("Plugin", "rpScene", 'f', 0),
+        ("Plugin", "rpItems", 'f', 0),
+        ("Prop", "Owner", 'p', 0),
+        ("Prop", "Placed", 'p', 0),
+        ("Plugin", "RpMakingSays", 'f', 0),
+        ("Plugin", "rpSaid", 'f', 0),
+        ("Plugin", "RpAnyMine", 'f', 0),
+        ("Plugin", "RpTakeOne", 'm', 2),
+        ("Plugin", "RpLetGo", 'm', 1),
+        ("Plugin", "RpRemove", 'm', 1),
+        ("Plugin", "RpTakeUp", 'm', 2),
+        ("Plugin", "PutPropsAway", 'm', 1),
+        ("Plugin", "RpUseIt", 'm', 3),
+        ("Plugin", "RpDo", 'm', 7),
+        ("Plugin", "RpStopIt", 'm', 1),
+        ("PropScene", "PourTargets", 'm', 2),
+        ("Plugin", "RpAutoStart", 'm', 1),
+        ("Plugin", "RpAutoSet", 'm', 2),
+        ("Plugin", "RpPoseSet", 'm', 2),
+        ("Plugin", "rpPlacing", 'f', 0),
+        ("Plugin", "rpPlaceYaw", 'f', 0),
+        ("Plugin", "RpDress", 'm', 3),
+        ("Plugin", "RpStir", 'm', 1),
+        ("Plugin", "RpLinear", 'm', 1),
+        ("Plugin", "RpColours", 'f', 0),
+        ("RpKeptMix", "Name", 'f', 0),
+        ("RpKeptMix", "Colour", 'f', 0),
+        ("RpKeptMix", "Strength", 'f', 0),
+        ("RpRecipes", "All", 'f', 0),
+        ("RpRecipes", "Name", 'm', 1),
+        ("Plugin", "RpMakePicked", 'm', 4),
+        ("RpRecipes", "Things", 'f', 0),
+        ("Plugin", "RpShelves", 'f', 0),
+        ("Plugin", "RpAdd", 'm', 3),
+        ("Plugin", "RpHoldType", 'm', 1),
+        ("Plugin", "tipsy", 'f', 0),
+        ("RpTipsy", "Feels", 'm', 2),
+        ("RpTipsy", "Drunk", 'p', 0),
+        ("RpTipsy", "High", 'p', 0),
+        ("Plugin", "RpFreeHand", 'm', 2),
+        ("RpPropsWindow", "hand", 'f', 0),
+        ("Plugin", "RpMineNamed", 'm', 0),
+        ("Plugin", "AnimOn", 'f', 0),
+        ("Plugin", "AnimRows", 'm', 0),
+        ("Plugin", "AnimStop", 'm', 0),
+        ("Plugin", "AnimAsks", 'm', 0),
+        ("Plugin", "AnimDeny", 'm', 2),
+        ("AnimRow", "What", 'p', 0),
+        ("AnimRow", "Rest", 'p', 0),
+        ("PropScene", "SetLit", 'm', 3),
+        ("PropScene", "SetLips", 'm', 3),
+        ("PropScene", "Stock", 'm', 4),
+        ("PropScene", "SetFizz", 'm', 3),
+        ("PropScene", "SetColour", 'm', 2),
+        ("PropScene", "SetStrength", 'm', 2),
+        ("Settings", "RpMixes", 'f', 0),
+        ("Settings", "RpEdits", 'f', 0),
+        ("Settings", "RpLipAt", 'f', 0),
+        ("Plugin", "SwapPhoneHand", 'm', 0),      // RpPhone.cs:51
+        ("Plugin", "DpsPresetSaveAs", 'm', 1),    // DpsPresets.cs:107
         ("Plugin", "alignDrawerOpen", 'f', 0),
         ("Plugin", "myDps", 'f', 0),
         ("MyDps", "Target", 'f', 0),
@@ -675,6 +783,72 @@ public sealed partial class ReflectionSlappy : ISlappy
         ("ActorPreview", "Actor", 'p', 0),
         ("ActorPreview", "Reply", 'p', 0),
         ("RemotePlayer", "Duo", 'f', 0),   // RemoteHands.cs:188
+        // slappy 0.1.1933
+        ("Plugin", "RpWorn", 'm', 1),               // RpGymHold.cs:273
+        ("Plugin", "RpSetUp", 'm', 1),              // RpBallGame.cs:16
+        ("PropScene", "Fixture", 'm', 1),
+        ("PropScene", "BurnsDown", 'm', 1),
+        ("PropScene", "Gym", 'm', 1),
+        ("PropScene", "BagPoses", 'm', 1),
+        ("TopHold", "Of", 'm', 2),
+        ("Prop", "Worn", 'p', 0),
+        ("Prop", "Wakes", 'p', 0),
+        ("Prop", "ByStraw", 'p', 0),
+        ("Prop", "Lipping", 'p', 0),
+        ("PropRig", "Zones", 'p', 0),
+        ("PropRig", "Bits", 'p', 0),
+        ("RpItem", "Test", 'f', 0),
+        ("RpStrength", "Name", 'm', 1),
+        ("RpKeptMix", "Wakes", 'f', 0),
+        ("RpCaffeine", "Ways", 'f', 0),
+        ("Plugin", "CaffeineFeels", 'm', 0),        // RpJittery.cs:21
+        ("Plugin", "RpTumbles", 'm', 1),            // RpTumble.cs:25
+        ("Plugin", "RpPuffHeld", 'm', 2),           // RpAuto.cs:94
+        ("Plugin", "rpAims", 'f', 0),               // RpTossing.cs:16
+        ("Plugin", "RpAimToss", 'm', 1),
+        ("Plugin", "RpForThem", 'm', 1),            // RpSharing.cs:69
+        ("Plugin", "RpOnWrist", 'm', 1),
+        ("Plugin", "RpDyesOf", 'm', 1),             // RpPurseHold.cs:236
+        ("Plugin", "RpDye", 'm', 2),
+        ("Plugin", "RpDyeNames", 'f', 0),
+        ("Plugin", "RpDyeSets", 'f', 0),
+        ("Plugin", "RpPistolPoses", 'f', 0),        // RpPistol.cs:79
+        ("Plugin", "RpPistolPoseTips", 'f', 0),
+        ("Plugin", "RpPistolDyes", 'f', 0),
+        ("Plugin", "RpPistolSets", 'f', 0),
+        ("Plugin", "RpGlassWords", 'm', 1),         // RpGlass.cs:5
+        ("Plugin", "RpShelfWords", 'm', 1),         // RpBookHold.cs:108
+        ("Plugin", "RpPlayWords", 'm', 1),          // RpBallHold.cs:121
+        ("Plugin", "RpGymWords", 'm', 1),           // RpGymHold.cs:267
+        ("Plugin", "RpTopNames_", 'f', 0),          // RpTopHold.cs:11
+        ("Plugin", "RpTopTips", 'f', 0),
+        ("Settings", "RpLollyAt", 'f', 0),
+        ("Plugin", "myStatus", 'f', 0),             // CharacterStatus.cs:15
+        ("Plugin", "StatusFits", 'm', 2),
+        ("StatusLine", "All", 'f', 0),
+        ("Plugin", "TakeAutoChoices", 'm', 1),      // ConsentRules.cs:141
+        ("Plugin", "LeaveRefusals", 'm', 1),
+        ("Plugin", "onceKept", 'f', 0),
+        ("Plugin", "autoPairSaid", 'f', 0),         // AutoPair.cs:28
+        ("Plugin", "hereAt", 'f', 0),
+        ("Plugin", "hereSentAt", 'f', 0),
+        ("AutoPairPref", "Own", 'f', 0),
+        ("AutoPairPref", "LewdOk", 'f', 0),
+        ("SyncPair", "LewdOk", 'f', 0),
+        ("Settings", "HonorificStats", 'f', 0),     // HonorificTitle.cs
+        ("HonorificStat", "On", 'f', 0),
+        ("HonorificStat", "Text", 'f', 0),
+        ("Plugin", "TitleStats", 'f', 0),
+        ("TitleStat", "Key", 'p', 0),
+        ("TitleStat", "Name", 'p', 0),
+        ("TitleStat", "Adult", 'p', 0),
+        ("TitleStat", "Message", 'p', 0),
+        ("Plugin", "titleTurns", 'f', 0),
+        ("TitleTurns", "Show", 'm', 2),
+        ("Plugin", "titleTypedAt", 'f', 0),
+        ("StatTitle", "Made", 'm', 2),
+        ("StatTitle", "GradientNames", 'f', 0),
+        ("StatTitle", "Motions", 'f', 0),
     };
 
     /// <summary>only some slappy versions have these, so missing them is fine</summary>
@@ -697,8 +871,26 @@ public sealed partial class ReflectionSlappy : ISlappy
         "IdleFacePreset.MouthStrength", "IdleFacePreset.CheekStrength", "IdleFacePreset.Tongue", "IdleFacePreset.TongueLift", "IdleFacePreset.TongueSide", "IdleFacePreset.Drool",
         "Settings.PreserveEmotion", "Settings.PreserveSign", "Plugin.IdleLooks", "IdleLook.Style", "IdleLook.Icon", "IdleLook.Lips", "ExprStyle.Name", "Plugin.GestureNames", "Plugin.characterSign",
         "SignChoice.Kind", "SignChoice.Sides", "SignChoice.Animate", "SignChoice.Height", "SignChoice.Width", "SignChoice.Reach", "SignChoice.Tilt",
-        "SignChoice.Face", "SignChoice.Tongue", "Plugin.signEditOn", "Plugin.SignAllowed", "Plugin.SignShown", "Plugin.HasSignEdit", "Plugin.ResetSignEdit", "Plugin.signsWindow",
+        "SignChoice.Face", "SignChoice.Tongue", "Plugin.SignAllowed", "Plugin.SignShown", "Plugin.HasSignEdit", "Plugin.ResetSignEdit", "Plugin.signsWindow",
         "Plugin.pointMode", "Plugin.pointSpot", "Plugin.pickPoint", "Plugin.PointAim", "Settings.PairEmotes", "SyncPair.PairEmotes", "AutoPairPref.PairEmotes",
+        "Settings.AnimSync", "SyncPair.AnimSync", "AutoPairPref.AnimSync", "Plugin.AnimReadyFor", "Plugin.SwapPhoneHand", "Plugin.HoleAt", "Plugin.HoleInner", "Plugin.MeasuredTipAsSet", "Plugin.DpsPresetSaveAs",
+        "Plugin.rpWindow", "Plugin.RpReady", "Plugin.RpEquip", "Plugin.RpHas", "Plugin.RpGroups", "RpItem.P",
+        "Plugin.rpProblem", "Plugin.RpTabs", "Plugin.rpRigs", "Plugin.RpDevOnly", "PropScene.Open", "Plugin.RpInMouth",
+        "Plugin.RpName", "Prop.Rig", "Prop.Id", "Prop.Type", "PropRig.Kind", "Prop.Mouth",
+        "PropRig.Can", "PropScene.PoursOut", "Prop.Pack", "PropScene.Actions", "Plugin.RpUse", "GlassTops.Can",
+        "Plugin.RpTopsOn", "Plugin.RpTopNames", "Plugin.rpMaking", "RpMaking.Glass", "Plugin.RpLighterReady", "Plugin.RpUnlit",
+        "PropScene.Doing", "Prop.Lit", "RpItem.Auto", "Prop.Pose", "Prop.Lips", "Prop.Fill",
+        "Prop.Capacity", "Prop.Strength", "Prop.Liquid", "Plugin.RpShown", "Prop.Fizzy", "Plugin.rpScene",
+        "Plugin.rpItems", "Prop.Owner", "Prop.Placed", "Plugin.RpMakingSays", "Plugin.rpSaid", "Plugin.RpAnyMine",
+        "Plugin.RpTakeOne", "Plugin.RpLetGo", "Plugin.RpRemove", "Plugin.RpTakeUp", "Plugin.PutPropsAway", "Plugin.RpUseIt",
+        "Plugin.RpDo", "Plugin.RpStopIt", "PropScene.PourTargets", "Plugin.RpAutoStart", "Plugin.RpAutoSet", "Plugin.RpPoseSet",
+        "Plugin.rpPlacing", "Plugin.rpPlaceYaw", "Plugin.RpDress", "Plugin.RpStir", "Plugin.RpLinear", "Plugin.RpColours",
+        "RpKeptMix.Name", "RpKeptMix.Colour", "RpKeptMix.Strength", "RpRecipes.All", "RpRecipes.Name", "Plugin.RpMakePicked",
+        "RpRecipes.Things", "Plugin.RpShelves", "Plugin.RpAdd", "Plugin.RpHoldType", "Plugin.tipsy", "RpTipsy.Feels",
+        "RpTipsy.Drunk", "RpTipsy.High", "Plugin.RpFreeHand", "RpPropsWindow.hand", "Plugin.RpMineNamed", "Plugin.AnimOn",
+        "Plugin.AnimRows", "Plugin.AnimStop", "Plugin.AnimAsks", "Plugin.AnimDeny", "AnimRow.What", "AnimRow.Rest",
+        "PropScene.SetLit", "PropScene.SetLips", "PropScene.Stock", "PropScene.SetFizz", "PropScene.SetColour", "PropScene.SetStrength",
+        "Settings.RpMixes", "Settings.RpEdits", "Settings.RpLipAt",
         "Plugin.moanNow", "Plugin.notesMoving", "Plugin.cumGroup", "Plugin.MoanFamilies", "Plugin.MoanTakes", "Plugin.MyMoanVoice", "Plugin.HeadWorld",
         "Plugin.PlaySound", "Plugin.HeardWithin",
         "Plugin.toyInHand", "Plugin.HoldToy", "Plugin.ToyColor", "Plugin.ToyAccent", "Plugin.SetToyColor", "Plugin.ToyWidth", "Plugin.ToyLength", "Plugin.SetToyScale",
@@ -744,6 +936,19 @@ public sealed partial class ReflectionSlappy : ISlappy
         "Plugin.StartPreview", "Plugin.SameDuo", "Plugin.DuoElapsed", "Plugin.Outcome", "Plugin.WonThumbWar", "Plugin.ThumbPinAt",
         "Plugin.FightActive", "Plugin.actorsShown", "Plugin.ActorOfMine", "DuoState.Peer", "DuoState.Kind", "DuoState.Stage",
         "DuoState.Play", "DuoState.Preview", "ActorPreview.Actor", "ActorPreview.Reply", "RemotePlayer.Duo",
+        // 0.1.1933
+        "Plugin.RpWorn", "Plugin.RpSetUp", "PropScene.Fixture", "PropScene.BurnsDown", "PropScene.Gym", "PropScene.BagPoses",
+        "TopHold.Of", "Prop.Worn", "Prop.Wakes", "Prop.ByStraw", "Prop.Lipping", "PropRig.Zones",
+        "PropRig.Bits", "RpItem.Test", "RpStrength.Name", "RpKeptMix.Wakes", "RpCaffeine.Ways", "Plugin.CaffeineFeels",
+        "Plugin.RpTumbles", "Plugin.RpPuffHeld", "Plugin.rpAims", "Plugin.RpAimToss", "Plugin.RpForThem", "Plugin.RpOnWrist",
+        "Plugin.RpDyesOf", "Plugin.RpDye", "Plugin.RpDyeNames", "Plugin.RpDyeSets", "Plugin.RpPistolPoses", "Plugin.RpPistolPoseTips",
+        "Plugin.RpPistolDyes", "Plugin.RpPistolSets", "Plugin.RpGlassWords", "Plugin.RpShelfWords", "Plugin.RpPlayWords", "Plugin.RpGymWords",
+        "Plugin.RpTopNames_", "Plugin.RpTopTips", "Settings.RpLollyAt",
+        "Plugin.myStatus", "Plugin.StatusFits", "StatusLine.All",
+        "Plugin.TakeAutoChoices", "Plugin.LeaveRefusals", "Plugin.onceKept", "Plugin.autoPairSaid", "Plugin.hereAt", "Plugin.hereSentAt",
+        "AutoPairPref.Own", "AutoPairPref.LewdOk", "SyncPair.LewdOk", "Settings.HonorificStats", "HonorificStat.On", "HonorificStat.Text",
+        "Plugin.TitleStats", "TitleStat.Key", "TitleStat.Name", "TitleStat.Adult", "TitleStat.Message", "Plugin.titleTurns",
+        "TitleTurns.Show", "Plugin.titleTypedAt", "StatTitle.Made", "StatTitle.GradientNames", "StatTitle.Motions",
     };
 
     private readonly SlappyBridge bridge;
@@ -789,7 +994,9 @@ public sealed partial class ReflectionSlappy : ISlappy
             bodyCache.Clear();
             settingPaths.Clear();
             Ui.Words.SlappyHasStatusNotes = inst != null && HasSetting("HideLockNote");
+            Ui.Words.SlappyDragsElbow = inst != null && HasSetting("GrabObjects");
             Ui.Words.SlappyClonesFight = inst != null && Has("Plugin.fightDummyWho");
+            Ui.Words.SlappyMoreProps = inst != null && HasWornProps;
             clonesLeash = false;
             faceStyleIds = null;
             idleFaces = null;
@@ -810,7 +1017,8 @@ public sealed partial class ReflectionSlappy : ISlappy
         {
             "Plugin" => pluginType,
             "ZoneDef" or "Settings" or "DpsPreset" or "HolePreset" or "DpsHole" or "CarryData" or "SyncPair" or "PairAudioSettings" or "ToyLink" or "AutoPairPref"
-                or "CageSetup" or "ToyRoute" or "IdleFacePreset" => pluginType.Assembly.GetType("GrabbySlappy." + owner),
+                or "CageSetup" or "ToyRoute" or "IdleFacePreset" or "RpRecipes" or "RpTipsy" or "RpCaffeine" or "StatusLine" or "StatTitle" or "HonorificStat" or "TitleTurns" or "AnimRow" => pluginType.Assembly.GetType("GrabbySlappy." + owner),
+            "Prop" or "PropRig" or "PropScene" or "GlassTops" or "TopHold" or "RpStrength" => pluginType.Assembly.GetType("SlappyProps." + owner),
             _ => pluginType.GetNestedType(owner, All),
         };
     }

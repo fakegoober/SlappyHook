@@ -21,6 +21,7 @@ public sealed partial class Plugin : IDalamudPlugin
     [PluginService] internal static IClientState ClientState { get; private set; } = null!;
     [PluginService] internal static ITextureProvider Textures { get; private set; } = null!;
     [PluginService] internal static IChatGui Chat { get; private set; } = null!;
+    [PluginService] internal static ICondition Condition { get; private set; } = null!;
     [PluginService] internal static IFramework Framework { get; private set; } = null!;
 
     private const string CommandName = "/slappyhook";
@@ -34,6 +35,8 @@ public sealed partial class Plugin : IDalamudPlugin
     private const string SlappyDangleId = "###GrabbySlappyDangle";
     private const string SlappyFaceId = "###GrabbySlappyIdleFace";
     private const string SlappySignsId = "###GrabbySlappySigns";
+    private const string SlappyPropsId = "###GrabbySlappyRpProps";
+    private const string SlappyNameStatusId = "###GrabbySlappyStatus";
     private const string SlappyOptionsId = "###GrabbySlappyOptions";
     private const string SlappyIntroId = "###GrabbySlappyIntro";
     private const string SlappyHolesId = "###GrabbySlappyDpsConfig";
@@ -54,6 +57,7 @@ public sealed partial class Plugin : IDalamudPlugin
     private readonly MainWindow mainWindow;
     private readonly DpsWindow dpsWindow;
     private readonly HeartOverlay heart;
+    private readonly QuickBarOverlay quickBar;
     private readonly LeashWindow leashWindow, balloonWindow;
     private readonly CarryWindow carryWindow;
     private readonly SmallPlaces places;
@@ -62,6 +66,8 @@ public sealed partial class Plugin : IDalamudPlugin
     private readonly KissWindow kissWindow;
     private readonly IdleFaceWindow faceWindow;
     private readonly SignsWindow signsWindow;
+    private readonly PropsWindow propsWindow;
+    private readonly NameStatusWindow nameStatusWindow;
     private readonly RemoteToyWindow remoteWindow;
     private readonly ToyboxWindow toyboxWindow;
     private readonly ActionWindow hugWindow, fightWindow;
@@ -113,6 +119,8 @@ public sealed partial class Plugin : IDalamudPlugin
         kissWindow = new KissWindow(Slappy) { ClosedByHand = () => { if (KissModeOn()) Slappy.RunSlappy("kiss"); } };
         faceWindow = new IdleFaceWindow(Slappy);
         signsWindow = new SignsWindow(Slappy, OpenSlappySignsWindow);
+        propsWindow = new PropsWindow(Slappy, OpenSlappyPropsWindow);
+        nameStatusWindow = new NameStatusWindow(Slappy);
         remoteWindow = new RemoteToyWindow(Slappy);
         toyboxWindow = new ToyboxWindow(Slappy);
         adultLock = new AdultLock(Slappy, Configuration);
@@ -135,11 +143,21 @@ public sealed partial class Plugin : IDalamudPlugin
             SlappyAction.Phone => phoneWindow,
             SlappyAction.Face => faceWindow,
             SlappyAction.Signs => signsWindow,
+            SlappyAction.Props => propsWindow,
+            SlappyAction.Status => nameStatusWindow,
             _ => null,
         };
         mainWindow.DpsOpen = () => dpsWindow.IsOpen;
         mainWindow.OpenRemote = keys => { Beside(remoteWindow); remoteWindow.Open(keys); };
         mainWindow.OpenToybox = () => { Beside(toyboxWindow); toyboxWindow.IsOpen = !toyboxWindow.IsOpen; };
+        mainWindow.OpenPlappy = () => PluginLinks.Open(PluginLinks.Plappy);
+        quickBar = new QuickBarOverlay(Slappy, Configuration, mainWindow, () => Condition[Dalamud.Game.ClientState.Conditions.ConditionFlag.InCombat])
+        {
+            OpenSettings = () => mainWindow.ShowSettings("interface"),
+            OpenMain = OpenMain,
+            MainOpen = () => mainWindow.IsOpen,
+            OpenToys = () => { Beside(toyboxWindow); toyboxWindow.IsOpen = !toyboxWindow.IsOpen; },
+        };
         mainWindow.DpsButtonsElsewhere = () => dpsWindow.ShowsButtons;
         mainWindow.ToggleDps = () =>
         {
@@ -165,6 +183,7 @@ public sealed partial class Plugin : IDalamudPlugin
         balloonWindow.Covered = (at, size) => places.Covered(balloonWindow, at, size);
         phoneWindow.Covered = (at, size) => places.Covered(phoneWindow, at, size);
         toyboxWindow.Covered = (at, size) => places.Covered(toyboxWindow, at, size);
+        propsWindow.Covered = (at, size) => places.Covered(propsWindow, at, size);
         // ids match by ending, so longer ones first
         Catcher = new WindowCatcher(Bridge,
             (SlappyDpsId, () => DpsAsked(null)), (SlappyHolesId, () => DpsAsked("holecfg")), (SlappyCagesId, () => DpsAsked("cages")), (SlappyRemoteId, () => AdultAsked(remoteWindow)), (SlappyToyboxId, () => AdultAsked(toyboxWindow)), (SlappyPairId, PairWindowAsked), (SlappyGposeId, GposeAsked),
@@ -172,7 +191,7 @@ public sealed partial class Plugin : IDalamudPlugin
             // /slappy intro asks for our tutorial again
             (SlappyIntroId, () => { tutorial.Reset(); return mainWindow; }),
             (SlappyStatsId, () => { mainWindow.ShowSettings("stats"); return mainWindow; }), (SlappyCarryId, () => Live(carryWindow)),
-            (SlappyHoldHandsId, () => Live(holdWindow)), (SlappyDangleId, () => Live(dangleWindow)), (SlappyFaceId, () => Live(faceWindow)), (SlappySignsId, () => Live(signsWindow)), (SlappyOptionsId, SettingsAsked),
+            (SlappyHoldHandsId, () => Live(holdWindow)), (SlappyDangleId, () => Live(dangleWindow)), (SlappyFaceId, () => Live(faceWindow)), (SlappySignsId, () => Live(signsWindow)), (SlappyPropsId, () => { propsWindow.At(Slappy.PropWindowHand); return Live(propsWindow); }), (SlappyNameStatusId, () => Live(nameStatusWindow)), (SlappyOptionsId, SettingsAsked),
             (SlappyMainId, () => mainWindow));
 
         statusWindow = new StatusWindow(Slappy, Bridge, Configuration, PluginInterface.Manifest.AssemblyVersion.ToString(), OpenMain);
@@ -191,6 +210,8 @@ public sealed partial class Plugin : IDalamudPlugin
         windowSystem.AddWindow(phoneWindow);
         windowSystem.AddWindow(faceWindow);
         windowSystem.AddWindow(signsWindow);
+        windowSystem.AddWindow(propsWindow);
+        windowSystem.AddWindow(nameStatusWindow);
         windowSystem.AddWindow(remoteWindow);
         windowSystem.AddWindow(toyboxWindow);
         // esc cancels picking and key setting, and the game uses it too
@@ -204,17 +225,18 @@ public sealed partial class Plugin : IDalamudPlugin
             {
                 CatchNow = () => Catcher.Tick(),
                 Dps = dpsWindow,
-                ActionWindows = new SmallWindow[] { kissWindow, hugWindow, fightWindow, phoneWindow, balloonWindow, remoteWindow, faceWindow, signsWindow, toyboxWindow },
+                ActionWindows = new SmallWindow[] { kissWindow, hugWindow, fightWindow, phoneWindow, balloonWindow, remoteWindow, faceWindow, signsWindow, toyboxWindow, propsWindow, nameStatusWindow },
                 Remote = remoteWindow,
                 Balloon = balloonWindow,
                 Status = statusWindow,
                 Heart = heart,
+                Bar = quickBar,
             });
 #endif
 
         CommandManager.AddHandler(CommandName, new CommandInfo(OnCommand)
         {
-            HelpMessage = "Opens the SlappyHook status window. /slappyhook debug turns debug mode on or off."
+            HelpMessage = "Opens the SlappyHook status window. /slappyhook bar shows or hides the quick bar, /slappyhook debug turns debug mode on or off."
         });
 
         PluginInterface.UiBuilder.Draw += Draw;
@@ -267,6 +289,7 @@ public sealed partial class Plugin : IDalamudPlugin
         windowSystem.Draw();
         dpsWindow.AfterFrame();
         heart.Draw();
+        quickBar.Draw();
         DrawTours();
         mainWindow.Settings.AfterFrame();
 #if SELFTEST
@@ -335,6 +358,12 @@ public sealed partial class Plugin : IDalamudPlugin
             Ui.DebugMode.On = Configuration.DebugMode;
             Configuration.Save();
             Chat.Print(Configuration.DebugMode ? Ui.Words.DebugOnChat : Ui.Words.DebugOffChat);
+            return;
+        }
+        if (args.Trim().Equals("bar", System.StringComparison.OrdinalIgnoreCase))
+        {
+            Configuration.QuickBar = !Configuration.QuickBar;
+            Configuration.Save();
             return;
         }
         statusWindow.Toggle();

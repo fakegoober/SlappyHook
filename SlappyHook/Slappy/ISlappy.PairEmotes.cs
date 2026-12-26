@@ -7,4 +7,10 @@ public partial interface ISlappy
     bool HasPairEmotes { get; }
     /// <summary>your default: 0 allow, 1 ask, 2 deny</summary>
     int PairEmotes { get; }
+
+    /// <summary>the same for plappy's partner animations (AnimSync.cs, 0.1.1885)</summary>
+    bool HasAnimSync { get; }
+    int AnimSync { get; }
+    /// <summary>does that pair run plappy, by code or character. null: not known</summary>
+    bool? HasPlappy(string key);
 }

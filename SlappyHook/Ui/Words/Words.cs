@@ -16,9 +16,9 @@ public static partial class Words
     public const string RightNow = "RIGHT NOW";
     public const string StopAll = "Stop All";
     public const string StopAllTip =
-        "Everyone lets go and everything stops: hands, kisses, carrying, DPS, the phone, dangle and fights. " +
+        "Everyone lets go and everything stops: hands, kisses, carrying, DPS, the phone, props, your status, dangle and fights. " +
         "A leash on someone comes back to your hand; you slip off any leash you're on. " +
-        "The let go key and /slappy stop leave the phone, dangle and fights alone.";
+        "The let go key and /slappy stop leave the phone, your status, dangle and fights alone.";
     public const string NothingGoingOn = "Nothing going on.";
     public const string NothingHint = "Target someone, then pick something below.";
 
@@ -37,6 +37,8 @@ public static partial class Words
         SlappyAction.Dangle => "Dangle",
         SlappyAction.Face => "Face",
         SlappyAction.Signs => "Signs",
+        SlappyAction.Props => "Props",
+        SlappyAction.Status => NameStatusTitle,
         _ => "Balloon",
     };
 
@@ -63,6 +65,8 @@ public static partial class Words
         SlappyAction.Dangle => "Choose which of your limbs dangle.",
         SlappyAction.Face => "Pick a face to wear outside a DPS.",
         SlappyAction.Signs => "Raise a hand and make a sign.",
+        SlappyAction.Props => SlappyMoreProps ? "Hold a drink, a snack, a smoke or a bag, and use it." : "Hold a drink, a coffee or a smoke, and use it.",
+        SlappyAction.Status => "Show a status over your name: AFK, Chilling and more.",
         _ => who != null
             ? $"Float {who} above your hand on a string. Click again to bring them down."
             : "Opens the balloon window.",
@@ -92,6 +96,9 @@ public static partial class Words
         NowKind.RemoteToy => r.Part == "copy" ? ("Buzzing your test copy's toys", "") : r.Who == null ? ("Buzzing your own toys", "") : ("Buzzing ", "'s toys"),
         NowKind.RemoteToyOnMe => ("", " has your remote"),
         NowKind.TailDrag => ("Dragging ", " by the tail"),
+        NowKind.Props or NowKind.HeldToy => ("Holding ", ""),
+        NowKind.NameStatus => ("Status: ", ""),
+        NowKind.Anim or NowKind.AnimAsk => ("", ""),
         _ => r.Dps is { } d ? DpsRow(d) : ("", ""),
     };
 
@@ -104,6 +111,7 @@ public static partial class Words
     {
         NowKind.Hold => r.BothHands ? "Both your hands." : $"Your {HandName(r.Side).ToLowerInvariant()}.",
         NowKind.Grab => $"Your {HandName(r.Side).ToLowerInvariant()}.",
+        NowKind.AnimAsk => AnimAskTip,
         NowKind.KissMode => "Hold your kiss key and click where to kiss.",
         NowKind.Leash => r.Slot >= 0 ? Place(r) : null,
         NowKind.Balloon => r.Slot >= 0 ? Place(r) : null,
@@ -147,6 +155,11 @@ public static partial class Words
             NowKind.RemoteToy => r.Part == "copy" ? "Stop buzzing your test copy's toys" : r.Who == null ? "Stop buzzing your own toys" : $"Stop buzzing {n}'s toys",
             NowKind.RemoteToyOnMe => $"Take your remote back from {n}",
             NowKind.TailDrag => $"Let go of {n}'s tail",
+            NowKind.Props => "Put your props away",
+            NowKind.HeldToy => "Put the toys away",
+            NowKind.NameStatus => "Take your status off",
+            NowKind.Anim => "Stop the animation",
+            NowKind.AnimAsk => "Say no",
             _ => r.Dps is { } d ? DpsStop(d, n) : "Stop",
         };
     }

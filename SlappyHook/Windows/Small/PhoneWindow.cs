@@ -201,7 +201,9 @@ public sealed class PhoneWindow : SmallWindow
     {
         why = slappy.HasSetting(field) ? why : Words.MissingSetting;
         var on = IsOn(field);
-        if (ToggleRow("##" + field, label, ref on, why ?? tip, why == null) && Live) slappy.SetSetting(field, on, main: true);
+        if (!ToggleRow("##" + field, label, ref on, why ?? tip, why == null) || !Live) return;
+        if (field == "PhoneRightHand") slappy.SetPhoneRightHand(on);
+        else slappy.SetSetting(field, on, main: true);
     }
 
     private void SettingBar(string field, string label, float min, float max, float scale, string format, string? tip, string? why)

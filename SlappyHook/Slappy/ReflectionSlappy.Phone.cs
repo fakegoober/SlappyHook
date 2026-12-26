@@ -80,6 +80,14 @@ public sealed partial class ReflectionSlappy
         return new PhoneAngle(now.X / Degree, now.Y / Degree, (right ? across : held) / Degree, (right ? held : across) / Degree, down / Degree, up / Degree);
     }
 
+    /// <summary>slappy 0.1.1885 also moves what the other hand holds out of the way</summary>
+    public void SetPhoneRightHand(bool right)
+    {
+        if (ConfigValue("Settings.PhoneRightHand") is bool now && now == right) return;
+        if (Has("Plugin.SwapPhoneHand")) Call("Plugin.SwapPhoneHand");
+        else WriteSetting("Settings.PhoneRightHand", right);
+    }
+
     public void SetPhoneAngle(float yaw, float pitch) => Set("Plugin.phoneFrameRequest", new Vector2(yaw, pitch) * Degree);
 
     public Vector2? PhoneShift => Get("Plugin.phoneFramePan") as Vector2?;

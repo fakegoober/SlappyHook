@@ -7,7 +7,7 @@ using SlappyHook.Ui;
 namespace SlappyHook;
 
 /// <summary>made up states for the windows, used by the self test and debug mode. none of it goes to slappy</summary>
-public static class Samples
+public static partial class Samples
 {
     public static Person P(int i, bool longName) =>
         new(1000 + i, longName ? "Alexandrine Delacroix" : new[] { "Alice Lastname", "Bob Lastname", "Dana Lastname", "Emil Lastname", "Fay Lastname", "Gus Lastname" }[i % 6]);
@@ -65,7 +65,7 @@ public static class Samples
         var connected = new SyncInfo(SyncState.Connected, "12,345 online", 1, 0, "Connected");
         var found = new[] { "Lightless" };
         var d = new PairChoices(false, false, false, false, false, false, true);
-        var own = d with { Hands = true, Kiss = true, Emotes = 2 };
+        var own = d with { Hands = true, Kiss = true, Emotes = 2, Anim = 0 };
         var few = new List<CodePair>
         {
             new("ALXAN2DR7E", "ALXAN-2DR7E", "", false, true, 1001, "Alexandrine Delacroix", own),

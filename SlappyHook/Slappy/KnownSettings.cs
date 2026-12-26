@@ -20,6 +20,12 @@ public static class KnownSettings
         // the phone's camera and arm tuning: only in slappy's dev window, or left over from before each camera had its own.
         // PhoneBarAt is where you dragged slappy's phone bar
         "PhoneBarAt",
+        // where slappy keeps props, their poses and its own window's folds, and an old switch read once (0.1.1885)
+        "Version", "RpEdits", "RpPoses", "RpTab", "RpSections", "RpBubbleAt", "RpHolds", "RpLipAt", "RpScreen", "CountsReset",
+        // what slappy keeps for each prop, and what it has no control for itself (0.1.1933). HonorificLast: whose turn it is
+        "RpDyes", "RpLollyAt", "RpTumble", "RpKick", "RpShards", "RpSleepFor", "RpIce", "RpSmoke", "RpLife", "HonorificLast",
+        // slappy's own quick bar. ours is a separate one
+        "QuickBar",
         // set by dragging on slappy's own handles or the shot, or old values read once (0.1.1775)
         "ToySizes", "ToyLengths", "ToyWidths", "ToyClears", "ToyColors", "ToyAccents", "ToyEdits", "FacePoseFolder", "PhoneSquare", "AutoPrefsHaveCodes",
         "PhoneTextAt", "PhoneTextTall", "PhoneCrowdWithin", "PhoneCrowdNpc", "PhoneCrowdPc",
@@ -134,5 +140,13 @@ public static class KnownSettings
         "PairEmotes",
         // slappy 0.1.1775
         "ToyMotionKey", "ToyMotionToggle", "ToySpeed", "ToyDepth", "ToyDepthMin", "ToyVibe", "ToyFloppy", "ToyPattern", "ToyArch", "PhoneShake", "PhoneShape", "ToysDepthMouth", "ToysDepthTits", "ToysDepthHands", "ToysWandTaken", "ToysWandGiven", "ToysWandStrength",
+        // slappy 0.1.1885
+        "ShowPosePreview", "GrabObjects", "MeasuredSpots", "RpSounds", "RpBubble", "RpLoose", "RpBubbleScale", "RpBubbleOpacity", "AnimSync",
+        "RpHead", "RpWears", "RpScreenDrunk", "RpScreenHigh", "RpScreenCalm", "RpTipsyBody", "RpTipsyWalk", "RpShare", "RpMixes",
+        // slappy 0.1.1933
+        "RpBreaks", "RpCatch", "RpPassOut", "RpScreenOut", "RpCaffeineBody", "RpScreenCaffeine", "RpCaffeineLooks", "RpEarsOn", "RpEarsAll", "RpEars", "RpFed", "RpLetIn",
+        "RpBurnsFor", "RpTossStays", "RpTossSpent", "RpRealSmokes", "RpPuffs",
+        "HonorificOn", "HonorificUnder", "HonorificColourOn", "HonorificSupporter", "HonorificStats", "HonorificAlways", "HonorificSeconds", "HonorificColour", "HonorificGlow", "HonorificGlow2",
+        "HonorificGlowKind", "HonorificGradient", "HonorificMotion",
     };
 }

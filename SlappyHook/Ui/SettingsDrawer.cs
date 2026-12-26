@@ -86,7 +86,7 @@ public sealed class SettingsDrawer
 
     public bool OwnRow(Ctrl c, float width) => LabelNeed(c) > Column + 0.5f || ControlNeed(c) > width - Column + 0.5f;
 
-    public bool Visible(Ctrl c) => DpsSections.Has(slappy.SlappyVersion, c.Since) && (!c.Adult || Windows.MainWindow.AdultOn);
+    public bool Visible(Ctrl c) => DpsSections.Has(slappy.SlappyVersion, c.Since) && (!c.Gone || c.Field is { } f && slappy.HasSetting(P(f))) && (!c.Adult || Windows.MainWindow.AdultOn);
 
     private string P(string path)
     {

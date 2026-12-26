@@ -222,13 +222,17 @@ public sealed partial class DpsRow
     /// <summary>toys to hold, only in the main window</summary>
     public Action? Toybox { get; set; }
 
+    /// <summary>the plappy plugin's window, only in the main window while plappy runs</summary>
+    public Action? Plappy { get; set; }
+
     private void ToolRow(float left, float width, bool off, IReadOnlyList<NowRow> rows, EndButton end, bool original, bool receive, Person? target)
     {
         var remote = Remote != null && marking && slappy.RemoteToyHere;
         var toys = Toybox != null && marking && slappy.ToyboxHere;
+        var plappy = Plappy != null && marking && PluginLinks.Opens(PluginLinks.Plappy);
         if (!original)
         {
-            var pill = width - (5 + (remote ? 1 : 0) + (toys ? 1 : 0)) * (H + Gap);
+            var pill = width - (5 + (remote ? 1 : 0) + (toys ? 1 : 0) + (plappy ? 1 : 0)) * (H + Gap);
             Fit.CheckWidth("Give | Receive", 2 * (MathF.Max(Fit.Width(Words.Give), Fit.Width(Words.Receive)) + Pad), pill);
             if (Pill(receive, !off, pill / 2))
             {
@@ -263,6 +267,12 @@ public sealed partial class DpsRow
         {
             ImGui.SameLine(0, Gap);
             if (Icon("##toybox", FontAwesomeIcon.Shapes, Words.ToyboxIconTip + "\n" + Words.ToyboxExperimental, !off, accent: T.Dps) && !DryRun) Toybox!();
+        }
+        if (plappy)
+        {
+            ImGui.SameLine(0, Gap);
+            var busy = slappy.AnimBusy;
+            if (Icon("##plappy", FontAwesomeIcon.Film, Words.PlappyOpen + (busy ? "\n" + Words.PlappyAsked : ""), !off, lit: busy, accent: T.Dps) && !DryRun) Plappy!();
         }
         if (!original)
         {
